@@ -1,0 +1,37 @@
+/* Triagem e Cortes: complementos ao estilo do Editor Trail Cam (estilo.css é uma cópia dele). */
+.subpastas { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 10px; }
+.subpastas .btn { text-align: left; }
+.dica-atalhos { display: flex; flex-wrap: wrap; gap: 8px 18px; color: var(--muted); font-size: 13px; padding: 12px 18px; }
+.arvore { margin-top: 14px; font: 13px/1.7 Consolas, "Cascadia Mono", monospace; color: var(--muted); background: var(--surface-2);
+  border-radius: var(--radius-s); padding: 12px 16px; white-space: pre; overflow: auto; }
+.botoes-export { margin-bottom: 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
+@media (max-width: 900px) { .botoes-export { grid-template-columns: minmax(0, 1fr); } }
+.botoes-export .btn { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 6px; width: 100%; min-width: 0; height: auto;
+  padding: 18px 22px; text-align: left; white-space: normal; line-height: 1.35; }
+.botoes-export .btn b { font-size: 17px; }
+.botoes-export .btn small { display: block; font-weight: 400; opacity: .85; font-size: 13px; white-space: normal; overflow-wrap: anywhere; }
+.numeros { grid-template-columns: repeat(4, 1fr); margin-bottom: 12px; }
+
+/* cartão do registro */
+.reg .decide { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.reg .decide .btn.on-ok { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+.reg .decide .btn.on-ruim { background: var(--err-soft); border-color: var(--err); color: var(--err); }
+.reg.exc .foto img { filter: grayscale(.8); }
+.reg .linha-ref { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.reg .vazio-trecho { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* player */
+.tempo-m { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--muted); margin: -4px 2px 10px; font-variant-numeric: tabular-nums; }
+.tl { height: 40px; cursor: crosshair; user-select: none; touch-action: none; }
+.tl .sel.pend { background: rgba(108, 192, 112, .22); border-color: var(--ok); }
+.chips { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.chips .chip { background: var(--amber-soft); border: 1px solid rgba(230, 169, 30, .4); border-radius: 999px; padding: 2px 6px 2px 12px; font-size: 13px;
+  display: inline-flex; gap: 8px; align-items: center; }
+.chips .chip button { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 16px; line-height: 1; }
+.chips .chip button:hover { color: var(--err); }
+#btnAprov.on { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+#btnDesc.on { background: var(--err-soft); border-color: var(--err); color: var(--err); }
+.modal .caixa { overflow: auto; }
+a.btn { text-decoration: none; color: var(--text); }
+#pastaInfo .mini { cursor: default; }
+.vwrap video { max-height: 44vh; }

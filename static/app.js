@@ -1,0 +1,421 @@
+// Triagem e Cortes: mesma estrutura de telas do Editor Trail Cam (etapas no topo, cartões de Registros, player em janela, rodapé).
+import { IDIOMAS, idioma, locale, carregaIdioma, t, tp, traduzPagina, trocaIdioma } from './i18n.js';
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const S = { pasta: '', regs: [], etapa: 1, filtro: 'todos', p: -1, ini: null, ignorados: {}, ferr: null, exportando: false };
+
+async function api(url, corpo) {
+  const r = await fetch(url, corpo === undefined ? { headers: { 'X-Idioma': idioma() } }
+    : { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Idioma': idioma() }, body: JSON.stringify(corpo) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.erro || r.status); e.dados = j; throw e; }
+  return j;
+}
+
+const fx = (x) => (+x).toFixed(1);
+const fmtT = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60); return `${m}:${(s - m * 60).toFixed(1).padStart(4, '0')}`; };
+const fmtDur = (s) => (s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min` : s >= 60 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${Math.round(s)} s`);
+const fmtMB = (b) => (b > 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.round(b / 1e6)} MB`);
+const fdt = (s) => {
+  if (!s) return '';
+  const d = new Date(s); if (isNaN(d)) return '';
+  const loc = locale();
+  return d.toLocaleString(loc, { dateStyle: 'short', timeStyle: 'short' });
+};
+const chave = () => `triagem:${S.pasta}`;
+function toast(msg, tipo = 'info', ms = 4000) {
+  const el = document.createElement('div'); el.className = 'toast ' + tipo; el.textContent = msg; $('#toasts').append(el); setTimeout(() => el.remove(), ms);
+}
+
+// ------------------------------------------------------------------ etapas e rodapé
+const ETAPAS = () => [t('Pasta'), t('Registros'), t('Exportar')];
+const contagens = () => ({ aproveitar: S.regs.filter((r) => r.decisao === 'aproveitar').length, descartar: S.regs.filter((r) => r.decisao === 'descartar').length,
+  pendente: S.regs.filter((r) => !r.decisao).length, todos: S.regs.length,
+  fora: S.regs.filter((r) => r.decisao === 'aproveitar' && r.sequencia === false).length });
+const bloqueio = (n) => (n >= 2 && !S.regs.length ? t('Abra antes uma pasta com vídeos') : '');
+
+function desenhaEtapas() {
+  $('#etapas').innerHTML = ETAPAS().map((nome, k) => {
+    const n = k + 1, atual = n === S.etapa, pode = !S.exportando && !bloqueio(n), feita = n < S.etapa && !bloqueio(n);
+    return `<button class="etapa ${atual ? 'atual' : ''} ${feita ? 'feita' : ''}" data-n="${n}" ${pode || atual ? '' : 'disabled'}><span class="num">${feita ? '✓' : n}</span>${nome}</button>`;
+  }).join('');
+  $$('.etapa').forEach((b) => { b.onclick = () => vai(+b.dataset.n); });
+}
+
+function desenhaRodape() {
+  const n = S.etapa, c = contagens();
+  $('#btnVoltar').style.visibility = n > 1 && !S.exportando ? 'visible' : 'hidden';
+  $('#btnProx').hidden = n === 3;
+  $('#btnProx').textContent = n === 1 ? t('Próximo →') : t('Exportar →');
+  $('#btnProx').disabled = !!bloqueio(n + 1);
+  $('#status').innerHTML = S.regs.length
+    ? `<b>${tp(c.aproveitar, '{n} aproveitado', '{n} aproveitados')}</b> · ${tp(c.descartar, '{n} descartado', '{n} descartados')} · ${tp(c.pendente, '{n} sem decisão', '{n} sem decisão')}`
+    : bloqueio(2);
+}
+
+function vai(n) {
+  const b = bloqueio(n); if (b) { toast(b, 'err'); return; }
+  S.etapa = n;
+  $$('.tela').forEach((e) => e.classList.toggle('on', +e.dataset.tela === n));
+  desenhaEtapas(); desenhaRodape();
+  if (n === 2) desenhaRegistros();
+  if (n === 3) desenhaExportar();
+  window.scrollTo(0, 0);
+}
+
+// ------------------------------------------------------------------ 1 · pasta
+async function diagnostico() {
+  try { S.ferr = await api('/api/ferramentas'); } catch { S.ferr = {}; }
+  const item = (n, v) => `<li><span class="ic ${v ? 'ok' : 'er'}">${v ? '✓' : '✕'}</span><span><b>${n}</b> <span class="mut small" data-sem-traducao>${esc(v || '')}</span>${v ? '' : ` <span class="err">${t('não encontrado: instale o ffmpeg e coloque no PATH')}</span>`}</span></li>`;
+  const falta = !S.ferr.ffmpeg || !S.ferr.ffprobe;
+  $('#diag').hidden = !falta;   // tudo certo: não mostra nada
+  $('#diag').innerHTML = `<div class="tit"><h2>${t('Ferramentas')}</h2></div><ul class="checklist">${item('ffmpeg', S.ferr.ffmpeg)}${item('ffprobe', S.ferr.ffprobe)}</ul>`;
+}
+
+function desenhaPastaInfo() {
+  const R = S.regs, dur = R.reduce((s, r) => s + r.dur, 0), tam = R.reduce((s, r) => s + r.tamanho, 0);
+  const fm = [...new Set(R.map((r) => `${r.w}×${r.h} · ${r.fps} fps`))];
+  const dias = new Set(R.map((r) => (r.criado || '').slice(0, 10)).filter(Boolean)).size;
+  const sem = R.filter((r) => !r.audio);
+  const ign = Object.entries(S.ignorados || {});
+  $('#pastaInfo').innerHTML = `<div class="resumo-pasta">
+      <span class="selo amb">${tp(R.length, '{n} registro', '{n} registros')}</span>
+      <span class="selo">${fmtDur(dur)}</span><span class="selo">${fmtMB(tam)}</span>
+      ${R[0] && R[0].criado ? `<span class="selo">${fdt(R[0].criado).slice(0, 10)} → ${fdt(R.at(-1).criado).slice(0, 10)}${dias ? ' · ' + tp(dias, '{n} dia', '{n} dias') : ''}</span>` : ''}
+      ${fm.map((f) => `<span class="selo" data-sem-traducao>${f}</span>`).join('')}
+      ${sem.length ? `<span class="selo err">${tp(sem.length, '{n} sem áudio', '{n} sem áudio')}</span>` : ''}
+    </div>
+    ${ign.length ? `<div class="painel" style="border-color:var(--err)"><b>${tp(ign.length, '{n} arquivo ficou de fora', '{n} arquivos ficaram de fora')}</b>
+      <ul class="checklist">${ign.map(([n, m]) => `<li><span class="ic er">✕</span><span><b data-sem-traducao>${esc(n)}</b> <span class="mut" data-sem-traducao>${esc(m)}</span></span></li>`).join('')}</ul></div>` : ''}
+    <div class="miniaturas">${R.map((r) => `<div class="mini" data-i="${r.i}"><img loading="lazy" src="media/mini/${r.i}.jpg" alt="">
+      <div class="b"><span class="n">${r.i + 1}</span> · <span data-sem-traducao>${esc(r.nome)}</span><br><span class="mut" data-sem-traducao>${fdt(r.criado)} · ${Math.round(r.dur)} s</span></div></div>`).join('')}</div>`;
+}
+
+async function abrePasta(dir) {
+  $('#erroPasta').hidden = true; $('#btnAbrir').disabled = true; $('#pastaInfo').innerHTML = '';
+  const caixa = $('#subpastas'); caixa.innerHTML = '';
+  const msg = $('#leitura'); msg.hidden = false; msg.textContent = t('Lendo a pasta…');
+  const espia = setInterval(async () => {
+    const l = await api('/api/leitura').catch(() => null);
+    if (l && l.ativo) msg.textContent = t('Lendo os vídeos: {a} de {b}', { a: l.feito, b: l.total });
+  }, 400);
+  try {
+    const j = await api('/api/abrir', { dir });
+    S.pasta = j.pasta; S.ignorados = j.ignorados || {}; $('#dir').value = j.pasta;
+    // vale o triagem.json da pasta (Registros\\triagem.json); sem ele, o que ficou guardado no navegador
+    const doNavegador = JSON.parse(localStorage.getItem(chave()) || '{}');
+    const salvo = Object.keys(j.salvo || {}).length ? j.salvo : doNavegador;
+    S.regs = j.arquivos.map((a) => ({ ...a, decisao: null, motivo: 'Falso disparo', trechos: [], sequencia: true, ...(salvo[a.nome] || {}) }));
+    S.p = -1; S.ini = null;
+    try { localStorage.setItem('ultimaPasta', j.pasta); } catch { /* sem storage */ }
+    desenhaPastaInfo();
+    if (!Object.keys(j.salvo || {}).length && Object.keys(doNavegador).length) guarda();   // passa o que estava só no navegador para o triagem.json
+  } catch (e) {
+    $('#erroPasta').textContent = e.message; $('#erroPasta').hidden = false;
+    ((e.dados && e.dados.subpastas) || []).forEach((s) => {
+      const b = document.createElement('button'); b.className = 'btn'; b.textContent = `${s.nome} (${s.n})`;
+      b.onclick = () => { $('#dir').value = s.caminho; abrePasta(s.caminho); };
+      caixa.appendChild(b);
+    });
+  }
+  clearInterval(espia); msg.hidden = true; $('#btnAbrir').disabled = false;
+  desenhaEtapas(); desenhaRodape();
+}
+
+// ------------------------------------------------------------------ 2 · registros (cartões)
+let temporizador = null;
+function guarda() {
+  const o = {};
+  S.regs.forEach((r) => { if (r.decisao || r.trechos.length || r.sequencia === false) o[r.nome] = { decisao: r.decisao, motivo: r.motivo, trechos: r.trechos, sequencia: r.sequencia !== false }; });
+  try { localStorage.setItem(chave(), JSON.stringify(o)); } catch { /* sem storage */ }
+  // também grava o triagem.json na pasta Registros (nome no idioma da tela); um pouco depois da última marcação
+  clearTimeout(temporizador);
+  temporizador = setTimeout(() => { api('/api/triagem', { pasta: S.pasta, registros: o }).catch(() => {}); }, 700);
+}
+const durTrechos = (r) => (r.trechos.length ? r.trechos.reduce((s, [a, b]) => s + b - a, 0) : r.dur);
+
+function selos(r) {
+  const s = [`<span class="selo">${fx(durTrechos(r))} s${r.trechos.length > 1 ? ` · ${tp(r.trechos.length, '{n} trecho', '{n} trechos')}` : ''}</span>`];
+  if (r.decisao === 'aproveitar') s.push(`<span class="selo ok">${t('Aproveitar')}</span>`);
+  if (r.decisao !== 'descartar' && r.sequencia === false) s.push(`<span class="selo amb">${t('Fora da sequência')}</span>`);
+  if (r.decisao === 'descartar') s.push(`<span class="selo err">${esc(t(r.motivo))}</span>`);
+  if (!r.audio) s.push(`<span class="selo">${t('sem áudio')}</span>`);
+  return s.join('');
+}
+
+function linhasTrechos(r) {
+  if (r.decisao === 'descartar') return '';
+  if (!r.trechos.length) return `<div class="vazio-trecho">${t('Vídeo inteiro ({s} s)', { s: fx(r.dur) })}</div>`;
+  const varios = r.trechos.length > 1;
+  return r.trechos.map(([a, b], j) => `<div class="trecho-linha"><span class="tn">${varios ? `T${j + 1}` : t('Trecho')}</span>
+      <input type="number" class="campo" data-f="a" data-j="${j}" step="0.1" min="0" max="${fx(r.dur)}" value="${fx(a)}"><span>→</span>
+      <input type="number" class="campo" data-f="b" data-j="${j}" step="0.1" min="0" max="${fx(r.dur)}" value="${fx(b)}"><span>s</span>
+      <button class="btn peq fantasma" data-act="apaga" data-j="${j}" title="${t('apagar este trecho')}">🗑</button></div>`).join('')
+    + `<div class="trecho-linha"><button class="btn peq fantasma" data-act="play">${t('+ outro trecho deste vídeo')}</button></div>`;
+}
+
+function cartao(r) {
+  return `<div class="reg" id="reg${r.i}" data-i="${r.i}">
+    <div class="foto" data-act="play"><img loading="lazy" src="media/mini/${r.i}.jpg" alt=""><span class="num">${r.i + 1}</span><div class="tags"></div>
+      <div class="play"><span>${t('▶ Assistir e marcar')}</span></div></div>
+    <div class="corpo">
+      <div class="meta"><span><b data-sem-traducao>${esc(r.nome)}</b> · <span data-sem-traducao>${fdt(r.criado)} · ${Math.round(r.dur)} s</span></span></div>
+      <div class="decide"><button class="btn" data-act="aprov">${t('Aproveitar')}</button><button class="btn" data-act="desc">${t('Descartar')}</button></div>
+      <select class="campo" data-f="motivo" title="${t('Motivo do descarte')}">
+        <option value="Falso disparo">${t('Falso disparo')}</option><option value="Vento ou vegetação">${t('Vento ou vegetação')}</option>
+        <option value="Qualidade ruim">${t('Qualidade ruim')}</option><option value="Outro motivo">${t('Outro motivo')}</option></select>
+      <div class="cortes"></div>
+      <div class="linha-ref"><label class="chk small"><input type="checkbox" data-f="seq"> ${t('Entra na sequência única')}</label></div>
+    </div></div>`;
+}
+
+function atualiza(i) {
+  const r = S.regs[i], c = $('#reg' + i); if (!c) return;
+  c.classList.toggle('exc', r.decisao === 'descartar');
+  c.classList.toggle('falta', !r.decisao);
+  $('[data-act=aprov]', c).classList.toggle('on-ok', r.decisao === 'aproveitar');
+  $('[data-act=desc]', c).classList.toggle('on-ruim', r.decisao === 'descartar');
+  const m = $('[data-f=motivo]', c); m.value = r.motivo; m.style.display = r.decisao === 'descartar' ? '' : 'none';
+  const sq = $('[data-f=seq]', c); sq.checked = r.sequencia !== false; sq.closest('.linha-ref').style.display = r.decisao === 'descartar' ? 'none' : '';
+  const cortes = $('.cortes', c); if (!cortes.contains(document.activeElement)) cortes.innerHTML = linhasTrechos(r);
+  $('.tags', c).innerHTML = selos(r);
+}
+
+function desenhaFiltros() {
+  const c = contagens();
+  const f = [['todos', t('Todos')], ['pendente', t('Sem decisão')], ['aproveitar', t('Aproveitar')], ['descartar', t('Descartar')], ['fora', t('Fora da sequência')]];
+  $('#filtros').innerHTML = f.map(([k, nome]) => `<button class="filtro ${S.filtro === k ? 'on' : ''}" data-k="${k}">${nome} · ${c[k]}</button>`).join('');
+  $$('#filtros .filtro').forEach((b) => { b.onclick = () => { S.filtro = b.dataset.k; desenhaFiltros(); aplicaFiltro(); }; });
+}
+function aplicaFiltro() {
+  S.regs.forEach((r) => { const c = $('#reg' + r.i); if (c) c.hidden = !(S.filtro === 'todos' || (S.filtro === 'pendente' ? !r.decisao : S.filtro === 'fora' ? (r.decisao === 'aproveitar' && r.sequencia === false) : r.decisao === S.filtro)); });
+}
+
+function desenhaRegistros() {
+  $('#registros').innerHTML = S.regs.map(cartao).join('');
+  S.regs.forEach((r) => atualiza(r.i));
+  desenhaFiltros(); aplicaFiltro();
+}
+
+function mudou(i) { guarda(); atualiza(i); desenhaFiltros(); aplicaFiltro(); desenhaRodape(); if ($('#player').classList.contains('on')) desenhaPlayer(); }
+
+function decide(i, d, alterna = false) {
+  const r = S.regs[i]; if (!r) return;
+  r.decisao = alterna && r.decisao === d ? null : d;
+  mudou(i);
+}
+
+function ligaRegistros() {
+  const R = $('#registros');
+  R.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const i = +b.closest('.reg').dataset.i, r = S.regs[i], j = +b.dataset.j;
+    if (b.dataset.act === 'play') abrePlayer(i);
+    else if (b.dataset.act === 'aprov') decide(i, 'aproveitar', true);
+    else if (b.dataset.act === 'desc') decide(i, 'descartar', true);
+    else if (b.dataset.act === 'apaga') { r.trechos.splice(j, 1); mudou(i); }
+  });
+  R.addEventListener('change', (e) => {
+    const f = e.target.dataset.f; if (!f) return;
+    const i = +e.target.closest('.reg').dataset.i, r = S.regs[i];
+    if (f === 'motivo') r.motivo = e.target.value;
+    else if (f === 'seq') r.sequencia = e.target.checked;
+    else if (f === 'a' || f === 'b') {
+      const j = +e.target.dataset.j, v = Math.min(r.dur, Math.max(0, +e.target.value || 0));
+      r.trechos[j][f === 'a' ? 0 : 1] = v;
+      if (r.trechos[j][1] - r.trechos[j][0] < 0.2) { toast(t('O fim precisa vir depois do início.'), 'err'); r.trechos[j][1] = Math.min(r.dur, r.trechos[j][0] + 0.5); }
+      r.trechos.sort((x, y) => x[0] - y[0]);
+      $('.cortes', e.target.closest('.reg')).innerHTML = '';
+    }
+    if (!r.decisao && (f === 'a' || f === 'b')) r.decisao = 'aproveitar';
+    mudou(i);
+  });
+}
+
+// ------------------------------------------------------------------ player em janela
+const rp = () => S.regs[S.p];
+function abrePlayer(i) {
+  S.p = i; S.ini = null;
+  const r = rp(), v = $('#vv');
+  $('#player').classList.add('on'); $('#erroVideo').hidden = true;
+  v.src = `media/${i}.mp4`; v.load(); v.play().catch(() => {});
+  desenhaPlayer();
+}
+function fechaPlayer() { $('#player').classList.remove('on'); $('#vv').pause(); S.ini = null; }
+
+function desenhaPlayer() {
+  const r = rp(); if (!r) return;
+  $('#vtitle').textContent = `${r.i + 1} · ${r.nome}`;
+  $('#vinfo').textContent = `${r.w}×${r.h} · ${r.fps} fps · ${r.vcodec.toUpperCase()}${r.audio ? '' : ' · ' + t('sem áudio')}`;
+  $('#tTotal').textContent = fmtT(r.dur);
+  $('#tlSegs').innerHTML = r.trechos.map(([a, b]) => `<div class="sel" style="left:${100 * a / r.dur}%;width:${100 * (b - a) / r.dur}%"></div>`).join('');
+  $('#chips').innerHTML = r.trechos.length ? r.trechos.map(([a, b], k) => `<span class="chip"><span data-sem-traducao>${fmtT(a)} → ${fmtT(b)}</span><button data-k="${k}" title="${t('Remover este trecho')}">×</button></span>`).join('')
+    : `<span class="mut small">${t('Sem marcação: o vídeo inteiro será aproveitado.')}</span>`;
+  $$('#chips button').forEach((b) => { b.onclick = () => { r.trechos.splice(+b.dataset.k, 1); mudou(r.i); }; });
+  $('#btnAprov').classList.toggle('on', r.decisao === 'aproveitar'); $('#btnDesc').classList.toggle('on', r.decisao === 'descartar');
+  $('#motivo').value = r.motivo;
+  $('#chkSeq').checked = r.sequencia !== false; $('#chkSeq').closest('label').style.display = r.decisao === 'descartar' ? 'none' : '';
+  pendente();
+}
+function pendente() {
+  const r = rp(), v = $('#vv'), box = $('#tlPend'); if (!r) return;
+  $('#dica').textContent = S.ini === null ? '' : t('Início em {t}. Agora marque o fim.', { t: fmtT(S.ini) });
+  if (S.ini === null) { box.hidden = true; return; }
+  box.hidden = false; box.style.left = `${100 * S.ini / r.dur}%`; box.style.width = `${Math.max(0, 100 * (v.currentTime - S.ini) / r.dur)}%`;
+}
+function marcaIni() { S.ini = $('#vv').currentTime; pendente(); }
+function marcaFim() {
+  const r = rp(); if (!r) return;
+  const a = S.ini ?? 0, b = $('#vv').currentTime;
+  if (b - a < 0.2) { $('#dica').textContent = t('O fim precisa vir depois do início.'); return; }
+  addTrecho(a, b);
+}
+function addTrecho(a, b) {
+  const r = rp(); if (!r) return;
+  r.trechos.push([Math.max(0, a), Math.min(r.dur, b)]);
+  r.trechos.sort((x, y) => x[0] - y[0]);
+  const m = [];
+  for (const tr of r.trechos) { const u = m[m.length - 1]; if (u && tr[0] <= u[1]) u[1] = Math.max(u[1], tr[1]); else m.push([...tr]); }
+  r.trechos = m; S.ini = null;
+  if (!r.decisao) r.decisao = 'aproveitar';
+  mudou(r.i);
+}
+function vaiRegistro(i) { if (i >= 0 && i < S.regs.length) abrePlayer(i); }
+function proximoPendente(de) {
+  const n = S.regs.length;
+  for (let k = 1; k <= n; k++) { const i = (de + k) % n; if (!S.regs[i].decisao) return i; }
+  return Math.min(de + 1, n - 1);
+}
+
+function ligaPlayer() {
+  const tl = $('#tl'), v = $('#vv');
+  let ini = null, x0 = 0;
+  const pos = (e) => { const b = tl.getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)); };
+  tl.onpointerdown = (e) => { ini = pos(e); x0 = e.clientX; tl.setPointerCapture(e.pointerId); };
+  tl.onpointermove = (e) => {
+    if (ini === null) return;
+    const r = rp(), p = pos(e), box = $('#tlPend');
+    box.hidden = false; box.style.left = `${100 * Math.min(ini, p)}%`; box.style.width = `${100 * Math.abs(p - ini)}%`;
+    if (r && Math.abs(e.clientX - x0) > 6) v.currentTime = p * r.dur;
+  };
+  tl.onpointerup = (e) => {
+    if (ini === null) return;
+    const r = rp(), p = pos(e), a = ini; ini = null;
+    if (!r) return;
+    if (Math.abs(e.clientX - x0) <= 6) { v.currentTime = p * r.dur; pendente(); return; }
+    addTrecho(Math.min(a, p) * r.dur, Math.max(a, p) * r.dur);
+  };
+  v.addEventListener('timeupdate', () => {
+    const r = rp(); if (!r) return;
+    $('#tlph').style.left = `${100 * v.currentTime / r.dur}%`; $('#tAtual').textContent = fmtT(v.currentTime); pendente();
+  });
+  v.addEventListener('error', () => { $('#erroVideo').hidden = false; });
+  $('#btnFechar').onclick = fechaPlayer;
+  $('#player').addEventListener('mousedown', (e) => { if (e.target === $('#player')) fechaPlayer(); });
+  $('#btnIni').onclick = marcaIni; $('#btnFim').onclick = marcaFim;
+  $('#btnLimpar').onclick = () => { const r = rp(); if (r) { r.trechos = []; S.ini = null; mudou(r.i); } };
+  $('#btnAprov').onclick = () => decide(S.p, 'aproveitar', true); $('#btnDesc').onclick = () => decide(S.p, 'descartar', true);
+  $('#chkSeq').onchange = () => { const r = rp(); if (r) { r.sequencia = $('#chkSeq').checked; mudou(r.i); } };
+  $('#motivo').onchange = () => { const r = rp(); if (r) { r.motivo = $('#motivo').value; mudou(r.i); } };
+}
+
+function ligaTeclado() {
+  document.addEventListener('keydown', (e) => {
+    const aberto = $('#player').classList.contains('on');
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input[type=text],input[type=number],select')) return;
+    const v = $('#vv'), k = e.key.toLowerCase();
+    if (k === 'escape' && aberto) { fechaPlayer(); return; }
+    if (!aberto) return;
+    if (k === ' ') { e.preventDefault(); v.paused ? v.play() : v.pause(); }
+    else if (k === 'i') marcaIni();
+    else if (k === 'o') marcaFim();
+    else if (k === 's') { const r = rp(); if (r && r.decisao !== 'descartar') { r.sequencia = r.sequencia === false; mudou(r.i); } }
+    else if (k === 'a' || k === 'd') { decide(S.p, k === 'a' ? 'aproveitar' : 'descartar'); const n = proximoPendente(S.p); if (n !== S.p && S.regs[n] && !S.regs[n].decisao) vaiRegistro(n); }
+    else if (k === 'arrowleft') { e.preventDefault(); v.currentTime = Math.max(0, v.currentTime - (e.shiftKey ? 0.1 : 1)); }
+    else if (k === 'arrowright') { e.preventDefault(); v.currentTime = Math.min(v.duration || 1e9, v.currentTime + (e.shiftKey ? 0.1 : 1)); }
+    else if (k === 'arrowup') { e.preventDefault(); vaiRegistro(S.p - 1); }
+    else if (k === 'arrowdown') { e.preventDefault(); vaiRegistro(S.p + 1); }
+  });
+}
+
+// ------------------------------------------------------------------ 3 · exportar
+const nomesPastas = () => ({ desc: t('1 Descartados (para excluir)'), c: t('2 Cortes'), cr: t('3 Cortes com áudio reforçado'), s: t('4 Sequência única'), sr: t('5 Sequência única com áudio reforçado') });
+const opcoes = () => ({ cortes: $('#opCortes').checked, juntar: $('#opJuntar').checked, descartados: $('#opDesc').checked });
+
+function desenhaArvore() {
+  const n = nomesPastas(), o = opcoes(), L = [t('Registros') + '/'];
+  if (o.descartados) L.push(`  ├ ${n.desc}`);
+  if (o.cortes) { L.push(`  ├ ${n.c}   (${t('cortar e manter o áudio original')})`); L.push(`  ├ ${n.cr}   (${t('cortar e reforçar o áudio')})`); }
+  if (o.juntar) { L.push(`  ├ ${n.s}`); L.push(`  └ ${n.sr}`); }
+  $('#arvore').textContent = L.join('\n');
+}
+
+function desenhaExportar() {
+  const c = contagens(), aprov = S.regs.filter((r) => r.decisao === 'aproveitar');
+  const trechos = aprov.reduce((s, r) => s + Math.max(1, r.trechos.length), 0), dur = aprov.reduce((s, r) => s + durTrechos(r), 0);
+  $('#exNumeros').innerHTML = [[c.aproveitar, t('Aproveitar')], [trechos, t('trechos a cortar')], [fmtDur(dur), t('duração dos cortes')], [c.descartar, t('Descartar')]]
+    .map(([n, rot]) => `<div class="numero"><b data-sem-traducao>${n}</b><span>${rot}</span></div>`).join('');
+  const avisos = [];
+  if (c.pendente) avisos.push(tp(c.pendente, '{n} registro está sem decisão e será ignorado.', '{n} registros estão sem decisão e serão ignorados.'));
+  if (c.fora) avisos.push(tp(c.fora, '{n} registro fica fora da sequência única (vai só para os cortes).', '{n} registros ficam fora da sequência única (vão só para os cortes).'));
+  $('#exAviso').innerHTML = avisos.map((a) => `<div>${esc(a)}</div>`).join('');
+  desenhaArvore();
+  $('#btnReforcar').disabled = $('#btnManter').disabled = !c.aproveitar || S.exportando;
+}
+
+let timer = null;
+async function exporta(modo) {
+  if (!opcoes().cortes && !opcoes().juntar) $('#opCortes').checked = true;
+  $('#prog').hidden = false; $('#progErro').hidden = true; $('#btnAbrirSaida').hidden = true; $('#btnCancelar').hidden = false;
+  S.exportando = true; desenhaEtapas(); desenhaRodape(); desenhaExportar();
+  try {
+    await api('/api/exportar', { modo, opcoes: opcoes(), registros: S.regs.map((r) => ({ i: r.i, decisao: r.decisao, motivo: r.motivo, trechos: r.trechos })) });
+  } catch (e) { $('#progErro').textContent = e.message; $('#progErro').hidden = false; S.exportando = false; desenhaEtapas(); desenhaRodape(); desenhaExportar(); return; }
+  timer = setInterval(async () => {
+    const j = await api('/api/andamento').catch(() => null); if (!j) return;
+    $('#progBarra').style.width = `${j.pct || 0}%`;
+    $('#progTexto').textContent = `${j.fase || ''}${j.total ? `  (${j.feito}/${j.total})` : ''}`;
+    if (j.status !== 'rodando') {
+      clearInterval(timer); S.exportando = false; $('#btnCancelar').hidden = true; desenhaEtapas(); desenhaRodape(); desenhaExportar();
+      if (j.status === 'pronto') { $('#progTexto').textContent = t('Pronto: {n} arquivos gerados na pasta Registros.', { n: j.n_gerados }); $('#btnAbrirSaida').hidden = false; toast(t('Exportação pronta'), 'ok'); }
+      else if (j.status === 'erro') { $('#progErro').textContent = j.erro; $('#progErro').hidden = false; }
+      else $('#progTexto').textContent = t('Cancelado.');
+    }
+  }, 700);
+}
+
+// ------------------------------------------------------------------ início
+async function inicia() {
+  const q = new URLSearchParams(location.search).get('idioma');
+  if (q && IDIOMAS[q]) { try { localStorage.setItem('idioma', q); } catch { /* sem storage */ } location.replace(location.pathname); return; }
+  await carregaIdioma();
+  const sel = $('#idioma');
+  sel.innerHTML = Object.entries(IDIOMAS).map(([k, v]) => `<option value="${k}" ${k === idioma() ? 'selected' : ''}>${v}</option>`).join('');
+  sel.onchange = () => trocaIdioma(sel.value, S.pasta);
+  traduzPagina();
+  $('#btnInicio').href = `#`;
+  $('#btnProcurar').onclick = async () => {
+    try { const j = await api('/api/escolher-pasta', {}); if (j.dir) { $('#dir').value = j.dir; abrePasta(j.dir); } }
+    catch (e) { $('#erroPasta').textContent = e.message; $('#erroPasta').hidden = false; }
+  };
+  $('#btnAbrir').onclick = () => abrePasta($('#dir').value);
+  $('#dir').onkeydown = (e) => { if (e.key === 'Enter') abrePasta($('#dir').value); };
+  $('#btnVoltar').onclick = () => vai(S.etapa - 1);
+  $('#btnProx').onclick = () => vai(S.etapa + 1);
+  ['#opCortes', '#opJuntar', '#opDesc'].forEach((s) => { $(s).onchange = desenhaArvore; });
+  $('#btnReforcar').onclick = () => exporta('reforcar'); $('#btnManter').onclick = () => exporta('manter');
+  $('#btnCancelar').onclick = () => api('/api/cancelar', {});
+  $('#btnAbrirSaida').onclick = () => api('/api/abrir-saida', {});
+  ligaRegistros(); ligaPlayer(); ligaTeclado();
+  setInterval(() => { api('/api/leitura').catch(() => {}); }, 30000);   // avisa o servidor que a página continua aberta
+  vai(1);
+  await diagnostico();
+  const re = sessionStorage.getItem('reabrir') || '';
+  sessionStorage.removeItem('reabrir');
+  const ult = re || (() => { try { return localStorage.getItem('ultimaPasta') || ''; } catch { return ''; } })();
+  if (ult) $('#dir').value = ult;
+  if (re) abrePasta(re);
+}
+inicia();
