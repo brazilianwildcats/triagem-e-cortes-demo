@@ -371,7 +371,7 @@ async function exporta(modo) {
   $('#prog').hidden = false; $('#progErro').hidden = true; $('#btnAbrirSaida').hidden = true; $('#btnCancelar').hidden = false;
   S.exportando = true; desenhaEtapas(); desenhaRodape(); desenhaExportar();
   try {
-    await api('/api/exportar', { modo, opcoes: opcoes(), registros: S.regs.map((r) => ({ i: r.i, decisao: r.decisao, motivo: r.motivo, trechos: r.trechos })) });
+    await api('/api/exportar', { modo, pasta: S.pasta, opcoes: opcoes(), registros: S.regs.map((r) => ({ i: r.i, decisao: r.decisao, motivo: r.motivo, trechos: r.trechos, sequencia: r.sequencia !== false })) });
   } catch (e) { $('#progErro').textContent = e.message; $('#progErro').hidden = false; S.exportando = false; desenhaEtapas(); desenhaRodape(); desenhaExportar(); return; }
   timer = setInterval(async () => {
     const j = await api('/api/andamento').catch(() => null); if (!j) return;
@@ -379,11 +379,30 @@ async function exporta(modo) {
     $('#progTexto').textContent = `${j.fase || ''}${j.total ? `  (${j.feito}/${j.total})` : ''}`;
     if (j.status !== 'rodando') {
       clearInterval(timer); S.exportando = false; $('#btnCancelar').hidden = true; desenhaEtapas(); desenhaRodape(); desenhaExportar();
-      if (j.status === 'pronto') { $('#progTexto').textContent = t('Pronto: {n} arquivos gerados na pasta Registros.', { n: j.n_gerados }); $('#btnAbrirSaida').hidden = false; toast(t('Exportação pronta'), 'ok'); }
+      if (j.status === 'pronto') { $('#progTexto').textContent = t('Pronto: {n} arquivos gerados na pasta Registros.', { n: j.n_gerados }); $('#btnAbrirSaida').hidden = false; toast(t('Exportação pronta'), 'ok');
+        if ((j.avisos || []).length) { $('#progErro').textContent = t('Atenção: {n} arquivo(s) não foram gerados (veja o relatório):', { n: j.avisos.length }) + ' ' + j.avisos.join(' | '); $('#progErro').hidden = false; } }
       else if (j.status === 'erro') { $('#progErro').textContent = j.erro; $('#progErro').hidden = false; }
       else $('#progTexto').textContent = t('Cancelado.');
     }
   }, 700);
+}
+
+// ------------------------------------------------------------------ versão nova (só no programa instalado separado)
+async function verificaVersao() {
+  const j = await api('/api/versao').catch(() => null);
+  if (!j || !j.nova) return;
+  const el = $('#avisoVersao'), nov = (j.novidades || {})[idioma()] || (j.novidades || {}).pt || '';
+  el.innerHTML = `<div><b>${esc(t('Nova versão {v} disponível', { v: j.versao }))}</b><p data-sem-traducao>${esc(nov)}</p></div>
+    <div class="linha"><button class="btn prim" id="btnAtualiza">${t('Atualizar agora')}</button><button class="btn" id="btnNaoAtualiza">${t('Agora não')}</button></div>`;
+  el.hidden = false;
+  $('#btnNaoAtualiza').onclick = () => { el.hidden = true; };
+  $('#btnAtualiza').onclick = async () => {
+    $('#btnAtualiza').disabled = true; $('#btnNaoAtualiza').disabled = true;
+    try {
+      await api('/api/atualizar', {});
+      el.innerHTML = `<div><b>${t('Atualizando…')}</b><p>${t('Uma janela do instalador vai abrir e o programa reabre sozinho no fim. Pode fechar esta página.')}</p></div>`;
+    } catch (e) { toast(e.message, 'err', 8000); $('#btnAtualiza').disabled = false; $('#btnNaoAtualiza').disabled = false; }
+  };
 }
 
 // ------------------------------------------------------------------ início
@@ -411,6 +430,7 @@ async function inicia() {
   ligaRegistros(); ligaPlayer(); ligaTeclado();
   setInterval(() => { api('/api/leitura').catch(() => {}); }, 30000);   // avisa o servidor que a página continua aberta
   vai(1);
+  verificaVersao();
   await diagnostico();
   const re = sessionStorage.getItem('reabrir') || '';
   sessionStorage.removeItem('reabrir');

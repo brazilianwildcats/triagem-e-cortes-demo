@@ -35,3 +35,8 @@
 a.btn { text-decoration: none; color: var(--text); }
 #pastaInfo .mini { cursor: default; }
 .vwrap video { max-height: 44vh; }
+
+.aviso-versao {max-width: 1180px; width: calc(100% - 48px); box-sizing: border-box; margin: 14px auto 0; display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; border-color: var(--amber);}
+.aviso-versao[hidden] {display: none;}
+.aviso-versao p {margin: 6px 0 0; color: var(--muted); white-space: pre-line;}
+.aviso-versao .linha {display: flex; gap: 10px;}
