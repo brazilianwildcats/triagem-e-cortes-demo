@@ -215,7 +215,12 @@ function ligaRegistros() {
     if (b.dataset.act === 'play') abrePlayer(i);
     else if (b.dataset.act === 'aprov') decide(i, 'aproveitar', true);
     else if (b.dataset.act === 'desc') decide(i, 'descartar', true);
-    else if (b.dataset.act === 'apaga') { r.trechos.splice(j, 1); mudou(i); }
+    else if (b.dataset.act === 'apaga') {
+      r.trechos.splice(j, 1);
+      b.blur();   // o botão clicado fica com o foco dentro de .cortes e atualiza() não redesenharia a lista
+      $('.cortes', b.closest('.reg')).innerHTML = '';
+      mudou(i);
+    }
   });
   R.addEventListener('change', (e) => {
     const f = e.target.dataset.f; if (!f) return;
@@ -268,8 +273,15 @@ function pendente() {
 function marcaIni() { S.ini = $('#vv').currentTime; pendente(); }
 function marcaFim() {
   const r = rp(); if (!r) return;
-  const a = S.ini ?? 0, b = $('#vv').currentTime;
+  const b = $('#vv').currentTime;
+  let a = S.ini, k = -1;
+  if (a === null) {
+    // sem início marcado: remarca o fim do trecho que começa antes deste ponto (o último deles); sem trecho, vale desde o começo
+    r.trechos.forEach((tr, n) => { if (tr[0] < b - 0.2) k = n; });
+    a = k >= 0 ? r.trechos[k][0] : 0;
+  }
   if (b - a < 0.2) { $('#dica').textContent = t('O fim precisa vir depois do início.'); return; }
+  if (k >= 0) r.trechos.splice(k, 1);
   addTrecho(a, b);
 }
 function addTrecho(a, b) {
