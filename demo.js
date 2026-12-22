@@ -6,21 +6,22 @@
     try { const x = localStorage.getItem('idioma'); if (tem.includes(x)) return x; } catch { /* sem storage */ }
     return [...(navigator.languages || [navigator.language])].map((x) => String(x || '').toLowerCase().split('-')[0]).find((x) => tem.includes(x)) || 'en';
   };
+  const DIR = { pt: D.dir, en: 'C:\\Example\\Sample folder', de: 'C:\\Beispiel\\Beispielordner' };   // o caminho de exemplo também segue o idioma
   const TXT = {
     pt: { faixa: 'DEMONSTRAÇÃO · vídeos e dados de exemplo, nada é cortado nem enviado', botao: 'Instalar no seu computador',
           exporta: 'Na demonstração nada é exportado. Instale o programa para gerar os cortes.' },
     en: { faixa: 'DEMO · sample videos and data, nothing is cut or sent', botao: 'Install on your computer',
           exporta: 'Nothing is exported in the demo. Install the program to make the cuts.' },
-    de: { faixa: 'DEMO · Beispielvideos und -daten, es wird nichts geschnitten oder gesendet', botao: 'Auf Ihrem Computer installieren',
-          exporta: 'In der Demo wird nichts exportiert. Installieren Sie das Programm, um die Schnitte zu erzeugen.' },
+    de: { faixa: 'DEMO · Beispielvideos und -daten, es wird nichts geschnitten oder gesendet', botao: 'Auf deinem Computer installieren',
+          exporta: 'In der Demo wird nichts exportiert. Installiere das Programm, um die Schnitte zu erzeugen.' },
   };
   try { Object.keys(localStorage).filter((k) => k.startsWith('triagem:')).forEach((k) => localStorage.removeItem(k)); } catch { /* sem storage */ }
 
   function responde(path) {
     if (path === '/api/ferramentas') return { ffmpeg: 'ffmpeg', ffprobe: 'ffprobe' };
     if (path === '/api/leitura') return { ativo: false };
-    if (path === '/api/abrir') return D.abrir;
-    if (path === '/api/escolher-pasta') return { dir: D.dir };
+    if (path === '/api/abrir') return { ...D.abrir, pasta: DIR[lingua()] };
+    if (path === '/api/escolher-pasta') return { dir: DIR[lingua()] };
     if (path === '/api/triagem') return { ok: true };
     if (path === '/api/exportar') return { __erro: TXT[lingua()].exporta };
     if (path === '/api/andamento') return { status: 'parado' };
@@ -66,7 +67,7 @@
       if ((b && b.onclick) || ++n > 60) {
         clearInterval(espera);
         const dir = document.getElementById('dir');
-        if (b && b.onclick && dir) { dir.value = D.dir; b.click(); }
+        if (b && b.onclick && dir) { dir.value = DIR[lingua()]; b.click(); }
       }
     }, 100);
   });
