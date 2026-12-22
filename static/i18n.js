@@ -1,13 +1,22 @@
-// Idioma da página (03/12/2026): português (padrão), inglês ou alemão (08/12/2026).
+// Idioma da página: o que a pessoa escolheu no seletor; sem escolha, o do navegador; se não for português, inglês nem alemão, inglês (22/12/2026).
 // O texto em PORTUGUÊS é a chave: t('Abrir') -> 'Open'. Valores variáveis entram como {nome}:
 //   t('{n} registros', { n: 4 }) -> '4 records'.  Tradução em static/idiomas/<idioma>.json ({"pt": "en"}).
 // Chave que falta no arquivo: fica em português (nunca quebra).
 // O servidor usa o mesmo arquivo (i18n.py) para as mensagens de erro e avisos: a página manda o cabeçalho X-Idioma.
 export const IDIOMAS = { pt: 'Português', en: 'English', de: 'Deutsch' };
-let IDIOMA = 'pt';
+export function doNavegador() {   // o primeiro da lista de preferências do navegador que o programa tem ('pt-BR' -> 'pt')
+  try {
+    for (const x of navigator.languages?.length ? navigator.languages : [navigator.language]) {
+      const l = String(x || '').toLowerCase().split('-')[0];
+      if (Object.hasOwn(IDIOMAS, l)) return l;
+    }
+  } catch { /* navegador não diz */ }
+  return 'en';
+}
+let IDIOMA = doNavegador();
 let DIC = {};
 
-try { const x = localStorage.getItem('idioma'); if (x && IDIOMAS[x]) IDIOMA = x; } catch { /* sem localStorage */ }
+try { const x = localStorage.getItem('idioma'); if (x && Object.hasOwn(IDIOMAS, x)) IDIOMA = x; } catch { /* sem localStorage */ }
 
 export const idioma = () => IDIOMA;
 export const locale = () => ({ en: 'en-US', de: 'de-DE' }[IDIOMA] || 'pt-BR');

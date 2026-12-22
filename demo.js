@@ -1,7 +1,11 @@
 // Demo online do Trailcut: responde no lugar do servidor local (dados prontos em demo-dados.js). Nada é cortado nem enviado.
 (() => {
   const D = window.DEMO_DADOS;
-  const lingua = () => { try { const x = localStorage.getItem('idioma'); if (x === 'en' || x === 'de') return x; } catch { /* sem storage */ } return 'pt'; };
+  const lingua = () => {   // a mesma regra do i18n.js: escolha da pessoa, idioma do navegador, inglês
+    const tem = ['pt', 'en', 'de'];
+    try { const x = localStorage.getItem('idioma'); if (tem.includes(x)) return x; } catch { /* sem storage */ }
+    return [...(navigator.languages || [navigator.language])].map((x) => String(x || '').toLowerCase().split('-')[0]).find((x) => tem.includes(x)) || 'en';
+  };
   const TXT = {
     pt: { faixa: 'DEMONSTRAÇÃO · vídeos e dados de exemplo, nada é cortado nem enviado', botao: 'Instalar no seu computador',
           exporta: 'Na demonstração nada é exportado. Instale o programa para gerar os cortes.' },
