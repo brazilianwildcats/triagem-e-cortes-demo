@@ -1,4 +1,4 @@
-// Demo online do Triagem e Cortes: responde no lugar do servidor local (dados prontos em demo-dados.js). Nada é cortado nem enviado.
+// Demo online do Trailcut: responde no lugar do servidor local (dados prontos em demo-dados.js). Nada é cortado nem enviado.
 (() => {
   const D = window.DEMO_DADOS;
   const lingua = () => { try { const x = localStorage.getItem('idioma'); if (x === 'en' || x === 'de') return x; } catch { /* sem storage */ } return 'pt'; };

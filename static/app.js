@@ -1,4 +1,4 @@
-// Triagem e Cortes: mesma estrutura de telas do Editor Trail Cam (etapas no topo, cartões de Registros, player em janela, rodapé).
+// Trailcut: mesma estrutura de telas do Editor Trail Cam (etapas no topo, cartões de Registros, player em janela, rodapé).
 import { IDIOMAS, idioma, locale, carregaIdioma, t, tp, traduzPagina, trocaIdioma } from './i18n.js';
 
 const $ = (s, r = document) => r.querySelector(s);
