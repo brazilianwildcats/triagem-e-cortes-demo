@@ -24,6 +24,7 @@ const fdt = (s) => {
   const loc = locale();
   return d.toLocaleString(loc, { dateStyle: 'short', timeStyle: 'short' });
 };
+const fd = (s) => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString(locale(), { dateStyle: 'short' }); };
 const chave = () => `triagem:${S.pasta}`;
 function toast(msg, tipo = 'info', ms = 4000) {
   const el = document.createElement('div'); el.className = 'toast ' + tipo; el.textContent = msg; $('#toasts').append(el); setTimeout(() => el.remove(), ms);
@@ -83,7 +84,7 @@ function desenhaPastaInfo() {
   $('#pastaInfo').innerHTML = `<div class="resumo-pasta">
       <span class="selo amb">${tp(R.length, '{n} registro', '{n} registros')}</span>
       <span class="selo">${fmtDur(dur)}</span><span class="selo">${fmtMB(tam)}</span>
-      ${R[0] && R[0].criado ? `<span class="selo">${fdt(R[0].criado).slice(0, 10)} → ${fdt(R.at(-1).criado).slice(0, 10)}${dias ? ' · ' + tp(dias, '{n} dia', '{n} dias') : ''}</span>` : ''}
+      ${R[0] && R[0].criado ? `<span class="selo">${fd(R[0].criado)} → ${fd(R.at(-1).criado)}${dias ? ' · ' + tp(dias, '{n} dia', '{n} dias') : ''}</span>` : ''}
       ${fm.map((f) => `<span class="selo" data-sem-traducao>${f}</span>`).join('')}
       ${sem.length ? `<span class="selo err">${tp(sem.length, '{n} sem áudio', '{n} sem áudio')}</span>` : ''}
     </div>
