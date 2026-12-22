@@ -551,6 +551,11 @@ async function inicia() {
   const q = new URLSearchParams(location.search).get('idioma');
   if (q && IDIOMAS[q]) { try { localStorage.setItem('idioma', q); } catch { /* sem storage */ } location.replace(location.pathname); return; }
   await carregaIdioma();
+  const bt = $('#btnTema'), dica = () => {   // o ícone mostra o tema para onde o clique leva: lua = escuro, sol = claro
+    const x = document.documentElement.dataset.tema === 'escuro' ? t('Mudar para o tema claro') : t('Mudar para o tema escuro');
+    bt.title = x; bt.setAttribute('aria-label', x);
+  };
+  bt.onclick = () => { window.trocaTema(); dica(); }; dica();
   const sel = $('#idioma');
   sel.innerHTML = Object.entries(IDIOMAS).map(([k, v]) => `<option value="${k}" ${k === idioma() ? 'selected' : ''}>${v}</option>`).join('');
   sel.onchange = () => trocaIdioma(sel.value, S.pasta);

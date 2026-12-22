@@ -71,9 +71,9 @@
 .nav-m { margin-left: auto; display: flex; gap: 6px; }
 .tempo-m { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--muted); margin: -4px 2px 10px; font-variant-numeric: tabular-nums; }
 .tl { height: 40px; border-color: var(--line-strong); cursor: crosshair; user-select: none; touch-action: none; }
-.tl .sel.pend { background: rgba(130, 168, 68, .22); border-color: var(--ok); }
+.tl .sel.pend { background: var(--ok-soft); border-color: var(--ok); }
 .chips { display: inline-flex; gap: 6px; flex-wrap: wrap; }
-.chips .chip { background: var(--accent-soft); border: 1px solid rgba(130, 168, 68, .6); border-radius: 999px; padding: 2px 6px 2px 12px; font-size: 14px;
+.chips .chip { background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 999px; padding: 2px 6px 2px 12px; font-size: 14px;
   display: inline-flex; gap: 8px; align-items: center; }
 .chips .chip button { min-width: 28px; min-height: 28px; background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 17px; line-height: 1; }
 .chips .chip button:hover { color: var(--err); }
@@ -90,7 +90,7 @@ a.btn { text-decoration: none; color: var(--text); }
 .aviso-versao .linha {display: flex; gap: 10px;}
 
 /* terminal fechado = programa fechado */
-.fechado { position: sticky; top: 0; z-index: 70; background: var(--err); color: #fff; font-weight: 700; text-align: center; padding: 11px 20px; }
+.fechado { position: sticky; top: 0; z-index: 70; background: #ab332a; color: #fff; font-weight: 700; text-align: center; padding: 11px 20px; }
 .fechado[hidden] { display: none; }
 
 /* teclado e leitor de tela */
