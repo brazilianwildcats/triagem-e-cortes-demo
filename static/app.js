@@ -437,7 +437,7 @@ function desenhaExportar() {
   $('#exNumeros').innerHTML = [[c.aproveitar, t('Aproveitar')], [trechos, t('trechos a cortar')], [fmtDur(dur), t('duração dos cortes')], [c.descartar, t('Descartar')]]
     .map(([n, rot]) => `<div class="numero"><b data-sem-traducao>${n}</b><span>${rot}</span></div>`).join('');
   const avisos = [];
-  if (c.pendente && opcoes().cortes) avisos.push(tp(c.pendente, '{n} registro sem decisão será copiado para a pasta de cortes, sem nenhuma alteração.', '{n} registros sem decisão serão copiados para a pasta de cortes, sem nenhuma alteração.'));
+  if (c.pendente && opcoes().cortes) avisos.push(tp(c.pendente, '{n} registro sem decisão vai inteiro para a pasta de cortes (com o áudio reforçado, se você escolher reforçar).', '{n} registros sem decisão vão inteiros para a pasta de cortes (com o áudio reforçado, se você escolher reforçar).'));
   const pSeq = opcoes().juntar ? S.regs.filter((r) => !r.decisao && r.sequencia !== false).length : 0;
   if (pSeq) avisos.push(tp(pSeq, '{n} registro sem decisão entra na sequência única, porque a caixa dele está marcada.', '{n} registros sem decisão entram na sequência única, porque a caixa deles está marcada.'));
   if (c.fora && !opcoes().cortes) avisos.push(tp(c.fora, '{n} registro fora da sequência única não será exportado, porque os cortes individuais estão desligados.', '{n} registros fora da sequência única não serão exportados, porque os cortes individuais estão desligados.'));
