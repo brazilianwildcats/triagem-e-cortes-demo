@@ -41,7 +41,7 @@
     let faixa = document.getElementById('demoFaixa');
     if (!faixa) {
       faixa = document.createElement('div'); faixa.id = 'demoFaixa'; faixa.setAttribute('data-sem-traducao', '');
-      faixa.style.cssText = 'background:#1b1710;color:#f4e3a8;text-align:center;padding:7px 12px;font:600 12.5px/1.3 system-ui,sans-serif;border-bottom:2px solid #d9a21b;letter-spacing:.02em';
+      faixa.style.cssText = 'background:#001f14;color:#d9c27b;text-align:center;padding:7px 12px;font:600 12.5px/1.3 system-ui,sans-serif;border-bottom:2px solid #d9c27b;letter-spacing:.02em';
       document.body.prepend(faixa);
     }
     faixa.textContent = x.faixa;
