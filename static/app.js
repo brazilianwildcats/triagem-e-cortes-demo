@@ -4,7 +4,7 @@ import { IDIOMAS, idioma, locale, carregaIdioma, t, tp, traduzPagina, trocaIdiom
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const S = { pasta: '', regs: [], etapa: 1, filtro: 'todos', p: -1, ini: null, ignorados: {}, ferr: null, exportando: false };
+const S = { pasta: '', regs: [], etapa: 1, filtro: 'todos', p: -1, ini: null, ignorados: {}, ferr: null, exportando: false, id: '', abrindo: false };
 
 async function api(url, corpo) {
   const r = await fetch(url, corpo === undefined ? { headers: { 'X-Idioma': idioma() } }
@@ -18,13 +18,15 @@ const fx = (x) => (+x).toFixed(1);
 const fmtT = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60); return `${m}:${(s - m * 60).toFixed(1).padStart(4, '0')}`; };
 const fmtDur = (s) => (s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min` : s >= 60 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${Math.round(s)} s`);
 const fmtMB = (b) => (b > 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.round(b / 1e6)} MB`);
+// a câmera grava a hora local dela com "Z" no fim, como se fosse UTC: a hora é mostrada como está, sem converter o fuso (igual ao Editor)
+const dataCam = (s) => new Date(String(s || '').slice(0, 19));
 const fdt = (s) => {
   if (!s) return '';
-  const d = new Date(s); if (isNaN(d)) return '';
+  const d = dataCam(s); if (isNaN(d)) return '';
   const loc = locale();
   return d.toLocaleString(loc, { dateStyle: 'short', timeStyle: 'short' });
 };
-const fd = (s) => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString(locale(), { dateStyle: 'short' }); };
+const fd = (s) => { const d = dataCam(s); return isNaN(d) ? '' : d.toLocaleDateString(locale(), { dateStyle: 'short' }); };
 const chave = () => `triagem:${S.pasta}`;
 function toast(msg, tipo = 'info', ms = 4000) {
   const el = document.createElement('div'); el.className = 'toast ' + tipo; el.textContent = msg; $('#toasts').append(el); setTimeout(() => el.remove(), ms);
@@ -35,7 +37,7 @@ const ETAPAS = () => [t('Pasta'), t('Registros'), t('Exportar')];
 const contagens = () => ({ aproveitar: S.regs.filter((r) => r.decisao === 'aproveitar').length, descartar: S.regs.filter((r) => r.decisao === 'descartar').length,
   pendente: S.regs.filter((r) => !r.decisao).length, todos: S.regs.length,
   fora: S.regs.filter((r) => r.decisao === 'aproveitar' && r.sequencia === false).length });
-const bloqueio = (n) => (n >= 2 && !S.regs.length ? t('Abra antes uma pasta com vídeos') : '');
+const bloqueio = (n) => (n < 2 ? '' : S.abrindo ? t('Lendo a pasta…') : !S.regs.length ? t('Abra antes uma pasta com vídeos') : '');
 
 function desenhaEtapas() {
   $('#etapas').innerHTML = ETAPAS().map((nome, k) => {
@@ -98,13 +100,15 @@ async function abrePasta(dir) {
   $('#erroPasta').hidden = true; $('#btnAbrir').disabled = true; $('#pastaInfo').innerHTML = '';
   const caixa = $('#subpastas'); caixa.innerHTML = '';
   const msg = $('#leitura'); msg.hidden = false; msg.textContent = t('Lendo a pasta…');
+  S.abrindo = true; desenhaEtapas(); desenhaRodape();
+  await gravaJa();   // as últimas marcas vão para a pasta DELAS antes de trocar
   const espia = setInterval(async () => {
     const l = await api('/api/leitura').catch(() => null);
     if (l && l.ativo) msg.textContent = t('Lendo os vídeos: {a} de {b}', { a: l.feito, b: l.total });
   }, 400);
   try {
     const j = await api('/api/abrir', { dir });
-    S.pasta = j.pasta; S.ignorados = j.ignorados || {}; $('#dir').value = j.pasta;
+    S.pasta = j.pasta; S.id = j.id || ''; S.ignorados = j.ignorados || {}; $('#dir').value = j.pasta;
     // vale o triagem.json da pasta (Registros\\triagem.json); sem ele, o que ficou guardado no navegador
     const doNavegador = JSON.parse(localStorage.getItem(chave()) || '{}');
     const salvo = Object.keys(j.salvo || {}).length ? j.salvo : doNavegador;
@@ -121,19 +125,28 @@ async function abrePasta(dir) {
       caixa.appendChild(b);
     });
   }
-  clearInterval(espia); msg.hidden = true; $('#btnAbrir').disabled = false;
+  S.abrindo = false; clearInterval(espia); msg.hidden = true; $('#btnAbrir').disabled = false;
   desenhaEtapas(); desenhaRodape();
 }
 
 // ------------------------------------------------------------------ 2 · registros (cartões)
-let temporizador = null;
+let temporizador = null, porGravar = null;
+// Grava já o que está esperando, sempre na pasta em que foi marcado (e não na que estiver aberta agora).
+function gravaJa(saindo = false) {
+  clearTimeout(temporizador);
+  const p = porGravar; porGravar = null;
+  if (!p) return Promise.resolve();
+  if (!saindo) return api('/api/triagem', p).catch(() => {});
+  return fetch('/api/triagem', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'X-Idioma': idioma() }, body: JSON.stringify(p) }).catch(() => {});
+}
 function guarda() {
   const o = {};
   S.regs.forEach((r) => { if (r.decisao || r.trechos.length || r.sequencia === false) o[r.nome] = { decisao: r.decisao, motivo: r.motivo, trechos: r.trechos, sequencia: r.sequencia !== false }; });
   try { localStorage.setItem(chave(), JSON.stringify(o)); } catch { /* sem storage */ }
   // também grava o triagem.json na pasta Registros (nome no idioma da tela); um pouco depois da última marcação
   clearTimeout(temporizador);
-  temporizador = setTimeout(() => { api('/api/triagem', { pasta: S.pasta, registros: o }).catch(() => {}); }, 700);
+  porGravar = { pasta: S.pasta, registros: o };
+  temporizador = setTimeout(() => gravaJa(), 700);
 }
 const durTrechos = (r) => (r.trechos.length ? r.trechos.reduce((s, [a, b]) => s + b - a, 0) : r.dur);
 
@@ -231,7 +244,8 @@ function ligaRegistros() {
     else if (f === 'a' || f === 'b') {
       const j = +e.target.dataset.j, v = Math.min(r.dur, Math.max(0, +e.target.value || 0));
       r.trechos[j][f === 'a' ? 0 : 1] = v;
-      if (r.trechos[j][1] - r.trechos[j][0] < 0.2) { toast(t('O fim precisa vir depois do início.'), 'err'); r.trechos[j][1] = Math.min(r.dur, r.trechos[j][0] + 0.5); }
+      if (r.trechos[j][1] - r.trechos[j][0] < 0.2) { toast(t('O fim precisa vir depois do início.'), 'err');
+        r.trechos[j][1] = Math.min(r.dur, r.trechos[j][0] + 0.5); r.trechos[j][0] = Math.max(0, Math.min(r.trechos[j][0], r.trechos[j][1] - 0.5)); }   // no fim do vídeo, recua o início
       r.trechos.sort((x, y) => x[0] - y[0]);
       $('.cortes', e.target.closest('.reg')).innerHTML = '';
     }
@@ -373,19 +387,26 @@ function desenhaExportar() {
   const avisos = [];
   if (c.pendente) avisos.push(tp(c.pendente, '{n} registro está sem decisão e será ignorado.', '{n} registros estão sem decisão e serão ignorados.'));
   if (c.fora) avisos.push(tp(c.fora, '{n} registro fica fora da sequência única (vai só para os cortes).', '{n} registros ficam fora da sequência única (vão só para os cortes).'));
+  const soDesc = !c.aproveitar && c.descartar > 0;
+  if (soDesc && opcoes().descartados) avisos.push(t('Nenhum registro aproveitado: só os descartados serão copiados.'));
   $('#exAviso').innerHTML = avisos.map((a) => `<div>${esc(a)}</div>`).join('');
   desenhaArvore();
-  $('#btnReforcar').disabled = $('#btnManter').disabled = !c.aproveitar || S.exportando;
+  $('#btnReforcar').disabled = $('#btnManter').disabled = S.exportando || !(c.aproveitar || (soDesc && opcoes().descartados));
 }
 
 let timer = null;
+function mostraProg() { $('#prog').hidden = false; $('#progErro').hidden = true; $('#btnAbrirSaida').hidden = true; $('#btnCancelar').hidden = false; }
 async function exporta(modo) {
   if (!opcoes().cortes && !opcoes().juntar) $('#opCortes').checked = true;
-  $('#prog').hidden = false; $('#progErro').hidden = true; $('#btnAbrirSaida').hidden = true; $('#btnCancelar').hidden = false;
+  mostraProg();
   S.exportando = true; desenhaEtapas(); desenhaRodape(); desenhaExportar();
   try {
     await api('/api/exportar', { modo, pasta: S.pasta, opcoes: opcoes(), registros: S.regs.map((r) => ({ i: r.i, decisao: r.decisao, motivo: r.motivo, trechos: r.trechos, sequencia: r.sequencia !== false })) });
   } catch (e) { $('#progErro').textContent = e.message; $('#progErro').hidden = false; S.exportando = false; desenhaEtapas(); desenhaRodape(); desenhaExportar(); return; }
+  acompanha();
+}
+function acompanha() {
+  clearInterval(timer);
   timer = setInterval(async () => {
     const j = await api('/api/andamento').catch(() => null); if (!j) return;
     $('#progBarra').style.width = `${j.pct || 0}%`;
@@ -398,6 +419,17 @@ async function exporta(modo) {
       else $('#progTexto').textContent = t('Cancelado.');
     }
   }, 700);
+}
+
+// Página recarregada (ou idioma trocado) no meio de uma exportação: reabre a pasta dela e volta a mostrar o andamento e o Cancelar.
+async function retomaExportacao() {
+  const j = await api('/api/andamento').catch(() => null);
+  if (!j || j.status !== 'rodando' || !j.pasta) return false;
+  $('#dir').value = j.pasta;
+  await abrePasta(j.pasta);
+  if (!S.regs.length) return false;
+  S.exportando = true; mostraProg(); vai(3); acompanha();
+  return true;
 }
 
 // ------------------------------------------------------------------ versão nova (só no programa instalado separado)
@@ -436,11 +468,12 @@ async function inicia() {
   $('#dir').onkeydown = (e) => { if (e.key === 'Enter') abrePasta($('#dir').value); };
   $('#btnVoltar').onclick = () => vai(S.etapa - 1);
   $('#btnProx').onclick = () => vai(S.etapa + 1);
-  ['#opCortes', '#opJuntar', '#opDesc'].forEach((s) => { $(s).onchange = desenhaArvore; });
+  ['#opCortes', '#opJuntar', '#opDesc'].forEach((s) => { $(s).onchange = desenhaExportar; });
   $('#btnReforcar').onclick = () => exporta('reforcar'); $('#btnManter').onclick = () => exporta('manter');
   $('#btnCancelar').onclick = () => api('/api/cancelar', {});
   $('#btnAbrirSaida').onclick = () => api('/api/abrir-saida', {});
   ligaRegistros(); ligaPlayer(); ligaTeclado();
+  window.addEventListener('pagehide', () => { gravaJa(true); });   // fechou ou recarregou logo depois de marcar: não perde a última marca
   setInterval(() => { api('/api/leitura').catch(() => {}); }, 30000);   // avisa o servidor que a página continua aberta
   vai(1);
   verificaVersao();
@@ -449,6 +482,7 @@ async function inicia() {
   sessionStorage.removeItem('reabrir');
   const ult = re || (() => { try { return localStorage.getItem('ultimaPasta') || ''; } catch { return ''; } })();
   if (ult) $('#dir').value = ult;
+  if (await retomaExportacao()) return;
   if (re) abrePasta(re);
 }
 inicia();

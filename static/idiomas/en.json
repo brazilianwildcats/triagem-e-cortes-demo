@@ -161,5 +161,8 @@
 "espaço insuficiente no disco {d}: o programa precisa de {n}, há {l} livres e é preciso deixar {r} de folga para o Windows": "not enough space on drive {d}: the program needs {n}, {l} are free and {r} must be left free for Windows",
 "há uma exportação em andamento: espere terminar para abrir outra pasta": "an export is running: wait for it to finish before opening another folder",
 "a pasta aberta mudou: abra a pasta de novo antes de exportar": "the open folder changed: open the folder again before exporting",
-"Atenção: {n} arquivo(s) não foram gerados (veja o relatório):": "Attention: {n} file(s) were not created (see the report):"
+"Atenção: {n} arquivo(s) não foram gerados (veja o relatório):": "Attention: {n} file(s) were not created (see the report):",
+"a sequência única não saiu, então os cortes individuais foram mantidos": "the single sequence was not created, so the individual cuts were kept",
+"Fora da sequência única (não exportados, porque os cortes individuais estavam desligados):": "Left out of the single sequence (not exported, because individual cuts were turned off):",
+"Nenhum registro aproveitado: só os descartados serão copiados.": "No record kept: only the discarded ones will be copied."
 }

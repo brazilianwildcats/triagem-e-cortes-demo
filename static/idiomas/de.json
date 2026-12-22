@@ -161,5 +161,8 @@
 "espaço insuficiente no disco {d}: o programa precisa de {n}, há {l} livres e é preciso deixar {r} de folga para o Windows": "nicht genug Platz auf Laufwerk {d}: Das Programm braucht {n}, frei sind {l}, und {r} müssen für Windows frei bleiben",
 "há uma exportação em andamento: espere terminar para abrir outra pasta": "ein Export läuft: Warten Sie das Ende ab, bevor Sie einen anderen Ordner öffnen",
 "a pasta aberta mudou: abra a pasta de novo antes de exportar": "der geöffnete Ordner hat sich geändert: Öffnen Sie den Ordner erneut, bevor Sie exportieren",
-"Atenção: {n} arquivo(s) não foram gerados (veja o relatório):": "Achtung: {n} Datei(en) wurden nicht erstellt (siehe Bericht):"
+"Atenção: {n} arquivo(s) não foram gerados (veja o relatório):": "Achtung: {n} Datei(en) wurden nicht erstellt (siehe Bericht):",
+"a sequência única não saiu, então os cortes individuais foram mantidos": "die Gesamtsequenz wurde nicht erstellt, daher wurden die einzelnen Schnitte behalten",
+"Fora da sequência única (não exportados, porque os cortes individuais estavam desligados):": "Außerhalb der Gesamtsequenz (nicht exportiert, weil die einzelnen Schnitte ausgeschaltet waren):",
+"Nenhum registro aproveitado: só os descartados serão copiados.": "Keine Aufnahme behalten: Nur die verworfenen werden kopiert."
 }
