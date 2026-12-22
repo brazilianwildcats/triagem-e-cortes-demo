@@ -26,6 +26,12 @@
 .reg.exc .foto .num::after { content: " ✕"; color: var(--err); }
 .reg .foto .tags { left: auto; right: 8px; top: 8px; bottom: auto; justify-content: flex-end; }   /* em cima: embaixo fica a tarja da câmera */
 
+/* pasta que já foi exportada */
+.ja-exportada { border-color: var(--ok); background: var(--surface-3); }
+.ja-exportada > b { color: var(--ok); }
+.ja-exportada p { margin: 6px 0 0; overflow-wrap: anywhere; }
+.ja-exportada ul { margin: 0; padding-left: 20px; }
+
 /* tamanho dos quadros */
 .dica-atalhos b { color: var(--text); font-weight: 600; }
 .barra-lista { display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap; margin-bottom: 14px; }

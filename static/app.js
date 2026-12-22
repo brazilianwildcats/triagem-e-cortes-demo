@@ -78,13 +78,27 @@ async function diagnostico() {
   $('#diag').innerHTML = `<div class="tit"><h2>${t('Ferramentas')}</h2></div><ul class="checklist">${item('ffmpeg', S.ferr.ffmpeg)}${item('ffprobe', S.ferr.ffprobe)}</ul>`;
 }
 
+// "Esta pasta já foi exportada": quando, de que modo e o que foi gerado (histórico do triagem.json).
+function textoExportacao(x) {
+  const oque = [x.cortes && t('Cortes individuais'), x.sequencia_unica && t('Sequência única'), x.descartados && t('Descartados')].filter(Boolean).join(', ');
+  return [fdt(x.quando), x.modo === 'reforcar' ? t('Cortar e reforçar o áudio') : x.modo === 'manter' ? t('Cortar e manter o áudio original') : '', oque,
+    x.arquivos ? tp(x.arquivos, '{n} arquivo', '{n} arquivos') : '', x.avisos ? tp(x.avisos, '{n} aviso', '{n} avisos') : ''].filter(Boolean).join(' · ');
+}
+function avisoExportada() {
+  const E = [...(S.exportacoes || [])].reverse(); if (!E.length) return '';
+  return `<div class="painel ja-exportada" role="status"><b>✓ ${t('Esta pasta já foi exportada')}</b>
+    <p><span class="mut">${t('Última vez:')}</span> <span data-sem-traducao>${esc(textoExportacao(E[0]))}</span></p>
+    ${E.length > 1 ? `<details><summary>${tp(E.length - 1, 'Ver mais {n} exportação', 'Ver mais {n} exportações')}</summary><ul data-sem-traducao>${E.slice(1).map((x) => `<li>${esc(textoExportacao(x))}</li>`).join('')}</ul></details>` : ''}
+    <p class="mut small">${t('Se exportar de novo, nada é substituído: os arquivos novos ganham "(2)" no nome.')}</p></div>`;
+}
+
 function desenhaPastaInfo() {
   const R = S.regs, dur = R.reduce((s, r) => s + r.dur, 0), tam = R.reduce((s, r) => s + r.tamanho, 0);
   const fm = [...new Set(R.map((r) => `${r.w}×${r.h} · ${r.fps} fps`))];
   const dias = new Set(R.map((r) => (r.criado || '').slice(0, 10)).filter(Boolean)).size;
   const sem = R.filter((r) => !r.audio);
   const ign = Object.entries(S.ignorados || {});
-  $('#pastaInfo').innerHTML = `<div class="resumo-pasta">
+  $('#pastaInfo').innerHTML = `${avisoExportada()}<div class="resumo-pasta">
       <span class="selo amb">${tp(R.length, '{n} registro', '{n} registros')}</span>
       <span class="selo">${fmtDur(dur)}</span><span class="selo">${fmtMB(tam)}</span>
       ${R[0] && R[0].criado ? `<span class="selo">${fd(R[0].criado)} → ${fd(R.at(-1).criado)}${dias ? ' · ' + tp(dias, '{n} dia', '{n} dias') : ''}</span>` : ''}
@@ -115,7 +129,7 @@ async function abrePasta(dir) {
   }, 400);
   try {
     const j = await api('/api/abrir', { dir });
-    S.pasta = j.pasta; S.id = j.id || ''; S.ignorados = j.ignorados || {}; $('#dir').value = j.pasta;
+    S.pasta = j.pasta; S.id = j.id || ''; S.ignorados = j.ignorados || {}; S.exportacoes = j.exportacoes || []; $('#dir').value = j.pasta;
     // vale o triagem.json da pasta (Registros\\triagem.json); sem ele, o que ficou guardado no navegador
     const doNavegador = JSON.parse(localStorage.getItem(chave()) || '{}');
     const salvo = Object.keys(j.salvo || {}).length ? j.salvo : doNavegador;
@@ -449,7 +463,8 @@ function desenhaExportar() {
   const trechos = aprov.reduce((s, r) => s + Math.max(1, r.trechos.length), 0), dur = aprov.reduce((s, r) => s + durTrechos(r), 0);
   $('#exNumeros').innerHTML = [[c.aproveitar, t('Aproveitar')], [trechos, t('trechos a cortar')], [fmtDur(dur), t('duração dos cortes')], [c.descartar, t('Descartar')]]
     .map(([n, rot]) => `<div class="numero"><b data-sem-traducao>${n}</b><span>${rot}</span></div>`).join('');
-  const avisos = [];
+  const avisos = [], ult = (S.exportacoes || []).at(-1);
+  if (ult && !S.exportando) avisos.push('✓ ' + t('Esta pasta já foi exportada') + ': ' + textoExportacao(ult));
   if (c.pendente && opcoes().cortes) avisos.push(tp(c.pendente, '{n} registro sem decisão vai inteiro para a pasta de cortes (com o áudio reforçado, se você escolher reforçar).', '{n} registros sem decisão vão inteiros para a pasta de cortes (com o áudio reforçado, se você escolher reforçar).'));
   const pSeq = opcoes().juntar ? S.regs.filter((r) => !r.decisao && r.sequencia !== false).length : 0;
   if (pSeq) avisos.push(tp(pSeq, '{n} registro sem decisão entra na sequência única, porque a caixa dele está marcada.', '{n} registros sem decisão entram na sequência única, porque a caixa deles está marcada.'));
@@ -485,7 +500,7 @@ function acompanha() {
     $('#progBarra').style.width = `${j.pct || 0}%`;
     $('#progTexto').textContent = `${j.fase || ''}${j.total ? `  (${j.feito}/${j.total})` : ''}`;
     if (j.status !== 'rodando') {
-      clearInterval(timer); S.exportando = false; $('#btnCancelar').hidden = true; desenhaEtapas(); desenhaRodape(); desenhaExportar();
+      clearInterval(timer); S.exportando = false; if (j.exportacoes) { S.exportacoes = j.exportacoes; desenhaPastaInfo(); } $('#btnCancelar').hidden = true; desenhaEtapas(); desenhaRodape(); desenhaExportar();
       if (j.status === 'pronto') { $('#progTexto').textContent = t('Pronto: {n} arquivos gerados na pasta Registros.', { n: j.n_gerados }); $('#btnAbrirSaida').hidden = false; toast(t('Exportação pronta'), 'ok');
         if ((j.avisos || []).length) { $('#progErro').textContent = t('Atenção: {n} aviso(s) sobre arquivos que não saíram como pedido (veja o relatório):', { n: j.avisos.length }) + ' ' + j.avisos.join(' | '); $('#progErro').hidden = false; } }
       else if (j.status === 'erro') { $('#progErro').textContent = j.erro; $('#progErro').hidden = false; }
