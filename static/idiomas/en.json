@@ -179,5 +179,6 @@
 "Não exportado": "Not exported",
 "⬆ Atualizar": "⬆ Update",
 "Saiu uma versão nova do programa": "A new version of the program is out",
-"A atualização não terminou. Leia o motivo acima e aperte Enter para voltar ao programa": "The update did not finish. Read the reason above and press Enter to go back to the program"
+"A atualização não terminou. Leia o motivo acima e aperte Enter para voltar ao programa": "The update did not finish. Read the reason above and press Enter to go back to the program",
+"O Trailcut foi fechado. Abra o programa de novo para continuar: o que você marcar agora não será salvo na pasta.": "Trailcut was closed. Open the program again to continue: what you mark now will not be saved in the folder."
 }

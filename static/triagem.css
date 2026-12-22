@@ -79,3 +79,7 @@ a.btn { text-decoration: none; color: var(--text); }
 .aviso-versao[hidden] {display: none;}
 .aviso-versao p {margin: 6px 0 0; color: var(--muted); white-space: pre-line;}
 .aviso-versao .linha {display: flex; gap: 10px;}
+
+/* terminal fechado = programa fechado */
+.fechado { position: sticky; top: 0; z-index: 70; background: var(--err); color: #15110a; font-weight: 700; text-align: center; padding: 11px 20px; }
+.fechado[hidden] { display: none; }

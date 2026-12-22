@@ -497,6 +497,7 @@ async function verificaVersao() {
   if (V.atualizando) return;
   V.proxima = Date.now() + 6 * 3600e3;
   const j = await api('/api/versao').catch(() => ({ falhou: true }));
+  if (j.marca) $('.marca small').textContent = j.marca;   // programa local: a versão no lugar do nome do Editor
   if (j.falhou) V.proxima = Date.now() + 30 * 60e3;
   if (!j.nova || V.atualizando) return;
   $('#btnVersao').hidden = false; $('#btnVersao').onclick = () => { mostraVersao(j); window.scrollTo(0, 0); };
@@ -552,7 +553,9 @@ async function inicia() {
   $('#btnAbrirSaida').onclick = () => api('/api/abrir-saida', {});
   ligaRegistros(); ligaPlayer(); ligaTeclado();
   window.addEventListener('pagehide', () => { gravaJa(true); });   // fechou ou recarregou logo depois de marcar: não perde a última marca
-  setInterval(() => { api('/api/leitura').catch(() => {}); }, 30000);   // avisa o servidor que a página continua aberta
+  let falhas = 0;   // avisa o servidor que a página continua aberta; se o terminal foi fechado, a página diz (2 falhas seguidas)
+  setInterval(() => { api('/api/leitura').then(() => { falhas = 0; $('#avisoFechado').hidden = true; })
+    .catch((e) => { if (e instanceof TypeError && !V.atualizando && ++falhas >= 2) $('#avisoFechado').hidden = false; }); }, 5000);
   vai(1);
   vigiaVersao();
   await diagnostico();
