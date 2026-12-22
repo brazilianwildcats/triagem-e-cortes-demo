@@ -113,10 +113,9 @@ function desenhaPastaInfo() {
 
 function soTriagem(r) {   // do que estava salvo entram só as marcas, nunca dados do vídeo
   if (!r || typeof r !== 'object') return {};
-  return { decisao: ['aproveitar', 'descartar'].includes(r.decisao) ? r.decisao : null, motivo: MOTIVOS.includes(r.motivo) ? r.motivo : MOTIVOS[0], sequencia: r.sequencia !== false,
+  return { decisao: ['aproveitar', 'descartar'].includes(r.decisao) ? r.decisao : null, sequencia: r.sequencia !== false,
     trechos: (Array.isArray(r.trechos) ? r.trechos : []).filter((x) => Array.isArray(x) && x.length === 2 && x.every(Number.isFinite)) };
 }
-const MOTIVOS = ['Falso disparo', 'Vento ou vegetação', 'Qualidade ruim', 'Outro motivo'];
 async function abrePasta(dir) {
   $('#erroPasta').hidden = true; $('#btnAbrir').disabled = true; $('#pastaInfo').innerHTML = '';
   const caixa = $('#subpastas'); caixa.innerHTML = '';
@@ -133,7 +132,7 @@ async function abrePasta(dir) {
     // vale o triagem.json da pasta (Registros\\triagem.json); sem ele, o que ficou guardado no navegador
     const doNavegador = JSON.parse(localStorage.getItem(chave()) || '{}');
     const salvo = Object.keys(j.salvo || {}).length ? j.salvo : doNavegador;
-    S.regs = j.arquivos.map((a) => ({ ...a, decisao: null, motivo: 'Falso disparo', trechos: [], sequencia: true, ...soTriagem(salvo[a.nome]) }));
+    S.regs = j.arquivos.map((a) => ({ ...a, decisao: null, trechos: [], sequencia: true, ...soTriagem(salvo[a.nome]) }));
     S.p = -1; S.ini = null; S.fixo = -1;
     S.parou = S.regs.findIndex((r) => r.nome === leParou());
     try { localStorage.setItem('ultimaPasta', j.pasta); } catch { /* sem storage */ }
@@ -163,7 +162,7 @@ function gravaJa(saindo = false) {
 }
 function guarda() {
   const o = {};
-  S.regs.forEach((r) => { if (r.decisao || r.trechos.length || r.sequencia === false) o[r.nome] = { decisao: r.decisao, motivo: r.motivo, trechos: r.trechos, sequencia: r.sequencia !== false }; });
+  S.regs.forEach((r) => { if (r.decisao || r.trechos.length || r.sequencia === false) o[r.nome] = { decisao: r.decisao, trechos: r.trechos, sequencia: r.sequencia !== false }; });
   try { localStorage.setItem(chave(), JSON.stringify(o)); } catch { /* sem storage */ }
   // também grava o triagem.json na pasta Registros (nome no idioma da tela); um pouco depois da última marcação
   clearTimeout(temporizador);
@@ -212,9 +211,6 @@ function cartao(r) {
     <div class="corpo">
       <div class="meta"><span><b data-sem-traducao>${esc(r.nome)}</b> · <span data-sem-traducao>${fdt(r.criado)} · ${Math.round(r.dur)} s</span></span></div>
       <div class="decide"><button class="btn" data-act="aprov">${t('Aproveitar')}</button><button class="btn" data-act="desc">${t('Descartar')}</button></div>
-      <select class="campo" data-f="motivo" title="${t('Motivo do descarte')}">
-        <option value="Falso disparo">${t('Falso disparo')}</option><option value="Vento ou vegetação">${t('Vento ou vegetação')}</option>
-        <option value="Qualidade ruim">${t('Qualidade ruim')}</option><option value="Outro motivo">${t('Outro motivo')}</option></select>
       <div class="cortes"></div>
       <div class="linha-ref"><label class="chk small"><input type="checkbox" data-f="seq"> ${t('Entra na sequência única')}</label></div>
     </div></div>`;
@@ -228,7 +224,6 @@ function atualiza(i) {
   $('[data-act=aprov]', c).classList.toggle('on-ok', r.decisao === 'aproveitar');
   $('[data-act=desc]', c).classList.toggle('on-ruim', r.decisao === 'descartar');
   $('[data-act=aprov]', c).setAttribute('aria-pressed', r.decisao === 'aproveitar'); $('[data-act=desc]', c).setAttribute('aria-pressed', r.decisao === 'descartar');
-  const m = $('[data-f=motivo]', c); m.value = r.motivo; m.style.display = r.decisao === 'descartar' ? '' : 'none';
   const sq = $('[data-f=seq]', c); sq.checked = r.sequencia !== false; sq.closest('.linha-ref').style.display = r.decisao === 'descartar' ? 'none' : '';
   const cortes = $('.cortes', c); if (!cortes.contains(document.activeElement)) cortes.innerHTML = linhasTrechos(r);
   $('.tags', c).innerHTML = selos(r);
@@ -305,8 +300,7 @@ function ligaRegistros() {
   R.addEventListener('change', (e) => {
     const f = e.target.dataset.f; if (!f) return;
     const i = +e.target.closest('.reg').dataset.i, r = S.regs[i];
-    if (f === 'motivo') r.motivo = e.target.value;
-    else if (f === 'seq') r.sequencia = e.target.checked;
+    if (f === 'seq') r.sequencia = e.target.checked;
     else if (f === 'a' || f === 'b') {
       const j = +e.target.dataset.j, v = Math.min(r.dur, Math.max(0, +e.target.value || 0));
       r.trechos[j][f === 'a' ? 0 : 1] = v;
@@ -351,7 +345,6 @@ function desenhaPlayer() {
   $$('#chips button').forEach((b) => { b.onclick = () => { r.trechos.splice(+b.dataset.k, 1); mudou(r.i); }; });
   $('#btnAprov').classList.toggle('on', r.decisao === 'aproveitar'); $('#btnDesc').classList.toggle('on', r.decisao === 'descartar');
   $('#btnAprov').setAttribute('aria-pressed', r.decisao === 'aproveitar'); $('#btnDesc').setAttribute('aria-pressed', r.decisao === 'descartar');
-  $('#motivo').value = r.motivo;
   $('#chkSeq').checked = r.sequencia !== false; $('#chkSeq').closest('label').style.display = r.decisao === 'descartar' ? 'none' : '';
   pendente();
 }
@@ -422,7 +415,6 @@ function ligaPlayer() {
   $('#btnLimpar').onclick = () => { const r = rp(); if (r) { r.trechos = []; S.ini = null; mudou(r.i); } };
   $('#btnAprov').onclick = () => decide(S.p, 'aproveitar', true); $('#btnDesc').onclick = () => decide(S.p, 'descartar', true);
   $('#chkSeq').onchange = () => { const r = rp(); if (r) { r.sequencia = $('#chkSeq').checked; mudou(r.i); } };
-  $('#motivo').onchange = () => { const r = rp(); if (r) { r.motivo = $('#motivo').value; mudou(r.i); } };
 }
 
 function ligaTeclado() {
@@ -488,7 +480,7 @@ async function exporta(modo) {
   mostraProg();
   S.exportando = true; desenhaEtapas(); desenhaRodape(); desenhaExportar(); vaiAoProg();
   try {
-    await api('/api/exportar', { modo, pasta: S.pasta, opcoes: opcoes(), registros: S.regs.map((r) => ({ i: r.i, decisao: r.decisao, motivo: r.motivo, trechos: r.trechos, sequencia: r.sequencia !== false })) });
+    await api('/api/exportar', { modo, pasta: S.pasta, opcoes: opcoes(), registros: S.regs.map((r) => ({ i: r.i, decisao: r.decisao, trechos: r.trechos, sequencia: r.sequencia !== false })) });
   } catch (e) { $('#progErro').textContent = e.message; $('#progErro').hidden = false; $('#progTexto').textContent = t('Não exportado'); $('#btnCancelar').hidden = true;
     S.exportando = false; desenhaEtapas(); desenhaRodape(); desenhaExportar(); vaiAoProg(); return; }
   acompanha();
