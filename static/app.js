@@ -97,6 +97,12 @@ function desenhaPastaInfo() {
       <div class="b"><span class="n">${r.i + 1}</span> · <span data-sem-traducao>${esc(r.nome)}</span><br><span class="mut" data-sem-traducao>${fdt(r.criado)} · ${Math.round(r.dur)} s</span></div></div>`).join('')}</div>`;
 }
 
+function soTriagem(r) {   // do que estava salvo entram só as marcas, nunca dados do vídeo
+  if (!r || typeof r !== 'object') return {};
+  return { decisao: ['aproveitar', 'descartar'].includes(r.decisao) ? r.decisao : null, motivo: MOTIVOS.includes(r.motivo) ? r.motivo : MOTIVOS[0], sequencia: r.sequencia !== false,
+    trechos: (Array.isArray(r.trechos) ? r.trechos : []).filter((x) => Array.isArray(x) && x.length === 2 && x.every(Number.isFinite)) };
+}
+const MOTIVOS = ['Falso disparo', 'Vento ou vegetação', 'Qualidade ruim', 'Outro motivo'];
 async function abrePasta(dir) {
   $('#erroPasta').hidden = true; $('#btnAbrir').disabled = true; $('#pastaInfo').innerHTML = '';
   const caixa = $('#subpastas'); caixa.innerHTML = '';
@@ -113,7 +119,7 @@ async function abrePasta(dir) {
     // vale o triagem.json da pasta (Registros\\triagem.json); sem ele, o que ficou guardado no navegador
     const doNavegador = JSON.parse(localStorage.getItem(chave()) || '{}');
     const salvo = Object.keys(j.salvo || {}).length ? j.salvo : doNavegador;
-    S.regs = j.arquivos.map((a) => ({ ...a, decisao: null, motivo: 'Falso disparo', trechos: [], sequencia: true, ...(salvo[a.nome] || {}) }));
+    S.regs = j.arquivos.map((a) => ({ ...a, decisao: null, motivo: 'Falso disparo', trechos: [], sequencia: true, ...soTriagem(salvo[a.nome]) }));
     S.p = -1; S.ini = null; S.fixo = -1;
     S.parou = S.regs.findIndex((r) => r.nome === leParou());
     try { localStorage.setItem('ultimaPasta', j.pasta); } catch { /* sem storage */ }
@@ -484,20 +490,35 @@ async function retomaExportacao() {
 }
 
 // ------------------------------------------------------------------ versão nova (só no programa instalado separado)
+// Versão nova: pergunta ao abrir e, com a página aberta, a cada 6 h (sem internet, de novo em 30 min). "Agora não" fecha o quadro, mas o
+// botão "Atualizar" continua no topo; o quadro volta ao abrir o programa de novo ou quando sair outra versão.
+const V = { proxima: 0, dispensada: '', atualizando: false };
 async function verificaVersao() {
-  const j = await api('/api/versao').catch(() => null);
-  if (!j || !j.nova) return;
+  if (V.atualizando) return;
+  V.proxima = Date.now() + 6 * 3600e3;
+  const j = await api('/api/versao').catch(() => ({ falhou: true }));
+  if (j.falhou) V.proxima = Date.now() + 30 * 60e3;
+  if (!j.nova || V.atualizando) return;
+  $('#btnVersao').hidden = false; $('#btnVersao').onclick = () => { mostraVersao(j); window.scrollTo(0, 0); };
+  if (j.versao !== V.dispensada) mostraVersao(j);
+}
+function vigiaVersao() {
+  const v = () => { if (Date.now() >= V.proxima) verificaVersao(); };
+  setInterval(v, 10 * 60e3); document.addEventListener('visibilitychange', () => { if (!document.hidden) v(); });   // também ao voltar para a aba
+  verificaVersao();
+}
+function mostraVersao(j) {
   const el = $('#avisoVersao'), nov = (j.novidades || {})[idioma()] || (j.novidades || {}).pt || '';
   el.innerHTML = `<div><b>${esc(t('Nova versão {v} disponível', { v: j.versao }))}</b><p data-sem-traducao>${esc(nov)}</p></div>
     <div class="linha"><button class="btn prim" id="btnAtualiza">${t('Atualizar agora')}</button><button class="btn" id="btnNaoAtualiza">${t('Agora não')}</button></div>`;
   el.hidden = false;
-  $('#btnNaoAtualiza').onclick = () => { el.hidden = true; };
+  $('#btnNaoAtualiza').onclick = () => { el.hidden = true; V.dispensada = j.versao; };
   $('#btnAtualiza').onclick = async () => {
-    $('#btnAtualiza').disabled = true; $('#btnNaoAtualiza').disabled = true;
+    V.atualizando = true; $('#btnAtualiza').disabled = true; $('#btnNaoAtualiza').disabled = true;
     try {
-      await api('/api/atualizar', {});
+      await api('/api/atualizar', {}); $('#btnVersao').hidden = true;
       el.innerHTML = `<div><b>${t('Atualizando…')}</b><p>${t('Uma janela do instalador vai abrir e o programa reabre sozinho no fim. Pode fechar esta página.')}</p></div>`;
-    } catch (e) { toast(e.message, 'err', 8000); $('#btnAtualiza').disabled = false; $('#btnNaoAtualiza').disabled = false; }
+    } catch (e) { V.atualizando = false; toast(e.message, 'err', 8000); $('#btnAtualiza').disabled = false; $('#btnNaoAtualiza').disabled = false; }
   };
 }
 
@@ -533,7 +554,7 @@ async function inicia() {
   window.addEventListener('pagehide', () => { gravaJa(true); });   // fechou ou recarregou logo depois de marcar: não perde a última marca
   setInterval(() => { api('/api/leitura').catch(() => {}); }, 30000);   // avisa o servidor que a página continua aberta
   vai(1);
-  verificaVersao();
+  vigiaVersao();
   await diagnostico();
   const re = sessionStorage.getItem('reabrir') || '';
   sessionStorage.removeItem('reabrir');
