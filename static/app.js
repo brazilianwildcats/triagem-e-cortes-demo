@@ -4,7 +4,7 @@ import { IDIOMAS, idioma, locale, carregaIdioma, t, tp, traduzPagina, trocaIdiom
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const S = { pasta: '', regs: [], etapa: 1, filtro: 'todos', p: -1, ini: null, ignorados: {}, ferr: null, exportando: false, id: '', abrindo: false };
+const S = { pasta: '', regs: [], etapa: 1, filtro: 'todos', p: -1, ini: null, ignorados: {}, ferr: null, exportando: false, id: '', abrindo: false, parou: -1, fixo: -1 };
 
 async function api(url, corpo) {
   const r = await fetch(url, corpo === undefined ? { headers: { 'X-Idioma': idioma() } }
@@ -66,12 +66,13 @@ function vai(n) {
   if (n === 2) desenhaRegistros();
   if (n === 3) desenhaExportar();
   window.scrollTo(0, 0);
+  if (n === 2) mostraParou();
 }
 
 // ------------------------------------------------------------------ 1 · pasta
 async function diagnostico() {
   try { S.ferr = await api('/api/ferramentas'); } catch { S.ferr = {}; }
-  const item = (n, v) => `<li><span class="ic ${v ? 'ok' : 'er'}">${v ? '✓' : '✕'}</span><span><b>${n}</b> <span class="mut small" data-sem-traducao>${esc(v || '')}</span>${v ? '' : ` <span class="err">${t('não encontrado: instale o ffmpeg e coloque no PATH')}</span>`}</span></li>`;
+  const item = (n, v) => `<li><span class="ic ${v ? 'ok' : 'er'}">${v ? '✓' : '✕'}</span><span><b>${n}</b> <span class="mut small" data-sem-traducao>${esc(v || '')}</span>${v ? '' : ` <span class="err">${t('não encontrado: rode o instalador do programa de novo, que ele baixa o que falta')}</span>`}</span></li>`;
   const falta = !S.ferr.ffmpeg || !S.ferr.ffprobe;
   $('#diag').hidden = !falta;   // tudo certo: não mostra nada
   $('#diag').innerHTML = `<div class="tit"><h2>${t('Ferramentas')}</h2></div><ul class="checklist">${item('ffmpeg', S.ferr.ffmpeg)}${item('ffprobe', S.ferr.ffprobe)}</ul>`;
@@ -113,7 +114,8 @@ async function abrePasta(dir) {
     const doNavegador = JSON.parse(localStorage.getItem(chave()) || '{}');
     const salvo = Object.keys(j.salvo || {}).length ? j.salvo : doNavegador;
     S.regs = j.arquivos.map((a) => ({ ...a, decisao: null, motivo: 'Falso disparo', trechos: [], sequencia: true, ...(salvo[a.nome] || {}) }));
-    S.p = -1; S.ini = null;
+    S.p = -1; S.ini = null; S.fixo = -1;
+    S.parou = S.regs.findIndex((r) => r.nome === leParou());
     try { localStorage.setItem('ultimaPasta', j.pasta); } catch { /* sem storage */ }
     desenhaPastaInfo();
     if (!Object.keys(j.salvo || {}).length && Object.keys(doNavegador).length) guarda();   // passa o que estava só no navegador para o triagem.json
@@ -148,20 +150,32 @@ function guarda() {
   porGravar = { pasta: S.pasta, registros: o };
   temporizador = setTimeout(() => gravaJa(), 700);
 }
+// "Você parou aqui": o último vídeo aberto ou editado fica destacado na grade (guardado por pasta, vale ao reabrir o programa).
+const chaveParou = () => `triagem:parou:${S.pasta}`;
+function leParou() { try { return localStorage.getItem(chaveParou()); } catch { return null; } }
+function marcaParou(i) {
+  const antes = S.parou; S.parou = i;
+  try { localStorage.setItem(chaveParou(), S.regs[i].nome); } catch { /* sem storage */ }
+  [antes, i].forEach((k) => { const c = $('#reg' + k); if (c) c.classList.toggle('parou', k === i); });
+}
+function mostraParou() {
+  const c = $('#reg' + S.parou); if (!c || c.hidden) return;
+  c.scrollIntoView({ block: 'center' });
+  requestAnimationFrame(() => c.scrollIntoView({ block: 'center' }));   // os cartões de cima só ganham a altura certa depois do 1º desenho
+}
 const durTrechos = (r) => (r.trechos.length ? r.trechos.reduce((s, [a, b]) => s + b - a, 0) : r.dur);
 
 function selos(r) {
-  const s = [`<span class="selo">${fx(durTrechos(r))} s${r.trechos.length > 1 ? ` · ${tp(r.trechos.length, '{n} trecho', '{n} trechos')}` : ''}</span>`];
-  if (r.decisao === 'aproveitar') s.push(`<span class="selo ok">${t('Aproveitar')}</span>`);
+  const s = [];   // só o que não aparece em outro lugar do quadro (a duração do vídeo e a decisão já estão embaixo)
+  if (r.trechos.length && r.decisao !== 'descartar') s.push(`<span class="selo amb">✂ ${fx(durTrechos(r))} s${r.trechos.length > 1 ? ` · ${tp(r.trechos.length, '{n} trecho', '{n} trechos')}` : ''}</span>`);
   if (r.decisao !== 'descartar' && r.sequencia === false) s.push(`<span class="selo amb">${t('Fora da sequência')}</span>`);
-  if (r.decisao === 'descartar') s.push(`<span class="selo err">${esc(t(r.motivo))}</span>`);
   if (!r.audio) s.push(`<span class="selo">${t('sem áudio')}</span>`);
   return s.join('');
 }
 
 function linhasTrechos(r) {
   if (r.decisao === 'descartar') return '';
-  if (!r.trechos.length) return `<div class="vazio-trecho">${t('Vídeo inteiro ({s} s)', { s: fx(r.dur) })}</div>`;
+  if (!r.trechos.length) return `<div class="vazio-trecho">${t('Vídeo inteiro')}</div>`;
   const varios = r.trechos.length > 1;
   return r.trechos.map(([a, b], j) => `<div class="trecho-linha"><span class="tn">${varios ? `T${j + 1}` : t('Trecho')}</span>
       <input type="number" class="campo" data-f="a" data-j="${j}" step="0.1" min="0" max="${fx(r.dur)}" value="${fx(a)}"><span>→</span>
@@ -172,7 +186,7 @@ function linhasTrechos(r) {
 
 function cartao(r) {
   return `<div class="reg" id="reg${r.i}" data-i="${r.i}">
-    <div class="foto" data-act="play"><img loading="lazy" src="media/mini/${r.i}.jpg" alt=""><span class="num">${r.i + 1}</span><div class="tags"></div>
+    <div class="foto" data-act="play"><img loading="lazy" src="media/mini/${r.i}.jpg" alt=""><span class="num">${r.i + 1}</span><span class="aqui">${t('Você parou aqui')}</span><div class="tags"></div>
       <div class="play"><span>${t('▶ Assistir e marcar')}</span></div></div>
     <div class="corpo">
       <div class="meta"><span><b data-sem-traducao>${esc(r.nome)}</b> · <span data-sem-traducao>${fdt(r.criado)} · ${Math.round(r.dur)} s</span></span></div>
@@ -188,7 +202,8 @@ function cartao(r) {
 function atualiza(i) {
   const r = S.regs[i], c = $('#reg' + i); if (!c) return;
   c.classList.toggle('exc', r.decisao === 'descartar');
-  c.classList.toggle('falta', !r.decisao);
+  c.classList.toggle('falta', !r.decisao); c.classList.toggle('apr', r.decisao === 'aproveitar');
+  c.classList.toggle('parou', i === S.parou);
   $('[data-act=aprov]', c).classList.toggle('on-ok', r.decisao === 'aproveitar');
   $('[data-act=desc]', c).classList.toggle('on-ruim', r.decisao === 'descartar');
   const m = $('[data-f=motivo]', c); m.value = r.motivo; m.style.display = r.decisao === 'descartar' ? '' : 'none';
@@ -201,19 +216,25 @@ function desenhaFiltros() {
   const c = contagens();
   const f = [['todos', t('Todos')], ['pendente', t('Sem decisão')], ['aproveitar', t('Aproveitar')], ['descartar', t('Descartar')], ['fora', t('Fora da sequência')]];
   $('#filtros').innerHTML = f.map(([k, nome]) => `<button class="filtro ${S.filtro === k ? 'on' : ''}" data-k="${k}">${nome} · ${c[k]}</button>`).join('');
-  $$('#filtros .filtro').forEach((b) => { b.onclick = () => { S.filtro = b.dataset.k; desenhaFiltros(); aplicaFiltro(); }; });
+  $$('#filtros .filtro').forEach((b) => { b.onclick = () => { S.filtro = b.dataset.k; S.fixo = -1; desenhaFiltros(); aplicaFiltro(); }; });
 }
 function aplicaFiltro() {
-  S.regs.forEach((r) => { const c = $('#reg' + r.i); if (c) c.hidden = !(S.filtro === 'todos' || (S.filtro === 'pendente' ? !r.decisao : S.filtro === 'fora' ? (r.decisao === 'aproveitar' && r.sequencia === false) : r.decisao === S.filtro)); });
+  S.regs.forEach((r) => { const c = $('#reg' + r.i); if (c) c.hidden = !(S.filtro === 'todos' || r.i === S.fixo || (S.filtro === 'pendente' ? !r.decisao : S.filtro === 'fora' ? (r.decisao === 'aproveitar' && r.sequencia === false) : r.decisao === S.filtro)); });
 }
 
+const tamanhoGuardado = () => { try { const x = localStorage.getItem('tamanhoQuadros'); if (['p', 'm', 'g'].includes(x)) return x; } catch { /* sem storage */ } return 'm'; };
+function usaTamanho(x) {
+  $('#registros').dataset.tam = x;
+  $$('#tamanho button').forEach((b) => { b.classList.toggle('on', b.dataset.tam === x); b.setAttribute('aria-pressed', b.dataset.tam === x); });
+}
 function desenhaRegistros() {
+  usaTamanho(tamanhoGuardado());
   $('#registros').innerHTML = S.regs.map(cartao).join('');
   S.regs.forEach((r) => atualiza(r.i));
   desenhaFiltros(); aplicaFiltro();
 }
 
-function mudou(i) { guarda(); atualiza(i); desenhaFiltros(); aplicaFiltro(); desenhaRodape(); if ($('#player').classList.contains('on')) desenhaPlayer(); }
+function mudou(i) { marcaParou(i); guarda(); atualiza(i); desenhaFiltros(); aplicaFiltro(); desenhaRodape(); if ($('#player').classList.contains('on')) desenhaPlayer(); }
 
 function decide(i, d, alterna = false) {
   const r = S.regs[i]; if (!r) return;
@@ -221,7 +242,26 @@ function decide(i, d, alterna = false) {
   mudou(i);
 }
 
+// Teclado na grade: muda o quadro destacado, sem abrir o vídeo.
+function moveDestaque(passo) {
+  const ids = S.regs.map((r) => r.i).filter((i) => { const c = $('#reg' + i); return c && !c.hidden; }); if (!ids.length) return;
+  const k = ids.indexOf(S.parou), i = k < 0 ? ids[0] : ids[Math.min(ids.length - 1, Math.max(0, k + passo))];
+  marcaParou(i); S.fixo = i; aplicaFiltro();
+  mostraParou();
+}
+function teclaNaGrade(e, k) {
+  if (S.etapa !== 2) return;
+  if (k === 'arrowleft' || k === 'arrowright') { e.preventDefault(); moveDestaque(k === 'arrowleft' ? -1 : 1); return; }
+  const c = $('#reg' + S.parou), r = c && !c.hidden ? S.regs[S.parou] : null;
+  if (!['a', 'd', 's', 'enter'].includes(k) || (k === 'enter' && e.target.closest('button,a,input'))) return;
+  if (!r) { moveDestaque(0); return; }   // nada destacado ainda: a 1ª tecla só mostra onde está, sem decidir nada
+  e.preventDefault(); S.fixo = r.i;   // com filtro ligado, o quadro não some logo depois da decisão
+  if (k === 'enter') abrePlayer(r.i);
+  else if (k === 's') { if (r.decisao !== 'descartar') { r.sequencia = r.sequencia === false; mudou(r.i); } }
+  else decide(r.i, k === 'a' ? 'aproveitar' : 'descartar');
+}
 function ligaRegistros() {
+  $$('#tamanho button').forEach((b) => { b.onclick = () => { try { localStorage.setItem('tamanhoQuadros', b.dataset.tam); } catch { /* sem storage */ } usaTamanho(b.dataset.tam); mostraParou(); }; });
   const R = $('#registros');
   R.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]'); if (!b) return;
@@ -257,19 +297,24 @@ function ligaRegistros() {
 // ------------------------------------------------------------------ player em janela
 const rp = () => S.regs[S.p];
 function abrePlayer(i) {
-  S.p = i; S.ini = null;
+  S.p = i; S.ini = null; marcaParou(i);
   const r = rp(), v = $('#vv');
   $('#player').classList.add('on'); $('#erroVideo').hidden = true;
   v.src = `media/${i}.mp4`; v.load(); v.play().catch(() => {});
   desenhaPlayer();
 }
-function fechaPlayer() { $('#player').classList.remove('on'); $('#vv').pause(); S.ini = null; }
+function fechaPlayer() {
+  $('#player').classList.remove('on'); $('#vv').pause(); S.ini = null;
+  S.fixo = S.parou; aplicaFiltro();   // mesmo com um filtro ligado, o quadro onde a pessoa parou continua à vista (até trocar o filtro)
+  mostraParou();
+}
 
 function desenhaPlayer() {
   const r = rp(); if (!r) return;
   $('#vtitle').textContent = `${r.i + 1} · ${r.nome}`;
   $('#vinfo').textContent = `${r.w}×${r.h} · ${r.fps} fps · ${r.vcodec.toUpperCase()}${r.audio ? '' : ' · ' + t('sem áudio')}`;
   $('#tTotal').textContent = fmtT(r.dur);
+  $('#btnAnterior').disabled = S.p <= 0; $('#btnSeguinte').disabled = S.p >= S.regs.length - 1;
   $('#tlSegs').innerHTML = r.trechos.map(([a, b]) => `<div class="sel" style="left:${100 * a / r.dur}%;width:${100 * (b - a) / r.dur}%"></div>`).join('');
   $('#chips').innerHTML = r.trechos.length ? r.trechos.map(([a, b], k) => `<span class="chip"><span data-sem-traducao>${fmtT(a)} → ${fmtT(b)}</span><button data-k="${k}" title="${t('Remover este trecho')}">×</button></span>`).join('')
     : `<span class="mut small">${t('Sem marcação: o vídeo inteiro será aproveitado.')}</span>`;
@@ -340,6 +385,7 @@ function ligaPlayer() {
   });
   v.addEventListener('error', () => { $('#erroVideo').hidden = false; });
   $('#btnFechar').onclick = fechaPlayer;
+  $('#btnAnterior').onclick = () => vaiRegistro(S.p - 1); $('#btnSeguinte').onclick = () => vaiRegistro(S.p + 1);
   $('#player').addEventListener('mousedown', (e) => { if (e.target === $('#player')) fechaPlayer(); });
   $('#btnIni').onclick = marcaIni; $('#btnFim').onclick = marcaFim;
   $('#btnLimpar').onclick = () => { const r = rp(); if (r) { r.trechos = []; S.ini = null; mudou(r.i); } };
@@ -351,10 +397,10 @@ function ligaPlayer() {
 function ligaTeclado() {
   document.addEventListener('keydown', (e) => {
     const aberto = $('#player').classList.contains('on');
-    if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input[type=text],input[type=number],select')) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || !e.target.closest || e.target.closest('input[type=text],input[type=number],select')) return;
     const v = $('#vv'), k = e.key.toLowerCase();
     if (k === 'escape' && aberto) { fechaPlayer(); return; }
-    if (!aberto) return;
+    if (!aberto) { teclaNaGrade(e, k); return; }
     if (k === ' ') { e.preventDefault(); v.paused ? v.play() : v.pause(); }
     else if (k === 'i') marcaIni();
     else if (k === 'o') marcaFim();
@@ -395,14 +441,19 @@ function desenhaExportar() {
 }
 
 let timer = null;
-function mostraProg() { $('#prog').hidden = false; $('#progErro').hidden = true; $('#btnAbrirSaida').hidden = true; $('#btnCancelar').hidden = false; }
+function mostraProg() {
+  $('#prog').hidden = false; $('#progErro').hidden = true; $('#btnAbrirSaida').hidden = true; $('#btnCancelar').hidden = false;
+  $('#progBarra').style.width = '0%'; $('#progTexto').textContent = t('Preparando');
+}
+const vaiAoProg = () => $('#prog').scrollIntoView({ block: 'center', behavior: 'smooth' });   // em tela baixa ele ficava escondido embaixo do rodapé
 async function exporta(modo) {
   if (!opcoes().cortes && !opcoes().juntar) $('#opCortes').checked = true;
   mostraProg();
-  S.exportando = true; desenhaEtapas(); desenhaRodape(); desenhaExportar();
+  S.exportando = true; desenhaEtapas(); desenhaRodape(); desenhaExportar(); vaiAoProg();
   try {
     await api('/api/exportar', { modo, pasta: S.pasta, opcoes: opcoes(), registros: S.regs.map((r) => ({ i: r.i, decisao: r.decisao, motivo: r.motivo, trechos: r.trechos, sequencia: r.sequencia !== false })) });
-  } catch (e) { $('#progErro').textContent = e.message; $('#progErro').hidden = false; S.exportando = false; desenhaEtapas(); desenhaRodape(); desenhaExportar(); return; }
+  } catch (e) { $('#progErro').textContent = e.message; $('#progErro').hidden = false; $('#progTexto').textContent = t('Não exportado'); $('#btnCancelar').hidden = true;
+    S.exportando = false; desenhaEtapas(); desenhaRodape(); desenhaExportar(); vaiAoProg(); return; }
   acompanha();
 }
 function acompanha() {
@@ -428,7 +479,7 @@ async function retomaExportacao() {
   $('#dir').value = j.pasta;
   await abrePasta(j.pasta);
   if (!S.regs.length) return false;
-  S.exportando = true; mostraProg(); vai(3); acompanha();
+  S.exportando = true; mostraProg(); vai(3); vaiAoProg(); acompanha();
   return true;
 }
 
@@ -459,7 +510,13 @@ async function inicia() {
   sel.innerHTML = Object.entries(IDIOMAS).map(([k, v]) => `<option value="${k}" ${k === idioma() ? 'selected' : ''}>${v}</option>`).join('');
   sel.onchange = () => trocaIdioma(sel.value, S.pasta);
   traduzPagina();
-  $('#btnInicio').href = `#`;
+  $('#btnInicio').onclick = async (e) => {   // a tela inicial pode estar desligada (programa aberto pelo ícone do Trailcut): o servidor liga antes
+    e.preventDefault(); const b = $('#btnInicio'); if (b.dataset.abrindo) return;
+    b.dataset.abrindo = '1'; b.textContent = t('Abrindo…');
+    try { location.href = (await api('/api/inicio', {})).url; }
+    catch { toast(t('Não consegui abrir a tela inicial. Feche esta página, abra o Editor Trail Cam pelo ícone da área de trabalho e tente de novo.'), 'err', 9000); }
+    b.textContent = t('Tela inicial'); delete b.dataset.abrindo;
+  };
   $('#btnProcurar').onclick = async () => {
     try { const j = await api('/api/escolher-pasta', {}); if (j.dir) { $('#dir').value = j.dir; abrePasta(j.dir); } }
     catch (e) { $('#erroPasta').textContent = e.message; $('#erroPasta').hidden = false; }

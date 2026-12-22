@@ -14,9 +14,9 @@
 <body>
 <header class="topo"><div class="in">
   <div class="marca"><div class="logo"><img src="static/icone.png" alt="" width="30" height="30"></div>
-    <div><b data-sem-traducao>Trailcut</b><small data-sem-traducao>v. 0.2.2</small></div></div>
+    <div><b data-sem-traducao>Trailcut</b><small data-sem-traducao>v. 0.2.3</small></div></div>
   <nav class="etapas" id="etapas"></nav>
-  <a class="btn peq" id="btnInicio" hidden style="display:none" href="http://127.0.0.1:8760/" title="Voltar à tela inicial do Editor Trail Cam">Tela inicial</a>
+  <a class="btn peq" id="btnInicio" hidden style="display:none" href="#" title="Voltar à tela inicial do Editor Trail Cam">Tela inicial</a>
   <select id="idioma" class="seletor-idioma" title="Idioma / Language" aria-label="Idioma / Language" data-sem-traducao></select>
 </div></header>
 
@@ -43,18 +43,19 @@
     <div class="cab"><div><h1>Registros</h1>
       <p class="sub">Para cada registro, escolha Aproveitar ou Descartar. Clique na imagem para assistir e marcar onde o animal aparece: só esse trecho vai para o corte. Sem marcação, o vídeo inteiro é aproveitado.</p></div></div>
     <div class="painel dica-atalhos">
-      <span><span class="kbd">A</span> aproveitar</span><span><span class="kbd">D</span> descartar</span><span><span class="kbd">I</span> início do animal</span>
-      <span><span class="kbd">O</span> fim do animal</span><span><span class="kbd">Espaço</span> tocar e pausar</span><span><span class="kbd">↑</span> <span class="kbd">↓</span> trocar de registro</span>
-      <span><span class="kbd">S</span> entra ou não na sequência única</span>
+      <b>No quadro destacado:</b><span><span class="kbd">←</span> <span class="kbd">→</span> trocar de registro</span><span><span class="kbd">Enter</span> assistir e marcar</span>
+      <span><span class="kbd">A</span> aproveitar</span><span><span class="kbd">D</span> descartar</span><span><span class="kbd">S</span> entra ou não na sequência única</span>
     </div>
-    <div class="barra-filtro" id="filtros"></div>
+    <div class="barra-lista"><div class="barra-filtro" id="filtros"></div>
+      <div class="tamanho" id="tamanho"><span class="mut small">Tamanho dos quadros</span>
+        <button data-tam="p">Pequeno</button><button data-tam="m">Médio</button><button data-tam="g">Grande</button></div></div>
     <div class="registros" id="registros"></div>
   </section>
 
   <!-- 3 · Exportar -->
   <section class="tela" data-tela="3">
     <div class="cab"><div><h1>Exportar</h1>
-      <p class="sub">O programa corta com o ffmpeg e lê cada arquivo com o ffprobe para juntar os cortes do jeito certo. O resultado vai para a pasta Registros.</p></div></div>
+      <p class="sub">O programa corta os trechos que você marcou e guarda tudo na pasta Registros. Um corte pode começar um pouco antes do ponto marcado, para a imagem não perder qualidade.</p></div></div>
     <div class="painel"><div class="numeros" id="exNumeros"></div><p class="mut small" id="exAviso" style="margin:0"></p></div>
     <div class="painel">
       <div class="tit"><h2>O que gerar</h2><p>marque o que você quer receber na pasta Registros</p></div>
@@ -66,8 +67,8 @@
       <div class="arvore" id="arvore"></div>
     </div>
     <div class="grade2 botoes-export">
-      <button class="btn grande prim" id="btnReforcar"><b>Cortar e reforçar o áudio</b><small>Mede cada vídeo e ajusta o volume sozinho, pelo mesmo cálculo do Editor Trail Cam. O vídeo é copiado sem recodificar; só o áudio é recodificado</small></button>
-      <button class="btn grande" id="btnManter"><b>Cortar e manter o áudio original</b><small>Só recorta, sem recodificar: vídeo e áudio ficam idênticos ao original (o início recua até o quadro-chave anterior)</small></button>
+      <button class="btn grande prim" id="btnReforcar"><b>Cortar e reforçar o áudio</b><small>Mede cada vídeo e ajusta o volume sozinho. A imagem continua idêntica à original.</small></button>
+      <button class="btn grande" id="btnManter"><b>Cortar e manter o áudio original</b><small>Só recorta: imagem e som continuam idênticos aos originais.</small></button>
     </div>
     <div class="painel" id="prog" hidden>
       <div class="barra"><i id="progBarra"></i></div>
@@ -87,6 +88,7 @@
 <!-- player em janela -->
 <div class="modal" id="player"><div class="caixa">
   <div class="topo-m"><b id="vtitle" data-sem-traducao></b><span id="vinfo" class="selo amb" data-sem-traducao></span>
+    <span class="nav-m"><button class="btn peq" id="btnAnterior"><span class="kbd">↑</span> Anterior</button><button class="btn peq" id="btnSeguinte">Próximo <span class="kbd">↓</span></button></span>
     <button class="btn peq fantasma" id="btnFechar">Fechar <span class="kbd">Esc</span></button></div>
   <div class="meio">
     <div class="vwrap"><video id="vv" controls preload="metadata" playsinline></video></div>
