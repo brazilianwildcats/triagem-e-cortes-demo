@@ -169,6 +169,7 @@ function mostraParou() {
   c.scrollIntoView({ block: 'center' });
   requestAnimationFrame(() => c.scrollIntoView({ block: 'center' }));   // os cartões de cima só ganham a altura certa depois do 1º desenho
 }
+const focaParou = () => { const f = $(`#reg${S.parou} .foto`); if (f) f.focus({ preventScroll: true }); };
 const durTrechos = (r) => (r.trechos.length ? r.trechos.reduce((s, [a, b]) => s + b - a, 0) : r.dur);
 
 function selos(r) {
@@ -184,15 +185,15 @@ function linhasTrechos(r) {
   if (!r.trechos.length) return `<div class="vazio-trecho">${t('Vídeo inteiro')}</div>`;
   const varios = r.trechos.length > 1;
   return r.trechos.map(([a, b], j) => `<div class="trecho-linha"><span class="tn">${varios ? `T${j + 1}` : t('Trecho')}</span>
-      <input type="number" class="campo" data-f="a" data-j="${j}" step="0.1" min="0" max="${fx(r.dur)}" value="${fx(a)}"><span>→</span>
-      <input type="number" class="campo" data-f="b" data-j="${j}" step="0.1" min="0" max="${fx(r.dur)}" value="${fx(b)}"><span>s</span>
+      <input type="number" class="campo" data-f="a" aria-label="${t('Início do trecho, em segundos')}" data-j="${j}" step="0.1" min="0" max="${fx(r.dur)}" value="${fx(a)}"><span>→</span>
+      <input type="number" class="campo" data-f="b" aria-label="${t('Fim do trecho, em segundos')}" data-j="${j}" step="0.1" min="0" max="${fx(r.dur)}" value="${fx(b)}"><span>s</span>
       <button class="btn peq fantasma" data-act="apaga" data-j="${j}" title="${t('apagar este trecho')}">🗑</button></div>`).join('')
     + `<div class="trecho-linha"><button class="btn peq fantasma" data-act="play">${t('+ outro trecho deste vídeo')}</button></div>`;
 }
 
 function cartao(r) {
   return `<div class="reg" id="reg${r.i}" data-i="${r.i}">
-    <div class="foto" data-act="play"><img loading="lazy" src="media/mini/${r.i}.jpg" alt=""><span class="num">${r.i + 1}</span><span class="aqui">${t('Você parou aqui')}</span><div class="tags"></div>
+    <div class="foto" data-act="play" role="button" tabindex="0" aria-label="${r.i + 1} · ${esc(r.nome)} · ${t('▶ Assistir e marcar').replace('▶ ', '')}"><img loading="lazy" src="media/mini/${r.i}.jpg" alt=""><span class="num">${r.i + 1}</span><span class="aqui">${t('Você parou aqui')}</span><div class="tags"></div>
       <div class="play"><span>${t('▶ Assistir e marcar')}</span></div></div>
     <div class="corpo">
       <div class="meta"><span><b data-sem-traducao>${esc(r.nome)}</b> · <span data-sem-traducao>${fdt(r.criado)} · ${Math.round(r.dur)} s</span></span></div>
@@ -212,6 +213,7 @@ function atualiza(i) {
   c.classList.toggle('parou', i === S.parou);
   $('[data-act=aprov]', c).classList.toggle('on-ok', r.decisao === 'aproveitar');
   $('[data-act=desc]', c).classList.toggle('on-ruim', r.decisao === 'descartar');
+  $('[data-act=aprov]', c).setAttribute('aria-pressed', r.decisao === 'aproveitar'); $('[data-act=desc]', c).setAttribute('aria-pressed', r.decisao === 'descartar');
   const m = $('[data-f=motivo]', c); m.value = r.motivo; m.style.display = r.decisao === 'descartar' ? '' : 'none';
   const sq = $('[data-f=seq]', c); sq.checked = r.sequencia !== false; sq.closest('.linha-ref').style.display = r.decisao === 'descartar' ? 'none' : '';
   const cortes = $('.cortes', c); if (!cortes.contains(document.activeElement)) cortes.innerHTML = linhasTrechos(r);
@@ -221,7 +223,7 @@ function atualiza(i) {
 function desenhaFiltros() {
   const c = contagens();
   const f = [['todos', t('Todos')], ['pendente', t('Sem decisão')], ['aproveitar', t('Aproveitar')], ['descartar', t('Descartar')], ['fora', t('Fora da sequência')]];
-  $('#filtros').innerHTML = f.map(([k, nome]) => `<button class="filtro ${S.filtro === k ? 'on' : ''}" data-k="${k}">${nome} · ${c[k]}</button>`).join('');
+  $('#filtros').innerHTML = f.map(([k, nome]) => `<button class="filtro ${S.filtro === k ? 'on' : ''}" aria-pressed="${S.filtro === k}" data-k="${k}">${nome} · ${c[k]}</button>`).join('');
   $$('#filtros .filtro').forEach((b) => { b.onclick = () => { S.filtro = b.dataset.k; S.fixo = -1; desenhaFiltros(); aplicaFiltro(); }; });
 }
 function aplicaFiltro() {
@@ -253,12 +255,13 @@ function moveDestaque(passo) {
   const ids = S.regs.map((r) => r.i).filter((i) => { const c = $('#reg' + i); return c && !c.hidden; }); if (!ids.length) return;
   const k = ids.indexOf(S.parou), i = k < 0 ? ids[0] : ids[Math.min(ids.length - 1, Math.max(0, k + passo))];
   marcaParou(i); S.fixo = i; aplicaFiltro();
-  mostraParou();
+  mostraParou(); focaParou();
 }
 function teclaNaGrade(e, k) {
   if (S.etapa !== 2) return;
   if (k === 'arrowleft' || k === 'arrowright') { e.preventDefault(); moveDestaque(k === 'arrowleft' ? -1 : 1); return; }
   const c = $('#reg' + S.parou), r = c && !c.hidden ? S.regs[S.parou] : null;
+  if (k === ' ' && e.target.matches('.foto')) k = 'enter';   // a foto é um botão: Espaço também abre
   if (!['a', 'd', 's', 'enter'].includes(k) || (k === 'enter' && e.target.closest('button,a,input'))) return;
   if (!r) { moveDestaque(0); return; }   // nada destacado ainda: a 1ª tecla só mostra onde está, sem decidir nada
   e.preventDefault(); S.fixo = r.i;   // com filtro ligado, o quadro não some logo depois da decisão
@@ -269,6 +272,9 @@ function teclaNaGrade(e, k) {
 function ligaRegistros() {
   $$('#tamanho button').forEach((b) => { b.onclick = () => { try { localStorage.setItem('tamanhoQuadros', b.dataset.tam); } catch { /* sem storage */ } usaTamanho(b.dataset.tam); mostraParou(); }; });
   const R = $('#registros');
+  R.addEventListener('focusin', (e) => {   // andando com Tab: o quadro destacado é sempre o que está em foco
+    const c = e.target.closest('.reg'); if (c && +c.dataset.i !== S.parou && e.target.matches(':focus-visible')) marcaParou(+c.dataset.i);
+  });
   R.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const i = +b.closest('.reg').dataset.i, r = S.regs[i], j = +b.dataset.j;
@@ -302,17 +308,21 @@ function ligaRegistros() {
 
 // ------------------------------------------------------------------ player em janela
 const rp = () => S.regs[S.p];
+// Com o player aberto, o resto da página fica fora do alcance do teclado e do leitor de tela.
+const travaFundo = (sim) => $$('.topo, main, .acoes, #avisoVersao').forEach((x) => { x.inert = sim; });
 function abrePlayer(i) {
+  const jaAberto = $('#player').classList.contains('on');
   S.p = i; S.ini = null; marcaParou(i);
   const r = rp(), v = $('#vv');
   $('#player').classList.add('on'); $('#erroVideo').hidden = true;
   v.src = `media/${i}.mp4`; v.load(); v.play().catch(() => {});
   desenhaPlayer();
+  if (!jaAberto) { travaFundo(true); $('#player .caixa').focus({ preventScroll: true }); }
 }
 function fechaPlayer() {
-  $('#player').classList.remove('on'); $('#vv').pause(); S.ini = null;
+  travaFundo(false); $('#player').classList.remove('on'); $('#vv').pause(); S.ini = null;
   S.fixo = S.parou; aplicaFiltro();   // mesmo com um filtro ligado, o quadro onde a pessoa parou continua à vista (até trocar o filtro)
-  mostraParou();
+  mostraParou(); focaParou();
 }
 
 function desenhaPlayer() {
@@ -326,6 +336,7 @@ function desenhaPlayer() {
     : `<span class="mut small">${t('Sem marcação: o vídeo inteiro será aproveitado.')}</span>`;
   $$('#chips button').forEach((b) => { b.onclick = () => { r.trechos.splice(+b.dataset.k, 1); mudou(r.i); }; });
   $('#btnAprov').classList.toggle('on', r.decisao === 'aproveitar'); $('#btnDesc').classList.toggle('on', r.decisao === 'descartar');
+  $('#btnAprov').setAttribute('aria-pressed', r.decisao === 'aproveitar'); $('#btnDesc').setAttribute('aria-pressed', r.decisao === 'descartar');
   $('#motivo').value = r.motivo;
   $('#chkSeq').checked = r.sequencia !== false; $('#chkSeq').closest('label').style.display = r.decisao === 'descartar' ? 'none' : '';
   pendente();
@@ -407,7 +418,9 @@ function ligaTeclado() {
     const v = $('#vv'), k = e.key.toLowerCase();
     if (k === 'escape' && aberto) { fechaPlayer(); return; }
     if (!aberto) { teclaNaGrade(e, k); return; }
-    if (k === ' ') { e.preventDefault(); v.paused ? v.play() : v.pause(); }
+    if (k === ' ') {
+      if (e.target.closest('button,input')?.matches(':focus-visible')) return;   // chegou nele com Tab: Espaço aciona o botão
+      e.preventDefault(); v.paused ? v.play() : v.pause(); }
     else if (k === 'i') marcaIni();
     else if (k === 'o') marcaFim();
     else if (k === 's') { const r = rp(); if (r && r.decisao !== 'descartar') { r.sequencia = r.sequencia === false; mudou(r.i); } }

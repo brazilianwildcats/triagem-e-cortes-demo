@@ -14,7 +14,7 @@
 <body>
 <header class="topo"><div class="in">
   <div class="marca"><div class="logo"><img src="static/icone.png" alt="" width="30" height="30"></div>
-    <div><b data-sem-traducao>Trailcut</b><small data-sem-traducao>v. 0.2.9</small></div></div>
+    <div><b data-sem-traducao>Trailcut</b><small data-sem-traducao>v. 0.2.10</small></div></div>
   <nav class="etapas" id="etapas"></nav>
   <a class="btn peq" id="btnInicio" hidden style="display:none" href="#" title="Voltar à tela inicial do Editor Trail Cam">Tela inicial</a>
   <button class="btn peq prim" id="btnVersao" hidden title="Saiu uma versão nova do programa">⬆ Atualizar</button>
@@ -88,7 +88,7 @@
 </div></footer>
 
 <!-- player em janela -->
-<div class="modal" id="player"><div class="caixa">
+<div class="modal" id="player"><div class="caixa" role="dialog" aria-modal="true" aria-labelledby="vtitle" tabindex="-1">
   <div class="topo-m"><b id="vtitle" data-sem-traducao></b><span id="vinfo" class="selo amb" data-sem-traducao></span>
     <span class="nav-m"><button class="btn peq" id="btnAnterior"><span class="kbd">↑</span> Anterior</button><button class="btn peq" id="btnSeguinte">Próximo <span class="kbd">↓</span></button></span>
     <button class="btn peq fantasma" id="btnFechar">Fechar <span class="kbd">Esc</span></button></div>
@@ -116,6 +116,6 @@
     <span><span class="kbd">Shift</span>+<span class="kbd">←</span> 0,1 segundo</span><span><span class="kbd">↑</span> <span class="kbd">↓</span> outro registro</span></div>
 </div></div>
 
-<div class="toasts" id="toasts"></div>
+<div class="toasts" id="toasts" role="status"></div>
 </body>
 </html>

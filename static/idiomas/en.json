@@ -181,6 +181,8 @@
 "{n} registro sem decisão vai inteiro para a pasta de cortes (com o áudio reforçado, se você escolher reforçar).": "{n} undecided record goes whole to the cuts folder (with boosted audio, if you choose to boost it).",
 "{n} registros sem decisão vão inteiros para a pasta de cortes (com o áudio reforçado, se você escolher reforçar).": "{n} undecided records go whole to the cuts folder (with boosted audio, if you choose to boost it).",
 "Sem decisão (com o áudio reforçado): {n}": "Undecided (with boosted audio): {n}",
+"Início do trecho, em segundos": "Start of the clip, in seconds",
+"Fim do trecho, em segundos": "End of the clip, in seconds",
 "Reforçando o áudio de {n}": "Boosting the audio of {n}",
 "copiado com o som original, pois não foi possível reforçar o áudio ({e})": "copied with the original sound, because the audio could not be boosted ({e})",
 "Sem decisão (copiados sem alterar): {n}": "Undecided (copied unchanged): {n}",
