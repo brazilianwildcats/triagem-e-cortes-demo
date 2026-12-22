@@ -36,7 +36,7 @@ function toast(msg, tipo = 'info', ms = 4000) {
 const ETAPAS = () => [t('Pasta'), t('Registros'), t('Exportar')];
 const contagens = () => ({ aproveitar: S.regs.filter((r) => r.decisao === 'aproveitar').length, descartar: S.regs.filter((r) => r.decisao === 'descartar').length,
   pendente: S.regs.filter((r) => !r.decisao).length, todos: S.regs.length,
-  fora: S.regs.filter((r) => r.decisao === 'aproveitar' && r.sequencia === false).length });
+  fora: S.regs.filter((r) => r.decisao !== 'descartar' && r.sequencia === false).length });
 const bloqueio = (n) => (n < 2 ? '' : S.abrindo ? t('Lendo a pasta…') : !S.regs.length ? t('Abra antes uma pasta com vídeos') : '');
 
 function desenhaEtapas() {
@@ -225,7 +225,7 @@ function desenhaFiltros() {
   $$('#filtros .filtro').forEach((b) => { b.onclick = () => { S.filtro = b.dataset.k; S.fixo = -1; desenhaFiltros(); aplicaFiltro(); }; });
 }
 function aplicaFiltro() {
-  S.regs.forEach((r) => { const c = $('#reg' + r.i); if (c) c.hidden = !(S.filtro === 'todos' || r.i === S.fixo || (S.filtro === 'pendente' ? !r.decisao : S.filtro === 'fora' ? (r.decisao === 'aproveitar' && r.sequencia === false) : r.decisao === S.filtro)); });
+  S.regs.forEach((r) => { const c = $('#reg' + r.i); if (c) c.hidden = !(S.filtro === 'todos' || r.i === S.fixo || (S.filtro === 'pendente' ? !r.decisao : S.filtro === 'fora' ? (r.decisao !== 'descartar' && r.sequencia === false) : r.decisao === S.filtro)); });
 }
 
 const tamanhoGuardado = () => { try { const x = localStorage.getItem('tamanhoQuadros'); if (['p', 'm', 'g'].includes(x)) return x; } catch { /* sem storage */ } return 'm'; };
@@ -437,10 +437,13 @@ function desenhaExportar() {
   $('#exNumeros').innerHTML = [[c.aproveitar, t('Aproveitar')], [trechos, t('trechos a cortar')], [fmtDur(dur), t('duração dos cortes')], [c.descartar, t('Descartar')]]
     .map(([n, rot]) => `<div class="numero"><b data-sem-traducao>${n}</b><span>${rot}</span></div>`).join('');
   const avisos = [];
-  if (c.pendente) avisos.push(tp(c.pendente, '{n} registro está sem decisão e será ignorado.', '{n} registros estão sem decisão e serão ignorados.'));
-  if (c.fora) avisos.push(tp(c.fora, '{n} registro fica fora da sequência única (vai só para os cortes).', '{n} registros ficam fora da sequência única (vão só para os cortes).'));
+  if (c.pendente && opcoes().cortes) avisos.push(tp(c.pendente, '{n} registro sem decisão será copiado para a pasta de cortes, sem nenhuma alteração.', '{n} registros sem decisão serão copiados para a pasta de cortes, sem nenhuma alteração.'));
+  const pSeq = opcoes().juntar ? S.regs.filter((r) => !r.decisao && r.sequencia !== false).length : 0;
+  if (pSeq) avisos.push(tp(pSeq, '{n} registro sem decisão entra na sequência única, porque a caixa dele está marcada.', '{n} registros sem decisão entram na sequência única, porque a caixa deles está marcada.'));
+  if (c.fora && !opcoes().cortes) avisos.push(tp(c.fora, '{n} registro fora da sequência única não será exportado, porque os cortes individuais estão desligados.', '{n} registros fora da sequência única não serão exportados, porque os cortes individuais estão desligados.'));
+  else if (c.fora && opcoes().juntar) avisos.push(tp(c.fora, '{n} registro fica fora da sequência única (vai só para os cortes).', '{n} registros ficam fora da sequência única (vão só para os cortes).'));
   const soDesc = !c.aproveitar && c.descartar > 0;
-  if (soDesc && opcoes().descartados) avisos.push(t('Nenhum registro aproveitado: só os descartados serão copiados.'));
+  if (soDesc && opcoes().descartados && !(c.pendente && (opcoes().cortes || pSeq))) avisos.push(t('Nenhum registro aproveitado: só os descartados serão copiados.'));
   $('#exAviso').innerHTML = avisos.map((a) => `<div>${esc(a)}</div>`).join('');
   desenhaArvore();
   $('#btnReforcar').disabled = $('#btnManter').disabled = S.exportando || !(c.aproveitar || (soDesc && opcoes().descartados));
@@ -471,7 +474,7 @@ function acompanha() {
     if (j.status !== 'rodando') {
       clearInterval(timer); S.exportando = false; $('#btnCancelar').hidden = true; desenhaEtapas(); desenhaRodape(); desenhaExportar();
       if (j.status === 'pronto') { $('#progTexto').textContent = t('Pronto: {n} arquivos gerados na pasta Registros.', { n: j.n_gerados }); $('#btnAbrirSaida').hidden = false; toast(t('Exportação pronta'), 'ok');
-        if ((j.avisos || []).length) { $('#progErro').textContent = t('Atenção: {n} arquivo(s) não foram gerados (veja o relatório):', { n: j.avisos.length }) + ' ' + j.avisos.join(' | '); $('#progErro').hidden = false; } }
+        if ((j.avisos || []).length) { $('#progErro').textContent = t('Atenção: {n} aviso(s) sobre arquivos que não saíram como pedido (veja o relatório):', { n: j.avisos.length }) + ' ' + j.avisos.join(' | '); $('#progErro').hidden = false; } }
       else if (j.status === 'erro') { $('#progErro').textContent = j.erro; $('#progErro').hidden = false; }
       else $('#progTexto').textContent = t('Cancelado.');
     }
