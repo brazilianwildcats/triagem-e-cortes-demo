@@ -602,7 +602,7 @@ function desenhaExportar() {
 
 let timer = null;
 function mostraProg() {
-  $('#prog').hidden = false; $('#progErro').hidden = true; $('#btnAbrirSaida').hidden = true; $('#btnCancelar').hidden = false;
+  $('#prog').hidden = false; $('#progErro').hidden = true; $('#btnAbrirSaida').hidden = $('#conheca').hidden = true; $('#btnCancelar').hidden = false;
   poePct(0); $('#progTexto').textContent = t('Preparando');
 }
 const poePct = (n) => { $('#progBarra').style.width = `${n}%`; $('#progBarra').parentElement.setAttribute('aria-valuenow', n); };
@@ -627,7 +627,7 @@ function acompanha() {
       S.interrompida = j.status === 'pronto' || !j.prontos ? null : { modo: j.modo, prontos: j.prontos };
       if (j.exportacoes) S.exportacoes = j.exportacoes;
       desenhaPastaInfo(); $('#btnCancelar').hidden = true; desenhaEtapas(); desenhaRodape(); desenhaExportar();
-      if (j.status === 'pronto') { $('#progTexto').textContent = tp(j.n_gerados, 'Pronto: {n} arquivo gerado na pasta Registros.', 'Pronto: {n} arquivos gerados na pasta Registros.'); $('#btnAbrirSaida').hidden = false; toast(t('Exportação pronta'), 'ok');
+      if (j.status === 'pronto') { $('#progTexto').textContent = tp(j.n_gerados, 'Pronto: {n} arquivo gerado na pasta Registros.', 'Pronto: {n} arquivos gerados na pasta Registros.'); $('#btnAbrirSaida').hidden = $('#conheca').hidden = false; toast(t('Exportação pronta'), 'ok');
         if ((j.avisos || []).length) { $('#progErro').innerHTML = esc(t('Atenção: {n} aviso(s) sobre arquivos que não saíram como pedido (veja o relatório):', { n: j.avisos.length })) + `<ul data-sem-traducao>${j.avisos.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>`; $('#progErro').hidden = false; } }
       else {   // parou antes do fim: o que já ficou pronto continua lá
         const ficou = j.prontos ? ' ' + tp(j.prontos, '{n} arquivo já ficou pronto.', '{n} arquivos já ficaram prontos.') + ' ' + t('Exporte de novo do mesmo jeito para continuar de onde parou.') : '';
