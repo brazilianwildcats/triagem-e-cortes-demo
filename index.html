@@ -15,7 +15,7 @@
 <body>
 <header class="topo"><div class="in">
   <div class="marca"><div class="logo"><img src="static/icone.png" alt="" width="30" height="30"></div>
-    <div><b data-sem-traducao>Trailcut</b><small data-sem-traducao>v. 0.2.15</small></div></div>
+    <div><b data-sem-traducao>Trailcut</b><small data-sem-traducao>v. 0.2.16</small></div></div>
   <nav class="etapas" id="etapas"></nav>
   <a class="btn peq" id="btnInicio" hidden style="display:none" href="#" title="Voltar à tela inicial do Editor Trail Cam">Tela inicial</a>
   <button class="btn peq prim" id="btnVersao" hidden title="Saiu uma versão nova do programa">⬆ Atualizar</button>
@@ -24,6 +24,8 @@
 </div></header>
 
 <div class="fechado" id="avisoFechado" role="alert" hidden>O Trailcut foi fechado. Abra o programa de novo para continuar: o que você marcar agora não será salvo na pasta.</div>
+<div class="fechado" id="avisoSalvar" role="alert" hidden><span id="avisoSalvarTexto" data-sem-traducao></span> <button class="btn peq" id="btnSalvarOutra">Salvar em outra pasta…</button></div>
+<div class="fechado calmo" id="avisoOutra" role="alert" hidden><span>Outra pasta foi aberta em outra aba do Trailcut. O programa trabalha com uma pasta por vez.</span> <button class="btn peq" id="btnReabre">Voltar para esta pasta</button></div>
 <div class="aviso-versao painel" id="avisoVersao" hidden></div>
 
 <main>
@@ -34,7 +36,7 @@
     <div class="painel">
       <div class="escolhe-pasta"><input id="dir" class="campo" type="text" placeholder="D:\Câmera de trilha\...\pasta dos vídeos" spellcheck="false">
         <button class="btn" id="btnProcurar">Procurar…</button><button class="btn prim" id="btnAbrir">Abrir</button></div>
-      <p class="err" id="erroPasta" hidden style="margin:10px 0 0"></p>
+      <p class="err" id="erroPasta" role="alert" hidden style="margin:10px 0 0"></p>
       <div class="subpastas" id="subpastas" data-sem-traducao></div>
       <p class="mut small" id="leitura" hidden data-sem-traducao style="margin:10px 0 0"></p>
     </div>
@@ -51,6 +53,7 @@
       <span><span class="kbd">A</span> aproveitar</span><span><span class="kbd">D</span> descartar</span><span><span class="kbd">S</span> entra ou não na sequência única</span>
     </div>
     <div class="barra-lista"><div class="barra-filtro" id="filtros"></div>
+      <button class="btn peq desfazer" title="Desfaz a última marca ou decisão">↶ Desfazer <span class="kbd">Ctrl Z</span></button>
       <div class="tamanho" id="tamanho"><span class="mut small">Tamanho dos quadros</span>
         <button data-tam="p">Pequeno</button><button data-tam="m">Médio</button><button data-tam="g">Grande</button></div></div>
     <div class="registros" id="registros"></div>
@@ -61,24 +64,30 @@
     <div class="cab"><div><h1>Exportar</h1>
       <p class="sub">O programa corta os trechos que você marcou e guarda tudo na pasta Registros. Um corte pode começar um pouco antes do ponto marcado, para a imagem não perder qualidade.</p></div></div>
     <div class="painel"><div class="numeros" id="exNumeros"></div><p class="mut small" id="exAviso" style="margin:0"></p></div>
-    <div class="painel">
-      <div class="tit"><h2>O que gerar</h2><p>marque o que você quer receber na pasta Registros</p></div>
-      <div class="opcoes">
-        <label class="opcao"><input type="checkbox" id="opCortes" checked><span><b>Cortes individuais</b><small>um arquivo por vídeo, com o nome original</small></span></label>
-        <label class="opcao"><input type="checkbox" id="opJuntar" checked><span><b>Sequência única</b><small>todos os cortes juntos em um só vídeo</small></span></label>
-        <label class="opcao"><input type="checkbox" id="opDesc" checked><span><b>Descartados</b><small>copiados para uma pasta, com uma lista</small></span></label>
+    <div class="grade2 grade-export">
+      <div class="painel">
+        <div class="tit"><h2>O que gerar</h2></div>
+        <div class="opcoes">
+          <label class="opcao"><input type="checkbox" id="opCortes" checked><span><b>Cortes individuais</b><small>um arquivo por vídeo, com o nome original</small></span></label>
+          <label class="opcao"><input type="checkbox" id="opJuntar" checked><span><b>Sequência única</b><small>todos os cortes juntos em um só vídeo</small></span></label>
+          <label class="opcao"><input type="checkbox" id="opDesc" checked><span><b>Descartados</b><small>copiados para uma pasta, com uma lista</small></span></label>
+        </div>
+        <div class="saida"><span class="mut small">Salvar em:</span> <b id="saidaOnde" data-sem-traducao></b> <button class="btn peq" id="btnSaida">Mudar pasta…</button></div>
+        <details class="pastas"><summary>Ver as pastas que serão criadas</summary><div class="arvore" id="arvore"></div></details>
       </div>
-      <div class="arvore" id="arvore"></div>
-    </div>
-    <div class="grade2 botoes-export">
-      <button class="btn grande prim" id="btnReforcar"><b>Cortar e reforçar o áudio</b><small>Mede cada vídeo e ajusta o volume sozinho. A imagem continua idêntica à original.</small></button>
-      <button class="btn grande" id="btnManter"><b>Cortar e manter o áudio original</b><small>Só recorta: imagem e som continuam idênticos aos originais.</small></button>
-    </div>
-    <div class="painel" id="prog" hidden>
-      <div class="barra"><i id="progBarra"></i></div>
-      <p id="progTexto" class="mut" style="margin:10px 0"></p>
-      <div class="linha"><button class="btn" id="btnCancelar">Cancelar</button><button class="btn prim" id="btnAbrirSaida" hidden>Abrir a pasta Registros</button></div>
-      <p class="err" id="progErro" hidden style="margin:10px 0 0"></p>
+      <div>
+        <div class="botoes-export">
+          <button class="btn grande prim" id="btnReforcar"><b>Cortar e reforçar o áudio</b><small>Mede cada vídeo e ajusta o volume sozinho. A imagem continua idêntica à original.</small></button>
+          <button class="btn grande" id="btnManter"><b>Cortar e manter o áudio original</b><small>Só recorta: imagem e som continuam idênticos aos originais.</small></button>
+          <p class="err" id="exMotivo" role="status" hidden>Não há nada para exportar com estas opções. Marque o que você quer receber em "O que gerar".</p>
+        </div>
+        <div class="painel" id="prog" hidden>
+          <div class="barra" role="progressbar" aria-label="Exportar" aria-valuemin="0" aria-valuemax="100"><i id="progBarra"></i></div>
+          <p id="progTexto" class="mut" style="margin:10px 0"></p>
+          <div class="linha"><button class="btn" id="btnCancelar">Cancelar</button><button class="btn prim" id="btnAbrirSaida" hidden>Abrir a pasta Registros</button></div>
+          <div class="err" id="progErro" role="alert" hidden style="margin:10px 0 0"></div>
+        </div>
+      </div>
     </div>
   </section>
 </main>
@@ -96,7 +105,8 @@
     <button class="btn peq fantasma" id="btnFechar">Fechar <span class="kbd">Esc</span></button></div>
   <div class="meio">
     <div class="vwrap"><video id="vv" controls preload="metadata" playsinline></video></div>
-    <p class="err" id="erroVideo" hidden>Este formato de vídeo não toca no navegador. Dá para cortar mesmo assim, mas a marcação precisa ser feita pelos números no cartão do registro.</p>
+    <p class="preparando" id="preparando" role="status" hidden>Este formato não toca no navegador. Preparando uma cópia leve, só para assistir…</p>
+    <p class="err" id="erroVideo" role="alert" hidden><span>Não foi possível mostrar este vídeo aqui. Dá para cortar mesmo assim, escrevendo o início e o fim em segundos.</span> <button class="btn peq" id="btnNumeros">Marcar pelos números</button></p>
     <div class="tl" id="tl" title="Clique para ir ao ponto. Arraste para marcar onde o animal aparece."><div id="tlSegs"></div><div class="sel pend" id="tlPend" hidden></div><div class="ph" id="tlph"></div></div>
     <div class="tempo-m"><span id="tAtual" data-sem-traducao>0:00.0</span><span id="dica" class="mut"></span><span id="tTotal" data-sem-traducao>0:00.0</span></div>
     <div class="blocos-m">
@@ -104,6 +114,7 @@
         <button class="btn peq prim" id="btnIni">[ Marcar início <span class="kbd">I</span></button>
         <button class="btn peq prim" id="btnFim">Marcar fim ] <span class="kbd">O</span></button>
         <button class="btn peq fantasma" id="btnLimpar">Limpar marcas</button>
+        <button class="btn peq fantasma desfazer" title="Desfaz a última marca ou decisão">↶ Desfazer <span class="kbd">Ctrl Z</span></button>
         <span id="chips" class="chips"></span></div>
       <div class="bloco-m"><b>Decisão</b>
         <button class="btn peq" id="btnAprov">Aproveitar <span class="kbd">A</span></button>

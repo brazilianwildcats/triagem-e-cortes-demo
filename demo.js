@@ -23,7 +23,7 @@
     if (path === '/api/abrir') return { ...D.abrir, pasta: DIR[lingua()] };
     if (path === '/api/escolher-pasta') return { dir: DIR[lingua()] };
     if (path === '/api/triagem') return { ok: true };
-    if (path === '/api/exportar') return { __erro: TXT[lingua()].exporta };
+    if (path === '/api/exportar' || path === '/api/saida') return { __erro: TXT[lingua()].exporta };
     if (path === '/api/andamento') return { status: 'parado' };
     return {};   // cancelar, abrir-saida
   }
