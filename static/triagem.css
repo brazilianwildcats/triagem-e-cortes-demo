@@ -2,33 +2,47 @@
 .subpastas { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 10px; }
 .subpastas .btn { text-align: left; }
 .dica-atalhos { display: flex; flex-wrap: wrap; gap: 8px 18px; color: var(--muted); font-size: 14px; padding: 12px 18px; }
-.arvore { margin-top: 14px; font: 14px/1.7 Consolas, "Cascadia Mono", monospace; color: var(--muted); background: var(--surface-2);
-  border-radius: var(--radius-s); padding: 12px 16px; white-space: pre; overflow: auto; }
-/* exportar em duas colunas: as opções de um lado, os dois botões e o andamento do outro, à vista também em tela baixa de notebook */
-.grade-export { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+/* exportar: o que gerar de um lado, as pastas que serão criadas do outro e, embaixo, os dois botões lado a lado (à vista também em tela baixa de notebook) */
+.grade-export { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; margin-bottom: 16px; }
 .grade-export > .painel { margin-bottom: 0; }
 .grade-export .opcoes { display: grid; gap: 8px; }
 .grade-export label.opcao { width: auto; min-height: 56px; padding: 7px 14px; }
-.saida { margin-top: 12px; overflow-wrap: anywhere; }
+.lista-pastas { list-style: none; margin: 0; padding: 0; }
+.lista-pastas li { display: flex; align-items: flex-start; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.lista-pastas svg { flex: none; width: 20px; height: 20px; margin-top: 1px; fill: none; stroke: var(--gold-2); stroke-width: 2; stroke-linejoin: round; }
+.lista-pastas span { flex: 1; min-width: 0; color: var(--muted); overflow-wrap: anywhere; }
+.lista-pastas b { font-weight: 600; color: var(--text); }
+.lista-pastas i { flex: none; font-style: normal; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.saida { margin-top: 12px; display: flex; align-items: center; gap: 6px 14px; }
+.saida p { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; }
 .saida b { font-weight: 600; font-size: 15px; }
-.saida .btn { margin-left: 6px; }
-.pastas { margin-top: 10px; }
-.pastas summary { cursor: pointer; color: var(--muted); font-size: 14px; padding: 6px 0; }
-.pastas .arvore { margin-top: 6px; }
-.botoes-export { display: grid; gap: 12px; margin-bottom: 16px; }
-.botoes-export p { margin: 0; }
+.saida .btn { flex: none; }
+.botoes-export { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 16px; margin-bottom: 16px; }
+.botoes-export p { margin: 0; grid-column: 1 / -1; }
 #progErro ul { margin: 6px 0 0; padding-left: 20px; overflow-wrap: anywhere; }
-@media (max-width: 900px) { .grade-export { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 900px) { .grade-export, .botoes-export { grid-template-columns: minmax(0, 1fr); } }
 @media (max-height: 760px) and (min-width: 901px) {   /* notebook: menos altura em cima, para os dois botões ficarem à vista */
-  [data-tela="3"] .cab { margin-bottom: 12px; }
-  [data-tela="3"] .cab .sub { max-width: none; }
-  [data-tela="3"] .painel { padding: 12px 16px; }
-  [data-tela="3"] .numero { display: flex; align-items: baseline; gap: 8px; padding: 8px 14px; }
-  .botoes-export .btn { padding: 13px 20px; }
+  [data-tela="3"] { margin-top: -14px; }
+  [data-tela="3"] .cab { margin-bottom: 10px; }
+  [data-tela="3"] h1 { margin-bottom: 2px; }
+  [data-tela="3"] .cab .sub { max-width: none; font-size: 14px; }
+  [data-tela="3"] .painel { padding: 10px 16px; margin-bottom: 12px; }
+  [data-tela="3"] .painel > .tit { margin-bottom: 6px; }
+  [data-tela="3"] .numeros { margin-bottom: 8px; }
+  [data-tela="3"] .numero { display: flex; align-items: baseline; gap: 8px; padding: 5px 14px; }
+  [data-tela="3"] .grade-export { margin-bottom: 0; }
+  .grade-export .opcoes { gap: 6px; }
+  .grade-export label.opcao { min-height: 40px; padding: 6px 14px; }
+  .grade-export label.opcao span { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
+  .lista-pastas li { padding: 5px 0; }
+  .saida { margin-top: 8px; line-height: 1.35; }
+  .saida b { font-size: 14px; }
+  #exAviso { line-height: 1.4; }
 }
 .botoes-export .btn { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 6px; width: 100%; min-width: 0; height: auto;
   padding: 18px 22px; text-align: left; white-space: normal; line-height: 1.35; }
 .botoes-export .btn b { font-size: 18px; }
+@media (max-height: 760px) and (min-width: 901px) { .botoes-export .btn { padding: 11px 20px; gap: 3px; } }
 .botoes-export .btn small { display: block; font-weight: 400; opacity: .85; font-size: 14px; white-space: normal; overflow-wrap: anywhere; }
 .numeros { grid-template-columns: repeat(4, 1fr); margin-bottom: 12px; }
 
@@ -123,6 +137,8 @@ a.btn { text-decoration: none; color: var(--text); }
 /* teclado e leitor de tela */
 .modal .caixa:focus { outline: none; }
 .reg .foto:focus-visible { outline: 4px solid var(--gold); outline-offset: -4px; }
+/* os dois botões ficam sempre à vista: se a tela for baixa demais, encostam no rodapé, por cima do fim dos quadros */
+@media (min-width: 901px) { .botoes-export { position: sticky; bottom: 68px; z-index: 5; background: var(--bg); padding-bottom: 8px; margin-bottom: 8px; } }
 @media (max-width: 760px) { .nav-m { margin-left: 0; } .numeros { grid-template-columns: repeat(2, 1fr); } .tempo-m { flex-wrap: wrap; } }
 .registros[data-tam=p] .reg.parou .foto .cima { gap: 8px; padding: 4px 6px; }
 .registros[data-tam=p] .reg.parou .foto .cima .aqui { font-size: 13px; }

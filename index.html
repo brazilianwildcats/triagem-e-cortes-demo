@@ -15,7 +15,7 @@
 <body>
 <header class="topo"><div class="in">
   <div class="marca"><div class="logo"><img src="static/icone.png" alt="" width="30" height="30"></div>
-    <div><b data-sem-traducao>Trailcut</b><small data-sem-traducao>v. 0.2.16</small></div></div>
+    <div><b data-sem-traducao>Trailcut</b><small data-sem-traducao>v. 0.2.17</small></div></div>
   <nav class="etapas" id="etapas"></nav>
   <a class="btn peq" id="btnInicio" hidden style="display:none" href="#" title="Voltar à tela inicial do Editor Trail Cam">Tela inicial</a>
   <button class="btn peq prim" id="btnVersao" hidden title="Saiu uma versão nova do programa">⬆ Atualizar</button>
@@ -72,22 +72,23 @@
           <label class="opcao"><input type="checkbox" id="opJuntar" checked><span><b>Sequência única</b><small>todos os cortes juntos em um só vídeo</small></span></label>
           <label class="opcao"><input type="checkbox" id="opDesc" checked><span><b>Descartados</b><small>copiados para uma pasta, com uma lista</small></span></label>
         </div>
-        <div class="saida"><span class="mut small">Salvar em:</span> <b id="saidaOnde" data-sem-traducao></b> <button class="btn peq" id="btnSaida">Mudar pasta…</button></div>
-        <details class="pastas"><summary>Ver as pastas que serão criadas</summary><div class="arvore" id="arvore"></div></details>
       </div>
-      <div>
-        <div class="botoes-export">
-          <button class="btn grande prim" id="btnReforcar"><b>Cortar e reforçar o áudio</b><small>Mede cada vídeo e ajusta o volume sozinho. A imagem continua idêntica à original.</small></button>
-          <button class="btn grande" id="btnManter"><b>Cortar e manter o áudio original</b><small>Só recorta: imagem e som continuam idênticos aos originais.</small></button>
-          <p class="err" id="exMotivo" role="status" hidden>Não há nada para exportar com estas opções. Marque o que você quer receber em "O que gerar".</p>
-        </div>
-        <div class="painel" id="prog" hidden>
-          <div class="barra" role="progressbar" aria-label="Exportar" aria-valuemin="0" aria-valuemax="100"><i id="progBarra"></i></div>
-          <p id="progTexto" class="mut" style="margin:10px 0"></p>
-          <div class="linha"><button class="btn" id="btnCancelar">Cancelar</button><button class="btn prim" id="btnAbrirSaida" hidden>Abrir a pasta Registros</button></div>
-          <div class="err" id="progErro" role="alert" hidden style="margin:10px 0 0"></div>
-        </div>
+      <div class="painel">
+        <div class="tit"><h2>Pastas que serão criadas</h2></div>
+        <ul class="lista-pastas" id="listaPastas"></ul>
+        <div class="saida"><p><span class="mut small">Salvar em:</span> <b id="saidaOnde" data-sem-traducao></b></p><button class="btn peq" id="btnSaida">Mudar pasta…</button></div>
       </div>
+    </div>
+    <div class="botoes-export">
+      <button class="btn grande prim" id="btnReforcar"><b>Cortar e reforçar o áudio</b><small>Mede cada vídeo e ajusta o volume sozinho. A imagem continua idêntica à original.</small></button>
+      <button class="btn grande" id="btnManter"><b>Cortar e manter o áudio original</b><small>Só recorta: imagem e som continuam idênticos aos originais.</small></button>
+      <p class="err" id="exMotivo" role="status" hidden>Não há nada para exportar com estas opções. Marque o que você quer receber em "O que gerar".</p>
+    </div>
+    <div class="painel" id="prog" hidden>
+      <div class="barra" role="progressbar" aria-label="Exportar" aria-valuemin="0" aria-valuemax="100"><i id="progBarra"></i></div>
+      <p id="progTexto" class="mut" style="margin:10px 0"></p>
+      <div class="linha"><button class="btn" id="btnCancelar">Cancelar</button><button class="btn prim" id="btnAbrirSaida" hidden>Abrir a pasta Registros</button></div>
+      <div class="err" id="progErro" role="alert" hidden style="margin:10px 0 0"></div>
     </div>
   </section>
 </main>

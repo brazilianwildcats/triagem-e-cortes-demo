@@ -543,16 +543,22 @@ function ligaTeclado() {
 const nomesPastas = () => ({ desc: t('1 Descartados (para excluir)'), c: t('2 Cortes'), cr: t('3 Cortes com áudio reforçado'), s: t('4 Sequência única'), sr: t('5 Sequência única com áudio reforçado') });
 const opcoes = () => ({ cortes: $('#opCortes').checked, juntar: $('#opJuntar').checked, descartados: $('#opDesc').checked });
 
-function desenhaArvore() {
-  const n = nomesPastas(), o = opcoes(), L = [t('Registros') + '/'];
-  if (o.descartados) L.push(`  ├ ${n.desc}`);
-  if (o.cortes) { L.push(`  ├ ${n.c}   (${t('cortar e manter o áudio original')})`); L.push(`  ├ ${n.cr}   (${t('cortar e reforçar o áudio')})`); }
-  if (o.juntar) { L.push(`  ├ ${n.s}`); L.push(`  └ ${n.sr}`); }
-  $('#arvore').textContent = L.join('\n');
+const ICONE_PASTA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.6l2 2.5h8.4A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18z"/></svg>';
+// As pastas que saem com as opções marcadas e quantos vídeos vão em cada uma. O áudio só é escolhido no botão, por isso os dois nomes possíveis.
+function desenhaPastas() {
+  const n = nomesPastas(), o = opcoes(), conta = (f) => S.regs.filter(f).length, L = [];
+  const desc = o.descartados ? conta((r) => r.decisao === 'descartar') : 0;
+  const cortes = o.cortes ? conta((r) => r.decisao !== 'descartar') : 0;
+  const seq = o.juntar && S.regs.some((r) => r.decisao !== 'descartar' && r.sequencia !== false) ? 1 : 0;
+  if (desc) L.push([[n.desc], desc]);
+  if (cortes) L.push([[n.c, n.cr], cortes]);
+  if (seq) L.push([[n.s, n.sr], seq]);
+  $('#listaPastas').innerHTML = L.map(([nomes, q]) => `<li>${ICONE_PASTA}<span>${nomes.map((x) => `<b>${esc(x)}</b>`).join(` ${esc(t('ou'))} `)}</span><i>${esc(tp(q, '{n} vídeo', '{n} vídeos'))}</i></li>`).join('')
+    || `<li class="mut">${esc(t('Nenhuma pasta, com estas opções.'))}</li>`;
 }
 
 // Esta exportação faria algum arquivo? (a mesma conta do servidor)
-const geraAlgo = () => { const o = opcoes(); return S.regs.some((r) => r.decisao === 'aproveitar' || (r.decisao === 'descartar' ? o.descartados : o.cortes || (o.juntar && r.sequencia !== false))); };
+const geraAlgo = () => { const o = opcoes(); return S.regs.some((r) => (r.decisao === 'descartar' ? o.descartados : o.cortes || (o.juntar && r.sequencia !== false))); };
 async function mudaSaida() {
   const b = $('#btnSaida'); b.disabled = true;
   try {
@@ -577,15 +583,16 @@ function desenhaExportar() {
   const avisos = [], ult = (S.exportacoes || []).at(-1);
   if (S.interrompida && !S.exportando) avisos.push('⚠ ' + textoInterrompida());
   if (ult && !S.exportando) avisos.push('✓ ' + t('Esta pasta já foi exportada') + ': ' + textoExportacao(ult));
-  if (c.pendente && opcoes().cortes) avisos.push(tp(c.pendente, '{n} registro sem decisão vai inteiro para a pasta de cortes (com o áudio reforçado, se você escolher reforçar).', '{n} registros sem decisão vão inteiros para a pasta de cortes (com o áudio reforçado, se você escolher reforçar).'));
   const pSeq = opcoes().juntar ? S.regs.filter((r) => !r.decisao && r.sequencia !== false).length : 0;
-  if (pSeq) avisos.push(tp(pSeq, '{n} registro sem decisão entra na sequência única, porque a caixa dele está marcada.', '{n} registros sem decisão entram na sequência única, porque a caixa deles está marcada.'));
+  if (pSeq && pSeq === c.pendente && opcoes().cortes) avisos.push(tp(pSeq, '{n} registro sem decisão vai inteiro para os cortes e para a sequência única (com o áudio reforçado, se você escolher reforçar).', '{n} registros sem decisão vão inteiros para os cortes e para a sequência única (com o áudio reforçado, se você escolher reforçar).'));
+  else if (c.pendente && opcoes().cortes) avisos.push(tp(c.pendente, '{n} registro sem decisão vai inteiro para a pasta de cortes (com o áudio reforçado, se você escolher reforçar).', '{n} registros sem decisão vão inteiros para a pasta de cortes (com o áudio reforçado, se você escolher reforçar).'));
+  if (pSeq && !(pSeq === c.pendente && opcoes().cortes)) avisos.push(tp(pSeq, '{n} registro sem decisão entra na sequência única, porque a caixa dele está marcada.', '{n} registros sem decisão entram na sequência única, porque a caixa deles está marcada.'));
   if (c.fora && !opcoes().cortes) avisos.push(tp(c.fora, '{n} registro fora da sequência única não será exportado, porque os cortes individuais estão desligados.', '{n} registros fora da sequência única não serão exportados, porque os cortes individuais estão desligados.'));
   else if (c.fora && opcoes().juntar) avisos.push(tp(c.fora, '{n} registro fica fora da sequência única (vai só para os cortes).', '{n} registros ficam fora da sequência única (vão só para os cortes).'));
   const soDesc = !c.aproveitar && c.descartar > 0;
   if (soDesc && opcoes().descartados && !(c.pendente && (opcoes().cortes || pSeq))) avisos.push(t('Nenhum registro aproveitado: só os descartados serão copiados.'));
   $('#exAviso').innerHTML = avisos.map((a) => `<div>${esc(a)}</div>`).join('');
-  desenhaArvore();
+  desenhaPastas();
   $('#saidaOnde').textContent = `${(S.base || S.pasta).replace(/[\\/]+$/, '')}\\${t('Registros')}`;
   $('#btnSaida').disabled = S.exportando;
   const nada = !geraAlgo();
@@ -601,7 +608,6 @@ function mostraProg() {
 const poePct = (n) => { $('#progBarra').style.width = `${n}%`; $('#progBarra').parentElement.setAttribute('aria-valuenow', n); };
 const vaiAoProg = () => $('#prog').scrollIntoView({ block: 'center', behavior: 'smooth' });   // em tela baixa ele ficava escondido embaixo do rodapé
 async function exporta(modo) {
-  if (!opcoes().cortes && !opcoes().juntar) $('#opCortes').checked = true;
   mostraProg();
   S.exportando = true; desenhaEtapas(); desenhaRodape(); desenhaExportar(); vaiAoProg();
   try {
@@ -621,7 +627,7 @@ function acompanha() {
       S.interrompida = j.status === 'pronto' || !j.prontos ? null : { modo: j.modo, prontos: j.prontos };
       if (j.exportacoes) S.exportacoes = j.exportacoes;
       desenhaPastaInfo(); $('#btnCancelar').hidden = true; desenhaEtapas(); desenhaRodape(); desenhaExportar();
-      if (j.status === 'pronto') { $('#progTexto').textContent = t('Pronto: {n} arquivos gerados na pasta Registros.', { n: j.n_gerados }); $('#btnAbrirSaida').hidden = false; toast(t('Exportação pronta'), 'ok');
+      if (j.status === 'pronto') { $('#progTexto').textContent = tp(j.n_gerados, 'Pronto: {n} arquivo gerado na pasta Registros.', 'Pronto: {n} arquivos gerados na pasta Registros.'); $('#btnAbrirSaida').hidden = false; toast(t('Exportação pronta'), 'ok');
         if ((j.avisos || []).length) { $('#progErro').innerHTML = esc(t('Atenção: {n} aviso(s) sobre arquivos que não saíram como pedido (veja o relatório):', { n: j.avisos.length })) + `<ul data-sem-traducao>${j.avisos.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>`; $('#progErro').hidden = false; } }
       else {   // parou antes do fim: o que já ficou pronto continua lá
         const ficou = j.prontos ? ' ' + tp(j.prontos, '{n} arquivo já ficou pronto.', '{n} arquivos já ficaram prontos.') + ' ' + t('Exporte de novo do mesmo jeito para continuar de onde parou.') : '';
