@@ -134,15 +134,27 @@ a.btn { text-decoration: none; color: var(--text); }
 .preparando { margin: 0 0 10px; color: var(--muted); }
 .desfazer:disabled { opacity: .55; }
 
+/* o canal de quem fez: no topo, em destaque, à direita das etapas (janela estreita: só os ícones) */
+.topo .etapas { flex: 0 1 auto; }
+.canal { flex: none; display: flex; align-items: center; margin-right: auto; padding: 0 6px 0 10px; border-radius: 999px; background: var(--gold); color: var(--forest); font-size: 14px; white-space: nowrap; }
+.canal a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 36px; min-height: 36px; padding: 0 6px; border-radius: 999px; color: inherit; text-decoration: none; }
+.canal a b { font-weight: 700; }
+.canal a:hover { text-decoration: underline; background: rgba(255, 255, 255, .28); }
+.topo .canal a:focus-visible { outline-color: var(--forest); outline-offset: -3px; }
 /* o canal de quem fez: no rodapé, sempre à vista, e no fim da exportação (só na tela, nunca nos vídeos) */
 .autor { display: flex; align-items: center; gap: 2px; font-size: 14px; color: var(--muted); white-space: nowrap; }
 .autor span { margin-right: 4px; }
 .autor a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 36px; min-height: 36px; padding: 0 4px; border-radius: var(--radius-s); color: var(--text); text-decoration: none; }
 .autor a b { font-weight: 600; }
 .autor a:hover { background: var(--surface-3); }
-.autor svg, .conheca svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.canal svg, .autor svg, .conheca svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .conheca { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
 .conheca .btn { display: inline-flex; align-items: center; gap: 8px; }
+@media (max-width: 1300px) { .canal { padding: 0 6px; } .canal a b { display: none; } }
+/* janela estreita: o topo aperta, depois só a etapa atual mostra o nome e, por fim, as etapas vão para a linha de baixo (nunca um nome cortado) */
+@media (max-width: 1180px) { .topo .in { gap: 10px 12px; } }
+@media (min-width: 901px) and (max-width: 1060px) { .etapa { position: relative; } .etapa:not(.atual) { padding-right: 6px; } .etapa:not(.atual) .nome { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (max-width: 900px) { .topo { position: static; } .topo .in { flex-wrap: wrap; } .topo .marca { margin-right: auto; } .topo .etapas { order: 9; flex: 1 0 100%; } .canal { margin-right: 0; } }
 @media (max-width: 760px) { .acoes .in { flex-wrap: wrap; row-gap: 0; } .autor { order: 9; flex: 1 0 100%; justify-content: center; margin-bottom: -6px; } }
 
 /* teclado e leitor de tela */
@@ -158,3 +170,4 @@ a.btn { text-decoration: none; color: var(--text); }
 .registros[data-tam=p] .trecho-linha > span:last-of-type:not(.tn) { display: none; }
 .registros[data-tam=p] .trecho-linha [data-act=apaga] { min-width: 26px; padding: 4px 2px; margin-left: auto; }
 @media (max-width: 760px) { .etapas { gap: 2px; } .etapa { gap: 5px; padding: 4px 8px 4px 4px; font-size: 15px; } }
+@media (max-width: 400px) { .etapa { font-size: 14px; padding-right: 6px; } }

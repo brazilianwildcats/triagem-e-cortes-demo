@@ -50,7 +50,7 @@ const bloqueio = (n) => (n < 2 ? '' : S.abrindo ? t('Lendo a pasta…') : !S.reg
 function desenhaEtapas() {
   $('#etapas').innerHTML = ETAPAS().map((nome, k) => {
     const n = k + 1, atual = n === S.etapa, pode = !S.exportando && !bloqueio(n), feita = n < S.etapa && !bloqueio(n);
-    return `<button class="etapa ${atual ? 'atual' : ''} ${feita ? 'feita' : ''}" data-n="${n}" ${pode || atual ? '' : 'disabled'}><span class="num">${feita ? '✓' : n}</span>${nome}</button>`;
+    return `<button class="etapa ${atual ? 'atual' : ''} ${feita ? 'feita' : ''}" data-n="${n}" title="${nome}" ${pode || atual ? '' : 'disabled'}><span class="num">${feita ? '✓' : n}</span><span class="nome">${nome}</span></button>`;
   }).join('');
   $$('.etapa').forEach((b) => { b.onclick = () => vai(+b.dataset.n); });
 }
