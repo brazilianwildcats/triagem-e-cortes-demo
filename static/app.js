@@ -697,13 +697,6 @@ async function inicia() {
   sel.innerHTML = Object.entries(IDIOMAS).map(([k, v]) => `<option value="${k}" ${k === idioma() ? 'selected' : ''}>${v}</option>`).join('');
   sel.onchange = () => trocaIdioma(sel.value, S.pasta);
   traduzPagina();
-  $('#btnInicio').onclick = async (e) => {   // a tela inicial pode estar desligada (programa aberto pelo ícone do Trailcut): o servidor liga antes
-    e.preventDefault(); const b = $('#btnInicio'); if (b.dataset.abrindo) return;
-    b.dataset.abrindo = '1'; b.textContent = t('Abrindo…');
-    try { location.href = (await api('/api/inicio', {})).url; }
-    catch { toast(t('Não consegui abrir a tela inicial. Feche esta página, abra o Editor Trail Cam pelo ícone da área de trabalho e tente de novo.'), 'err', 9000); }
-    b.textContent = t('Tela inicial'); delete b.dataset.abrindo;
-  };
   $('#btnProcurar').onclick = async () => {
     try { const j = await api('/api/escolher-pasta', {}); if (j.dir) { $('#dir').value = j.dir; abrePasta(j.dir); } }
     catch (e) { $('#erroPasta').textContent = e.message; $('#erroPasta').hidden = false; }
