@@ -1,4 +1,4 @@
-/* Trailcut: complementos ao estilo do Editor Trail Cam (estilo.css é uma cópia dele). */
+/* TrailCam Cut: complementos ao estilo do Editor Trail Cam (estilo.css é uma cópia dele). */
 .subpastas { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 10px; }
 .subpastas .btn { text-align: left; }
 .dica-atalhos { display: flex; flex-wrap: wrap; gap: 8px 18px; color: var(--muted); font-size: 14px; padding: 12px 18px; }

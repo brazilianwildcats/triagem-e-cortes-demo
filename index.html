@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Trailcut</title>
+<title>TrailCam Cut</title>
 <script src="static/tema.js"></script>
 <link rel="stylesheet" href="static/estilo.css">
 <link rel="stylesheet" href="static/triagem.css">
@@ -15,7 +15,7 @@
 <body>
 <header class="topo"><div class="in">
   <div class="marca"><div class="logo"><img src="static/trailcut.png" alt="" width="30" height="30"></div>
-    <div><b data-sem-traducao>Trailcut</b><small data-sem-traducao>v. 0.2.22</small></div></div>
+    <div><b data-sem-traducao>TrailCam Cut</b><small data-sem-traducao>v. 0.2.22</small></div></div>
   <nav class="etapas" id="etapas"></nav>
   <div class="canal"><a href="https://www.youtube.com/@brazilianwildcats" target="_blank" rel="noopener" data-sem-traducao title="YouTube: @brazilianwildcats" aria-label="YouTube: @brazilianwildcats"><b>@brazilianwildcats</b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/></svg></a><a href="https://www.instagram.com/brazilianwildcats/" target="_blank" rel="noopener" data-sem-traducao title="Instagram: @brazilianwildcats" aria-label="Instagram: @brazilianwildcats"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><path d="M16.5 7.5v.01"/></svg></a></div>
   <button class="btn peq prim" id="btnVersao" hidden title="Saiu uma versão nova do programa">⬆ Atualizar</button>
@@ -23,9 +23,9 @@
   <select id="idioma" class="seletor-idioma" title="Idioma / Language / Sprache" aria-label="Idioma / Language / Sprache" data-sem-traducao></select>
 </div></header>
 
-<div class="fechado" id="avisoFechado" role="alert" hidden>O Trailcut foi fechado. Abra o programa de novo para continuar: o que você marcar agora não será salvo na pasta.</div>
+<div class="fechado" id="avisoFechado" role="alert" hidden>O TrailCam Cut foi fechado. Abra o programa de novo para continuar: o que você marcar agora não será salvo na pasta.</div>
 <div class="fechado" id="avisoSalvar" role="alert" hidden><span id="avisoSalvarTexto" data-sem-traducao></span> <button class="btn peq" id="btnSalvarOutra">Salvar em outra pasta…</button></div>
-<div class="fechado calmo" id="avisoOutra" role="alert" hidden><span>Outra pasta foi aberta em outra aba do Trailcut. O programa trabalha com uma pasta por vez.</span> <button class="btn peq" id="btnReabre">Voltar para esta pasta</button></div>
+<div class="fechado calmo" id="avisoOutra" role="alert" hidden><span>Outra pasta foi aberta em outra aba do TrailCam Cut. O programa trabalha com uma pasta por vez.</span> <button class="btn peq" id="btnReabre">Voltar para esta pasta</button></div>
 <div class="aviso-versao painel" id="avisoVersao" hidden></div>
 
 <main>
@@ -88,7 +88,7 @@
       <div class="barra" role="progressbar" aria-label="Exportar" aria-valuemin="0" aria-valuemax="100"><i id="progBarra"></i></div>
       <p id="progTexto" class="mut" style="margin:10px 0"></p>
       <div class="linha"><button class="btn" id="btnCancelar">Cancelar</button><button class="btn prim" id="btnAbrirSaida" hidden>Abrir a pasta Registros</button></div>
-      <div class="conheca" id="conheca" hidden><span>Gostou do Trailcut? Conheça o canal de quem fez:</span>
+      <div class="conheca" id="conheca" hidden><span>Gostou do TrailCam Cut? Conheça o canal de quem fez:</span>
         <a class="btn" href="https://www.youtube.com/@brazilianwildcats" target="_blank" rel="noopener" data-sem-traducao><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/></svg>YouTube</a><a class="btn" href="https://www.instagram.com/brazilianwildcats/" target="_blank" rel="noopener" data-sem-traducao><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><path d="M16.5 7.5v.01"/></svg>Instagram</a></div>
       <div class="err" id="progErro" role="alert" hidden style="margin:10px 0 0"></div>
     </div>

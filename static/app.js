@@ -1,4 +1,4 @@
-// Trailcut: mesma estrutura de telas do Editor Trail Cam (etapas no topo, cartões de Registros, player em janela, rodapé).
+// TrailCam Cut: mesma estrutura de telas do Editor Trail Cam (etapas no topo, cartões de Registros, player em janela, rodapé).
 import { IDIOMAS, idioma, locale, carregaIdioma, t, tp, traduzPagina, trocaIdioma } from './i18n.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -188,7 +188,7 @@ function gravaJa(saindo = false) {
 // reabrir a pasta, tenta de novo.
 function naoGravou(p, motivo) {
   guardaLocal(chaveFalta(p.pasta), { ...(guardado(chaveFalta(p.pasta)) || {}), ...p.mudou });
-  if (!motivo || p.pasta !== S.pasta) return;   // sem resposta do programa: o aviso é outro (o Trailcut foi fechado)
+  if (!motivo || p.pasta !== S.pasta) return;   // sem resposta do programa: o aviso é outro (o TrailCam Cut foi fechado)
   $('#avisoSalvarTexto').textContent = t('Suas marcas não estão sendo salvas na pasta, só neste navegador.') + ' ' + motivo;
   $('#avisoSalvar').hidden = false;
 }
@@ -208,7 +208,7 @@ function guarda(mexidos) {
   porGravar = { pasta: S.pasta, mudou: { ...(porGravar && porGravar.pasta === S.pasta ? porGravar.mudou : {}), ...m } };
   temporizador = setTimeout(() => gravaJa(), 700);
 }
-// Duas abas do Trailcut: na mesma pasta, as marcas aparecem nas duas; se a outra abrir outra pasta, esta avisa (o programa trabalha com uma por vez).
+// Duas abas do TrailCam Cut: na mesma pasta, as marcas aparecem nas duas; se a outra abrir outra pasta, esta avisa (o programa trabalha com uma por vez).
 const abas = 'BroadcastChannel' in window ? new BroadcastChannel('trailcut') : null;
 const avisaAbas = (m) => { if (abas) abas.postMessage(m); };
 if (abas) {

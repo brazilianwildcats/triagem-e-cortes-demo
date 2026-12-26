@@ -1,4 +1,4 @@
-// Demo online do Trailcut: responde no lugar do servidor local (dados prontos em demo-dados.js). Nada é cortado nem enviado.
+// Demo online do TrailCam Cut: responde no lugar do servidor local (dados prontos em demo-dados.js). Nada é cortado nem enviado.
 (() => {
   const D = window.DEMO_DADOS;
   const lingua = () => {   // a mesma regra do i18n.js: escolha da pessoa, idioma do navegador, inglês
