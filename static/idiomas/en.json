@@ -394,5 +394,21 @@
 "Finalizado com o áudio original, sem reforço": "Finished with the original audio, no boost",
 "Finalizado: só os descartados foram copiados": "Finished: only the discarded videos were copied",
 "A pasta dos vídeos ganhou o arquivo \"{n}\", para você saber que ela já foi feita.": "The videos folder now has the file \"{n}\", so you know it has already been done.",
-"Não deu para deixar o aviso de pasta feita junto dos vídeos: a pasta não aceita gravação.": "The folder done note could not be left next to the videos: the folder does not accept writing."
+"Não deu para deixar o aviso de pasta feita junto dos vídeos: a pasta não aceita gravação.": "The folder done note could not be left next to the videos: the folder does not accept writing.",
+"Pasta original": "Original folder",
+"Cortes": "Cuts",
+"Só na pasta original": "Only in the original folder",
+"menos espaço": "less space",
+"{t} de economia": "{t} saved",
+"sem economia": "no savings",
+"os cortes ocupam o mesmo que a pasta original": "the cuts take up as much as the original folder",
+"Nada foi apagado: os originais continuam no lugar.": "Nothing was deleted: the originals are still in place.",
+"Essa é a economia se você apagar os descartados da pasta original. Por enquanto nada foi apagado: os originais continuam no lugar.": "This is what you save if you delete the discarded videos from the original folder. Nothing has been deleted so far: the originals are still in place.",
+"Essa é a economia se você guardar só a sequência única e apagar o resto. Por enquanto nada foi apagado: os originais continuam no lugar.": "This is what you save if you keep only the single sequence and delete the rest. Nothing has been deleted so far: the originals are still in place.",
+"Essa é a economia se você guardar só os cortes e apagar o resto. Por enquanto nada foi apagado: os originais continuam no lugar.": "This is what you save if you keep only the cuts and delete the rest. Nothing has been deleted so far: the originals are still in place.",
+"Falta conferir {n} vídeo descartado pela IA antes de apagar.": "Check {n} video discarded by the AI before deleting.",
+"Falta conferir {n} vídeos descartados pela IA antes de apagar.": "Check {n} videos discarded by the AI before deleting.",
+"{n} vídeo não saiu nesta exportação e só existe na pasta original.": "{n} video was not exported and exists only in the original folder.",
+"{n} vídeos não saíram nesta exportação e só existem na pasta original.": "{n} videos were not exported and exist only in the original folder.",
+"os cortes ocupam {t} a mais que a pasta original": "the cuts take up {t} more than the original folder"
 }

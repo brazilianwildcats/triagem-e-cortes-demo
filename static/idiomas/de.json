@@ -394,5 +394,21 @@
 "Finalizado com o áudio original, sem reforço": "Fertig, mit Originalton, ohne Verstärkung",
 "Finalizado: só os descartados foram copiados": "Fertig: Nur die verworfenen Videos wurden kopiert",
 "A pasta dos vídeos ganhou o arquivo \"{n}\", para você saber que ela já foi feita.": "Im Videoordner liegt jetzt die Datei \"{n}\", damit du weißt, dass er schon fertig ist.",
-"Não deu para deixar o aviso de pasta feita junto dos vídeos: a pasta não aceita gravação.": "Der Hinweis konnte nicht neben den Videos abgelegt werden: In den Ordner lässt sich nichts schreiben."
+"Não deu para deixar o aviso de pasta feita junto dos vídeos: a pasta não aceita gravação.": "Der Hinweis konnte nicht neben den Videos abgelegt werden: In den Ordner lässt sich nichts schreiben.",
+"Pasta original": "Originalordner",
+"Cortes": "Schnitte",
+"Só na pasta original": "Nur im Originalordner",
+"menos espaço": "weniger Speicherplatz",
+"{t} de economia": "{t} gespart",
+"sem economia": "keine Ersparnis",
+"os cortes ocupam o mesmo que a pasta original": "die Schnitte belegen so viel wie der Originalordner",
+"Nada foi apagado: os originais continuam no lugar.": "Es wurde nichts gelöscht: Die Originale sind noch an ihrem Platz.",
+"Essa é a economia se você apagar os descartados da pasta original. Por enquanto nada foi apagado: os originais continuam no lugar.": "So viel sparst du, wenn du die verworfenen Videos aus dem Originalordner löschst. Bisher wurde nichts gelöscht: Die Originale sind noch an ihrem Platz.",
+"Essa é a economia se você guardar só a sequência única e apagar o resto. Por enquanto nada foi apagado: os originais continuam no lugar.": "So viel sparst du, wenn du nur die Gesamtsequenz behältst und den Rest löschst. Bisher wurde nichts gelöscht: Die Originale sind noch an ihrem Platz.",
+"Essa é a economia se você guardar só os cortes e apagar o resto. Por enquanto nada foi apagado: os originais continuam no lugar.": "So viel sparst du, wenn du nur die Schnitte behältst und den Rest löschst. Bisher wurde nichts gelöscht: Die Originale sind noch an ihrem Platz.",
+"Falta conferir {n} vídeo descartado pela IA antes de apagar.": "Prüfe vor dem Löschen noch {n} von der KI verworfenes Video.",
+"Falta conferir {n} vídeos descartados pela IA antes de apagar.": "Prüfe vor dem Löschen noch {n} von der KI verworfene Videos.",
+"{n} vídeo não saiu nesta exportação e só existe na pasta original.": "{n} Video wurde nicht exportiert und liegt nur im Originalordner.",
+"{n} vídeos não saíram nesta exportação e só existem na pasta original.": "{n} Videos wurden nicht exportiert und liegen nur im Originalordner.",
+"os cortes ocupam {t} a mais que a pasta original": "die Schnitte belegen {t} mehr als der Originalordner"
 }

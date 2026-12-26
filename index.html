@@ -15,7 +15,7 @@
 <body>
 <header class="topo"><div class="in">
   <div class="marca"><div class="logo"><img src="static/trailcut.png" alt="" width="30" height="30"></div>
-    <div><b data-sem-traducao>TrailCam Cut</b><small data-sem-traducao>v. 0.2.24</small></div></div>
+    <div><b data-sem-traducao>TrailCam Cut</b><small data-sem-traducao>v. 0.2.25</small></div></div>
   <nav class="etapas" id="etapas"></nav>
   <div class="canal"><a href="https://www.youtube.com/@brazilianwildcats" target="_blank" rel="noopener" data-sem-traducao title="YouTube: @brazilianwildcats" aria-label="YouTube: @brazilianwildcats"><b>@brazilianwildcats</b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/></svg></a><a href="https://www.instagram.com/brazilianwildcats/" target="_blank" rel="noopener" data-sem-traducao title="Instagram: @brazilianwildcats" aria-label="Instagram: @brazilianwildcats"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><path d="M16.5 7.5v.01"/></svg></a></div>
   <button class="btn peq prim" id="btnVersao" hidden title="Saiu uma versão nova do programa">⬆ Atualizar</button>
@@ -86,7 +86,7 @@
         <div class="tit"><h2>O que gerar</h2></div>
         <div class="opcoes">
           <label class="opcao"><input type="checkbox" id="opCortes" checked><span><b>Cortes individuais</b><small>um arquivo por vídeo, com o nome original</small></span></label>
-          <label class="opcao"><input type="checkbox" id="opJuntar" checked><span><b>Sequência única</b><small>todos os cortes juntos em um só vídeo</small></span></label>
+          <label class="opcao"><input type="checkbox" id="opJuntar"><span><b>Sequência única</b><small>todos os cortes juntos em um só vídeo</small></span></label>
           <label class="opcao"><input type="checkbox" id="opDesc" checked><span><b>Descartados</b><small>copiados para uma pasta, com uma lista</small></span></label>
         </div>
       </div>
@@ -104,6 +104,7 @@
     <div class="painel" id="prog" hidden>
       <div class="barra" role="progressbar" aria-label="Exportar" aria-valuemin="0" aria-valuemax="100"><i id="progBarra"></i></div>
       <p id="progFim" class="prog-fim" role="status" data-sem-traducao hidden></p>
+      <div id="economia" class="economia" data-sem-traducao hidden></div>
       <p id="progTexto" class="mut" style="margin:10px 0"></p>
       <p id="progFeita" class="mut small" style="margin:0 0 10px" data-sem-traducao hidden></p>
       <div class="linha"><button class="btn" id="btnCancelar">Cancelar</button><button class="btn prim" id="btnAbrirSaida" hidden>Abrir a pasta Registros</button></div>

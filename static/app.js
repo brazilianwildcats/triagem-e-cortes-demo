@@ -20,7 +20,8 @@ async function api(url, corpo) {
 const fx = (x) => (+x).toFixed(1);
 const fmtT = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60); return `${m}:${(s - m * 60).toFixed(1).padStart(4, '0')}`; };
 const fmtDur = (s) => (s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min` : s >= 60 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${Math.round(s)} s`);
-const fmtMB = (b) => (b > 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.round(b / 1e6)} MB`);
+// com a mesma conta do Windows (1 MB = 1024 KB): a pessoa vê o mesmo número nas propriedades da pasta
+const fmtMB = (b) => { const k = b >= 1000 * 2 ** 20 ? 3 : b >= 1000 * 1024 ? 2 : 1; return `${(b / 1024 ** k).toLocaleString(locale(), { maximumSignificantDigits: 3 })} ${['', 'KB', 'MB', 'GB'][k]}`; };
 // a câmera grava a hora local dela com "Z" no fim, como se fosse UTC: a hora é mostrada como está, sem converter o fuso (igual ao Editor)
 const dataCam = (s) => new Date(String(s || '').slice(0, 19));
 const fdt = (s) => {
@@ -183,11 +184,12 @@ async function abrePasta(dir) {
     if (l && l.ativo) msg.textContent = t('Lendo os vídeos: {a} de {b}', { a: l.feito, b: l.total });
   }, 400);
   try {
-    const j = await api('/api/abrir', { dir });
+    const j = await api('/api/abrir', { dir }), outra = j.pasta !== S.pasta;
     S.pasta = j.pasta; S.id = j.id || ''; S.ignorados = j.ignorados || {}; $('#dir').value = j.pasta;
     const lembrada = guardado(chaveSaida());   // a pessoa já tinha escolhido outra pasta para salvar (ex.: cartão protegido)
     if (lembrada && lembrada.base && lembrada.de === assinaturaPasta(j.arquivos) && lembrada.base !== j.base) Object.assign(j, await api('/api/saida', { pasta: j.pasta, base: lembrada.base }).catch(() => ({})));
     S.base = j.base || j.pasta; S.exportacoes = j.exportacoes || []; S.interrompida = j.interrompida || null; S.modo = '';
+    if (outra) opcoesPadrao();   // a mesma pasta aberta de novo mantém o que a pessoa marcou
     // vale o triagem.json da pasta (Registros\\triagem.json); sem ele, o que ficou guardado no navegador; por cima, o que não deu para gravar na pasta
     const doNavegador = guardado(chave()) || {}, falta = guardado(chaveFalta()) || {};
     const salvo = { ...(Object.keys(j.salvo || {}).length ? j.salvo : doNavegador), ...falta };
@@ -762,6 +764,9 @@ function ligaConf() {
 
 // ------------------------------------------------------------------ 3 · exportar
 const nomesPastas = () => ({ desc: t('1 Descartados (para excluir)'), c: t('2 Cortes'), cr: t('3 Cortes com áudio reforçado'), ia: t('6 Descartados pela IA (falta conferir)'), s: t('4 Sequência única'), sr: t('5 Sequência única com áudio reforçado') });
+// Padrão de cada pasta aberta (pedido do usuário, 26/12/2026): cortes e descartados marcados, sequência única desmarcada. Só uma exportação que parou no meio
+// com a sequência volta com ela marcada, para continuar do mesmo jeito.
+function opcoesPadrao() { $('#opCortes').checked = $('#opDesc').checked = true; $('#opJuntar').checked = !!S.interrompida?.juntar; }
 const opcoes = () => ({ cortes: $('#opCortes').checked, juntar: $('#opJuntar').checked, descartados: $('#opDesc').checked });
 
 const ICONE_PASTA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.6l2 2.5h8.4A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18z"/></svg>';
@@ -832,7 +837,7 @@ function desenhaExportar() {
 
 let timer = null;
 function mostraProg() {
-  $('#prog').hidden = false; $('#progErro').hidden = $('#progFim').hidden = $('#progFeita').hidden = true; $('#btnAbrirSaida').hidden = $('#conheca').hidden = true; $('#btnCancelar').hidden = false;
+  $('#prog').hidden = false; $('#progErro').hidden = $('#progFim').hidden = $('#progFeita').hidden = $('#economia').hidden = true; $('#btnAbrirSaida').hidden = $('#conheca').hidden = true; $('#btnCancelar').hidden = false;
   poePct(0); $('#progTexto').textContent = t('Preparando');
 }
 const poePct = (n) => { $('#progBarra').style.width = `${n}%`; $('#progBarra').parentElement.setAttribute('aria-valuenow', n); };
@@ -842,7 +847,23 @@ function mostraFim(j) {
   const x = j.nova || {}, f = $('#progFeita');
   $('#progFim').textContent = '✓ ' + (!x.cortes && !x.sequencia_unica ? t('Finalizado: só os descartados foram copiados') : j.modo === 'reforcar' ? t('Finalizado com o áudio reforçado') : t('Finalizado com o áudio original, sem reforço'));
   f.textContent = j.feita ? t('A pasta dos vídeos ganhou o arquivo "{n}", para você saber que ela já foi feita.', { n: j.feita }) : t('Não deu para deixar o aviso de pasta feita junto dos vídeos: a pasta não aceita gravação.');
-  $('#progFim').hidden = f.hidden = false;
+  $('#progFim').hidden = f.hidden = false; mostraEconomia(j.tamanhos);
+}
+// Quanto espaço a pessoa economiza: a pasta original ao lado do que ficou nos cortes e do que foi descartado, em barras na mesma escala.
+function mostraEconomia(x) {
+  const el = $('#economia'); el.hidden = !x || !x.original || !x.original[1]; if (el.hidden) return;
+  const total = x.original[1], menos = total - x.fica, pct = Math.floor(100 * menos / total), soSeq = !x.cortes[0] && x.sequencia[0], maior = Math.max(total, x.cortes[1], x.sequencia[1]);
+  const linhas = [['original', t('Pasta original'), x.original], ['cortes', t('Cortes'), x.cortes], ['seq', t('Sequência única'), x.sequencia], ['desc', t('Descartados'), x.descartados],
+    ['ia', t('Descartados pela IA'), x.ia], ['resto', t('Só na pasta original'), x.so_original]].filter(([, , [n]]) => n);
+  const titulo = pct > 0 ? `<b>${pct}%</b><span>${t('menos espaço')}</span><small>${t('{t} de economia', { t: fmtMB(menos) })}</small>` : `<b>0%</b><span>${t('sem economia')}</span><small>${menos < -total / 100 ? t('os cortes ocupam {t} a mais que a pasta original', { t: fmtMB(-menos) }) : t('os cortes ocupam o mesmo que a pasta original')}</small>`;
+  const nota = pct <= 0 ? t('Nada foi apagado: os originais continuam no lugar.') : !x.cortes[0] && !soSeq ? t('Essa é a economia se você apagar os descartados da pasta original. Por enquanto nada foi apagado: os originais continuam no lugar.')
+    : soSeq ? t('Essa é a economia se você guardar só a sequência única e apagar o resto. Por enquanto nada foi apagado: os originais continuam no lugar.')
+      : t('Essa é a economia se você guardar só os cortes e apagar o resto. Por enquanto nada foi apagado: os originais continuam no lugar.');
+  const alerta = [x.ia[0] ? tp(x.ia[0], 'Falta conferir {n} vídeo descartado pela IA antes de apagar.', 'Falta conferir {n} vídeos descartados pela IA antes de apagar.') : '',
+    x.so_original[0] && (x.cortes[0] || soSeq) ? tp(x.so_original[0], '{n} vídeo não saiu nesta exportação e só existe na pasta original.', '{n} vídeos não saíram nesta exportação e só existem na pasta original.') : ''].filter(Boolean);
+  el.innerHTML = `<div class="eco-n${pct > 0 ? '' : ' zero'}">${titulo}</div>
+    <dl class="eco-l">${linhas.map(([k, nome, [n, b]]) => `<div class="eco-r eco-${k}"><dt>${nome}<small>${tp(n, '{n} vídeo', '{n} vídeos')}</small></dt><dd class="eco-b" aria-hidden="true"><i style="width:${Math.max(1, 100 * b / maior).toFixed(1)}%"></i></dd><dd class="eco-t">${fmtMB(b)}</dd></div>`).join('')}</dl>
+    <p class="eco-nota">${nota}${alerta.map((a) => ` <b>⚠ ${a}</b>`).join('')}</p>`;
 }
 async function exporta(modo) {
   S.modo = modo; mostraProg();
