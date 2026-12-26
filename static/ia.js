@@ -310,6 +310,8 @@ export function inicia(pagina) {
   P = pagina;
   const g = le('ia:cfg') || {};   // só os valores conhecidos
   if (NIVEIS[g.nivel]) cfg.nivel = g.nivel;
+  if (g.margens !== 2 && g.antes === 3 && g.depois === 5) delete g.antes, delete g.depois;   // era o padrão antigo, guardado junto com outro ajuste: a pessoa não o escolheu
+  cfg.margens = 2;
   ['antes', 'depois'].forEach((k) => { if (Number.isFinite(g[k]) && g[k] >= 0 && g[k] <= 60) cfg[k] = g[k]; });
   ['sempre', 'placa', 'semOferta'].forEach((k) => { if (typeof g[k] === 'boolean') cfg[k] = g[k]; });
   const r = le('ia:ritmo'); if (r && r.ms > 0) E.ritmo = { motor: String(r.motor), ms: +r.ms };

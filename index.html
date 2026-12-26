@@ -15,7 +15,7 @@
 <body>
 <header class="topo"><div class="in">
   <div class="marca"><div class="logo"><img src="static/trailcut.png" alt="" width="30" height="30"></div>
-    <div><b data-sem-traducao>TrailCam Cut</b><small data-sem-traducao>v. 0.2.25</small></div></div>
+    <div><b data-sem-traducao>TrailCam Cut</b><small data-sem-traducao>v. 0.2.26</small></div></div>
   <nav class="etapas" id="etapas"></nav>
   <div class="canal"><a href="https://www.youtube.com/@brazilianwildcats" target="_blank" rel="noopener" data-sem-traducao title="YouTube: @brazilianwildcats" aria-label="YouTube: @brazilianwildcats"><b>@brazilianwildcats</b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/></svg></a><a href="https://www.instagram.com/brazilianwildcats/" target="_blank" rel="noopener" data-sem-traducao title="Instagram: @brazilianwildcats" aria-label="Instagram: @brazilianwildcats"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><path d="M16.5 7.5v.01"/></svg></a></div>
   <button class="btn peq prim" id="btnVersao" hidden title="Saiu uma versão nova do programa">⬆ Atualizar</button>
@@ -131,33 +131,39 @@
     <button class="btn peq fantasma desfazer" title="Desfaz a última marca ou decisão">↶ Desfazer <span class="kbd">Ctrl Z</span></button></div>
 </div></div>
 
-<!-- player em janela -->
+<!-- player em janela (26/12/2026): o vídeo ocupa a tela; embaixo, a tira de fotos, a linha de informações e os botões, sempre no mesmo lugar -->
 <div class="modal" id="player"><div class="caixa" role="dialog" aria-modal="true" aria-labelledby="vtitle" tabindex="-1">
-  <div class="topo-m"><b id="vtitle" data-sem-traducao></b><span id="vinfo" class="selo amb" data-sem-traducao></span><span id="vprog" class="selo prog" data-sem-traducao></span>
-    <span class="nav-m"><button class="btn peq" id="btnAnterior"><span class="kbd">↑</span> Anterior</button><button class="btn peq" id="btnSeguinte">Próximo <span class="kbd">↓</span></button></span>
+  <div class="topo-m"><b id="vtitle" data-sem-traducao></b><span id="vdata" class="mut" data-sem-traducao></span><span id="vprog" data-sem-traducao></span>
+    <span class="volta-m"><span id="vdesfaz" class="mut" data-sem-traducao></span><button class="btn peq desfazer" title="Desfaz a última marca ou decisão"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10a5.500 5.500 0 0 1 0 11h-3"/></svg>Desfazer <span class="kbd">Ctrl Z</span></button></span>
+    <span class="nav-m"><button class="btn peq" id="btnAnterior">Anterior <span class="kbd">↑</span></button><button class="btn peq" id="btnSeguinte">Próximo <span class="kbd">↓</span></button></span>
     <button class="btn peq fantasma" id="btnFechar">Fechar <span class="kbd">Esc</span></button></div>
-  <div class="meio">
-    <div class="vwrap"><video id="vv" controls preload="metadata" playsinline></video></div>
-    <p class="preparando" id="preparando" role="status" hidden>Este formato não toca no navegador. Preparando uma cópia leve, só para assistir…</p>
-    <p class="err" id="erroVideo" role="alert" hidden><span>Não foi possível mostrar este vídeo aqui. Dá para cortar mesmo assim, escrevendo o início e o fim em segundos.</span> <button class="btn peq" id="btnNumeros">Marcar pelos números</button></p>
-    <div class="tl" id="tl" title="Clique para ir ao ponto. Arraste para marcar onde o animal aparece."><div id="tlSegs"></div><div class="sel pend" id="tlPend" hidden></div><div class="ph" id="tlph"></div></div>
-    <div class="tempo-m"><span id="tAtual" data-sem-traducao>0:00.0</span><span id="dica" class="mut"></span><span id="tTotal" data-sem-traducao>0:00.0</span></div>
-    <div class="blocos-m">
-      <div class="bloco-m"><b>Trecho do animal</b>
-        <button class="btn peq conf-ia" id="btnConf" hidden><span id="confNome" data-sem-traducao></span> <span class="kbd">C</span></button>
-        <button class="btn peq prim" id="btnIni">[ Marcar início <span class="kbd">I</span></button>
-        <button class="btn peq prim" id="btnFim">Marcar fim ] <span class="kbd">O</span></button>
-        <button class="btn peq fantasma" id="btnLimpar">Limpar marcas</button>
-        <button class="btn peq fantasma desfazer" title="Desfaz a última marca ou decisão">↶ Desfazer <span class="kbd">Ctrl Z</span></button>
-        <span id="chips" class="chips"></span></div>
-      <div class="bloco-m"><b>Decisão</b>
-        <button class="btn peq" id="btnAprov">Aproveitar <span class="kbd">A</span></button>
-        <button class="btn peq" id="btnDesc">Descartar <span class="kbd">D</span></button>
-        <label class="chk small"><input type="checkbox" id="chkSeq" checked> Entra na sequência única <span class="kbd">S</span></label></div>
-    </div>
+  <div class="vwrap"><video id="vv" preload="metadata" playsinline></video>
+    <p class="sobre-v" id="preparando" role="status" hidden>Este formato não toca no navegador. Preparando uma cópia leve, só para assistir…</p>
+    <p class="sobre-v" id="erroVideo" role="alert" hidden><span>Não foi possível mostrar este vídeo aqui. Dá para cortar mesmo assim, escrevendo o início e o fim em segundos.</span> <button class="btn peq" id="btnNumeros">Marcar pelos números</button></p></div>
+  <div class="tl" id="tl" title="Clique para ir ao ponto. Arraste para marcar onde o animal aparece."><div id="tlFotos" aria-hidden="true"></div><div id="tlFora"></div><div id="tlSegs"></div><div class="sel pend" id="tlPend" hidden></div><div class="ph" id="tlph"></div></div>
+  <div class="linha-m">
+    <div><button class="btn peq" id="btnToca" aria-label="Tocar e pausar"><svg viewBox="0 0 24 24" aria-hidden="true" class="i-toca"><path d="M7 4.500v15l12-7.500z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" class="i-pausa"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg><span class="kbd">Espaço</span></button>
+      <span class="tempo-m"><b id="tAtual" data-sem-traducao>0:00</b> <span>de</span> <span id="tTotal" data-sem-traducao>0:00</span></span></div>
+    <div id="chips" class="chips"></div>
+    <div><button class="btn peq" id="btnRepete" aria-pressed="false" title="Toca só o trecho, sem parar de repetir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></svg>Só o trecho <span class="kbd">R</span></button>
+      <span class="vel-m" role="group" aria-label="Velocidade"><button data-vel="1" data-sem-traducao>1×</button><button data-vel="2" data-sem-traducao>2×</button><button data-vel="4" data-sem-traducao>4×</button></span>
+      <button class="btn peq ico" id="btnSom" title="Som" aria-label="Som"><svg viewBox="0 0 24 24" aria-hidden="true" class="i-som"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" class="i-mudo"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+      <button class="btn peq ico" id="btnCheia" title="Tela cheia" aria-label="Tela cheia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button class="btn peq ico" id="btnAjuda" title="Atalhos do teclado" aria-label="Atalhos do teclado" aria-expanded="false" aria-controls="ajudaM">?</button></div>
   </div>
-  <div class="atalhos"><span><span class="kbd">Espaço</span> tocar e pausar</span><span><span class="kbd">←</span> <span class="kbd">→</span> 1 segundo</span>
-    <span><span class="kbd">Shift</span>+<span class="kbd">←</span> 0,1 segundo</span><span><span class="kbd">↑</span> <span class="kbd">↓</span> outro registro</span></div>
+  <div class="barra-m">
+    <button class="btn acao perigo" id="btnDesc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Descartar</span> <span class="kbd">D</span></button>
+    <div class="marcas-m"><button class="btn" id="btnIni">Marcar início <span class="kbd">I</span></button><button class="btn" id="btnFim">Marcar fim <span class="kbd">O</span></button>
+      <button class="btn" id="btnInteiro">Vídeo inteiro <span class="kbd">V</span></button><button class="btn fantasma" id="btnLimpar" title="Tira as marcas e a decisão deste vídeo">Limpar</button></div>
+    <button class="btn acao" id="btnUsar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.500l5.500 5.500L20 7"/></svg><span class="tx"><span id="usarNome" data-sem-traducao></span><small id="usarDepois" data-sem-traducao></small></span> <span class="kbd">C</span></button>
+  </div>
+  <div class="ajuda-m" id="ajudaM" role="region" aria-label="Atalhos do teclado" hidden><h3>Atalhos do teclado</h3>
+    <div><h4>Assistir</h4><p><span><span class="kbd">Espaço</span></span><span>tocar e pausar</span></p><p><span><span class="kbd">←</span><span class="kbd">→</span></span><span>1 segundo</span></p>
+      <p><span><span class="kbd">Shift</span>+<span class="kbd">←</span><span class="kbd">→</span></span><span>0,1 segundo</span></p><p><span><span class="kbd">1</span><span class="kbd">2</span><span class="kbd">4</span></span><span>velocidade</span></p>
+      <p><span><span class="kbd">R</span></span><span>repetir só o trecho</span></p><p><span><span class="kbd">?</span></span><span>abrir estes atalhos</span></p></div>
+    <div><h4>Marcar</h4><p><span><span class="kbd">I</span><span class="kbd">O</span></span><span>início e fim</span></p><p><span><span class="kbd">V</span></span><span>vídeo inteiro</span></p>
+      <h4>Decidir</h4><p><span><span class="kbd">C</span></span><span>usar e ir para o próximo</span></p><p><span><span class="kbd">D</span></span><span>descartar e ir para o próximo</span></p>
+      <p><span><span class="kbd">↑</span><span class="kbd">↓</span></span><span>outro vídeo, sem decidir</span></p><p><span><span class="kbd">Ctrl Z</span></span><span>desfazer</span></p></div></div>
 </div></div>
 
 <div class="toasts" id="toasts" role="status"></div>

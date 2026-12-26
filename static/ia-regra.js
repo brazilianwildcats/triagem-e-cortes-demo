@@ -9,7 +9,7 @@ const PARTE_NOME = 0.15;                  // um tipo entra no nome da sugestão 
 
 // Sensibilidade: certeza que basta onde algo se mexeu, certeza exigida onde nada se mexeu (toco, galho, sombra) e quantos quadros próximos.
 export const NIVEIS = { baixa: [55, 95, 2], alta: [40, 90, 2], maxima: [25, 85, 1] };
-export const PADRAO = { nivel: 'alta', antes: 3, depois: 5, sempre: false, placa: true };
+export const PADRAO = { nivel: 'alta', antes: 1, depois: 2, sempre: false, placa: true };   // segundos antes e depois do animal: escolha do usuário em 26/12/2026 (eram 3 e 5)
 
 // Cinza em blocos de 4 x 4, a partir do quadro RGB do vídeo.
 export function cinza(rgb, sai = new Int16Array(G * G)) {
