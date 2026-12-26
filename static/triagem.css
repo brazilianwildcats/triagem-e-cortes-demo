@@ -42,6 +42,14 @@
 .botoes-export .btn { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 6px; width: 100%; min-width: 0; height: auto;
   padding: 18px 22px; text-align: left; white-space: normal; line-height: 1.35; }
 .botoes-export .btn b { font-size: 18px; }
+/* os dois iguais até a pessoa escolher; o escolhido fica cheio e com ✓, durante a exportação e depois dela */
+.botoes-export .btn { border: 2px solid var(--line-strong); }
+.botoes-export .btn:hover:not(:disabled) { border-color: var(--accent); }
+.botoes-export .btn.on, .botoes-export .btn.on:hover:not(:disabled) { background: var(--botao) border-box; border-color: transparent; color: var(--botao-texto); }
+.botoes-export .btn.on:disabled { opacity: 1; }
+.botoes-export .btn.on b::before { content: "✓ "; }
+#prog { scroll-margin-bottom: 90px; } /* o rodapé fixo */
+.prog-fim { margin: 12px 0 0; font-size: 19px; font-weight: 700; color: var(--ok); }
 @media (max-height: 760px) and (min-width: 901px) { .botoes-export .btn { padding: 11px 20px; gap: 3px; } }
 .botoes-export .btn small { display: block; font-weight: 400; opacity: .85; font-size: 14px; white-space: normal; overflow-wrap: anywhere; }
 .numeros { grid-template-columns: repeat(4, 1fr); margin-bottom: 12px; }
@@ -172,3 +180,80 @@ a.btn { text-decoration: none; color: var(--text); }
 .registros[data-tam=p] .trecho-linha [data-act=apaga] { min-width: 26px; padding: 4px 2px; margin-left: auto; }
 @media (max-width: 760px) { .etapas { gap: 2px; } .etapa { gap: 5px; padding: 4px 8px 4px 4px; font-size: 15px; } }
 @media (max-width: 400px) { .etapa { font-size: 14px; padding-right: 6px; } }
+
+/* detecção de animais (opcional): tudo o que é da IA fica em azul, para não se confundir com o que a pessoa marcou */
+.painel.ia { border-color: var(--ia); padding: 14px 18px; }
+.ia-linha { display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap; }
+#iaTexto { flex: 1 1 340px; min-width: 0; }
+#iaTexto b { font-size: 17px; }
+#iaTexto p { margin: 2px 0 0; }
+#iaTexto p:empty { display: none; }
+#iaBotoes { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
+#iaBarraCaixa { margin: 10px 0 0; }
+#iaAjustes { margin-top: 8px; font-size: 15px; }
+#iaAjustes summary { cursor: pointer; color: var(--muted); font-size: 14px; min-height: 24px; }
+.ia-ajustes { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; margin: 10px 0; }
+.ia-ajustes label { display: inline-flex; align-items: center; gap: 8px; }
+.ia-ajustes input[type=number] { width: 72px; }
+.ia-ajustes select { width: auto; max-width: 100%; min-height: 36px; }
+#iaAjustes p { margin: 6px 0 0; }
+.so-ia { display: none; }
+.tem-ia .so-ia { display: inline; }
+.selo.ia { color: var(--ia); border-color: var(--ia); background: var(--ia-soft); }
+.reg .foto .selo.ia { color: #fff; background: rgba(12, 42, 70, .9); border-color: #8cc4f5; }
+.reg .foto .selo.ia-achou { background: #1d5c94; }
+.reg .foto .selo.ia-gente { background: #6b3f86; border-color: #d3b3e6; }
+.reg .foto .selo.ia-nada, .reg .foto .selo.ia-erro { background: rgba(0, 0, 0, .78); border-style: dashed; }
+.reg.sug { border-color: var(--ia); }
+/* quanto já foi decidido: o fundo enche junto com o número */
+.selo.prog { color: var(--text); font-size: 14px; padding: 2px 10px; border: 1px solid var(--line-strong); background: linear-gradient(90deg, var(--ok-soft) var(--p, 0%), transparent 0); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.selo.prog.tudo { color: var(--ok); border-color: var(--ok); }
+.sugestao { border: 1px dashed var(--ia); border-radius: var(--radius-s); background: var(--ia-soft); padding: 6px 9px 8px; }
+.sugestao > b { display: block; font-size: 14px; color: var(--ia); margin-bottom: 4px; }
+.btn.conf-ia { background: var(--ia); border-color: var(--ia); color: var(--ia-texto); }
+.btn.conf-ia:hover:not(:disabled) { background: var(--ia-2); border-color: var(--ia-2); }   /* sem isto, valia o fundo claro dos outros botões, com a letra branca */
+.chips .chip.ia { padding-right: 12px; min-height: 32px; background: var(--ia-soft); border-color: var(--ia); color: var(--ia); }
+.tl .sel.ia { background: var(--ia-tl); border-color: var(--ia); }
+/* bordas do trecho: arrastar ajusta o início ou o fim */
+.tl .ponta { position: absolute; top: 0; bottom: 0; width: 24px; cursor: ew-resize; pointer-events: auto; touch-action: none; }
+.tl .ponta[data-q="0"] { left: -12px; }
+.tl .ponta[data-q="1"] { right: -12px; }
+.tl .ponta::after { content: ""; position: absolute; top: 22%; bottom: 22%; left: 9px; width: 6px; border-radius: 3px; background: var(--accent); box-shadow: 0 0 0 1px var(--surface); }
+.tl .sel.ia .ponta::after { background: var(--ia); }
+
+/* descartado pela IA, à espera da conferência: tracejado azul, para não se confundir com o descarte da pessoa */
+.reg.vazio { border: 1px dashed var(--ia); }
+.reg.vazio .foto img { filter: grayscale(.6); }
+.sugestao p { margin: 0 0 6px; font-size: 14px; }
+.registros[data-tam] .vazio .sugestao .trecho-linha { display: flex; flex-wrap: wrap; gap: 8px; }
+.registros[data-tam] .vazio .sugestao .trecho-linha .btn { flex: 1 1 auto; margin: 0; text-align: center; }
+#exVazios { margin-bottom: 16px; }
+#exVaziosTexto { flex: 1 1 340px; min-width: 0; }
+#exVaziosTexto p { margin: 2px 0 0; }
+/* a tela de conferência: lista que rola, com o título em cima e o botão de confirmar sempre à vista embaixo */
+#conf .caixa { width: min(1560px, 100%); height: 100%; display: flex; flex-direction: column; overflow: hidden; }
+.conf-ajuda { margin: 0; padding: 10px 16px; color: var(--muted); font-size: 15px; border-bottom: 1px solid var(--line); }
+#btnFecharConf { margin-left: auto; }
+.conf-lista { flex: 1; min-height: 0; overflow: auto; padding: 4px 16px 16px; }
+.conf-v { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.conf-t { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.conf-t .num { font-weight: 700; min-width: 28px; text-align: center; padding: 1px 6px; border-radius: 6px; background: var(--surface-3); }
+.conf-nome { min-width: 0; overflow-wrap: anywhere; }
+.conf-t .btn { margin-left: auto; }
+.conf-t .btn[aria-pressed=true] { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+.conf-t .selo.ia.ok { color: var(--ok); border-color: var(--ok); background: var(--ok-soft); }
+.conf-t .selo.ia.amb { color: var(--forest); background: var(--gold); border-color: var(--gold); }
+.tira { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.foto-c { position: relative; display: block; padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; background: #101a14 padding-box; aspect-ratio: 16 / 9; cursor: pointer; }
+.foto-c img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.foto-c i { position: absolute; left: 4px; top: 4px; padding: 0 6px; border-radius: 5px; font-style: normal; font-size: 13px; line-height: 20px; color: #fff; background: rgba(0, 0, 0, .78); } /* em cima: embaixo fica a tarja da câmera */
+.foto-c.duvida { border-color: var(--gold); }
+.foto-c.duvida i { background: var(--gold); color: var(--forest); font-weight: 700; }
+.foto-c:hover, .foto-c:focus-visible { border-color: var(--ia); outline: 2px solid var(--ia); outline-offset: 0; }
+.foto-c.sem { opacity: .5; }
+.conf-v.fora .tira { opacity: .45; }
+#confNada { padding: 40px 0; text-align: center; color: var(--muted); font-size: 17px; }
+.conf-pe { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; padding: 12px 16px; border-top: 1px solid var(--line-strong); background: var(--surface); }
+.conf-pe .mut { flex: 1 1 200px; min-width: 0; font-size: 15px; }
+@media (max-width: 1000px) { .tira { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .tira { grid-template-columns: repeat(2, minmax(0, 1fr)); } .conf-ajuda { font-size: 14px; padding: 8px 12px; } .conf-lista { padding: 0 12px 12px; } .conf-t .btn { margin-left: 0; } }

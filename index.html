@@ -15,7 +15,7 @@
 <body>
 <header class="topo"><div class="in">
   <div class="marca"><div class="logo"><img src="static/trailcut.png" alt="" width="30" height="30"></div>
-    <div><b data-sem-traducao>TrailCam Cut</b><small data-sem-traducao>v. 0.2.23</small></div></div>
+    <div><b data-sem-traducao>TrailCam Cut</b><small data-sem-traducao>v. 0.2.24</small></div></div>
   <nav class="etapas" id="etapas"></nav>
   <div class="canal"><a href="https://www.youtube.com/@brazilianwildcats" target="_blank" rel="noopener" data-sem-traducao title="YouTube: @brazilianwildcats" aria-label="YouTube: @brazilianwildcats"><b>@brazilianwildcats</b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/></svg></a><a href="https://www.instagram.com/brazilianwildcats/" target="_blank" rel="noopener" data-sem-traducao title="Instagram: @brazilianwildcats" aria-label="Instagram: @brazilianwildcats"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><path d="M16.5 7.5v.01"/></svg></a></div>
   <button class="btn peq prim" id="btnVersao" hidden title="Saiu uma versão nova do programa">⬆ Atualizar</button>
@@ -41,6 +41,21 @@
       <p class="mut small" id="leitura" hidden data-sem-traducao style="margin:10px 0 0"></p>
     </div>
     <div class="painel" id="diag"></div>
+    <div class="painel ia" id="ia" role="region" aria-label="Detecção automática" hidden>
+      <div class="ia-linha"><div id="iaTexto" data-sem-traducao></div><div class="linha" id="iaBotoes" data-sem-traducao></div></div>
+      <div class="barra" id="iaBarraCaixa" role="progressbar" aria-label="Andamento da busca" aria-valuemin="0" aria-valuemax="100" hidden><i id="iaBarra"></i></div>
+      <details id="iaAjustes"><summary>Ajustes da detecção</summary>
+        <div class="ia-ajustes">
+          <label>Sensibilidade <select class="campo" data-ia-cfg="nivel"><option value="baixa">Baixa: só com mais certeza</option><option value="alta">Alta (recomendada)</option><option value="maxima">Máxima: qualquer suspeita</option></select></label>
+          <label>Segundos antes <input type="number" class="campo" data-ia-cfg="antes" min="0" max="60" step="1"></label>
+          <label>Segundos depois <input type="number" class="campo" data-ia-cfg="depois" min="0" max="60" step="1"></label>
+          <label class="chk"><input type="checkbox" data-ia-cfg="sempre"> Procurar sempre que eu abrir uma pasta</label>
+          <label class="chk" id="iaPlaca"><input type="checkbox" data-ia-cfg="placa"> Usar a placa de vídeo (mais rápido)</label>
+        </div>
+        <p class="mut small">Mudar a sensibilidade ou os segundos refaz as sugestões na hora, sem analisar de novo. O que você já marcou não muda. A IA erra: ela pode perder um animal ou confundir um galho com um bicho. Seus vídeos não saem deste computador.</p>
+        <p class="mut small"><span data-sem-traducao>MegaDetector v6 (Microsoft AI for Good Lab, Apache-2.0) · ONNX Runtime Web (Microsoft, MIT)</span> · <a href="static/licencas-ia.txt" target="_blank" rel="noopener">Licenças</a></p>
+      </details>
+    </div>
     <div id="pastaInfo"></div>
   </section>
 
@@ -51,6 +66,7 @@
     <div class="painel dica-atalhos">
       <b>No quadro destacado:</b><span><span class="kbd">←</span> <span class="kbd">→</span> trocar de registro</span><span><span class="kbd">Enter</span> assistir e marcar</span>
       <span><span class="kbd">A</span> aproveitar</span><span><span class="kbd">D</span> descartar</span><span><span class="kbd">S</span> entra ou não na sequência única</span>
+      <span class="so-ia"><span class="kbd">C</span> confirmar a sugestão da IA</span>
     </div>
     <div class="barra-lista"><div class="barra-filtro" id="filtros"></div>
       <button class="btn peq desfazer" title="Desfaz a última marca ou decisão">↶ Desfazer <span class="kbd">Ctrl Z</span></button>
@@ -64,6 +80,7 @@
     <div class="cab"><div><h1>Exportar</h1>
       <p class="sub">O programa corta os trechos que você marcou e guarda tudo na pasta Registros. Um corte pode começar um pouco antes do ponto marcado, para a imagem não perder qualidade.</p></div></div>
     <div class="painel"><div class="numeros" id="exNumeros"></div><p class="mut small" id="exAviso" style="margin:0"></p></div>
+    <div class="painel ia" id="exVazios" role="status" hidden><div class="ia-linha"><div id="exVaziosTexto" data-sem-traducao></div><button class="btn conf-ia" id="btnConferirEx">Conferir agora</button></div></div>
     <div class="grade2 grade-export">
       <div class="painel">
         <div class="tit"><h2>O que gerar</h2></div>
@@ -80,13 +97,15 @@
       </div>
     </div>
     <div class="botoes-export">
-      <button class="btn grande prim" id="btnReforcar"><b>Cortar e reforçar o áudio</b><small>Mede cada vídeo e ajusta o volume sozinho. A imagem continua idêntica à original.</small></button>
+      <button class="btn grande" id="btnReforcar"><b>Cortar e reforçar o áudio</b><small>Mede cada vídeo e ajusta o volume sozinho. A imagem continua idêntica à original.</small></button>
       <button class="btn grande" id="btnManter"><b>Cortar e manter o áudio original</b><small>Só recorta: imagem e som continuam idênticos aos originais.</small></button>
       <p class="err" id="exMotivo" role="status" hidden>Não há nada para exportar com estas opções. Marque o que você quer receber em "O que gerar".</p>
     </div>
     <div class="painel" id="prog" hidden>
       <div class="barra" role="progressbar" aria-label="Exportar" aria-valuemin="0" aria-valuemax="100"><i id="progBarra"></i></div>
+      <p id="progFim" class="prog-fim" role="status" data-sem-traducao hidden></p>
       <p id="progTexto" class="mut" style="margin:10px 0"></p>
+      <p id="progFeita" class="mut small" style="margin:0 0 10px" data-sem-traducao hidden></p>
       <div class="linha"><button class="btn" id="btnCancelar">Cancelar</button><button class="btn prim" id="btnAbrirSaida" hidden>Abrir a pasta Registros</button></div>
       <div class="conheca" id="conheca" hidden><span>Gostou do TrailCam Cut? Conheça o canal de quem fez:</span>
         <a class="btn" href="https://www.youtube.com/@brazilianwildcats" target="_blank" rel="noopener" data-sem-traducao><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/></svg>YouTube</a><a class="btn" href="https://www.instagram.com/brazilianwildcats/" target="_blank" rel="noopener" data-sem-traducao><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><path d="M16.5 7.5v.01"/></svg>Instagram</a></div>
@@ -102,9 +121,18 @@
   <button class="btn prim" id="btnProx">Próximo →</button>
 </div></footer>
 
+<!-- conferência dos vídeos descartados pela IA -->
+<div class="modal" id="conf"><div class="caixa" role="dialog" aria-modal="true" aria-labelledby="confTitulo" tabindex="-1">
+  <div class="topo-m"><b id="confTitulo">Descartados pela IA: confira</b><button class="btn peq fantasma" id="btnFecharConf">Fechar <span class="kbd">Esc</span></button></div>
+  <p class="conf-ajuda">A IA não achou animal, pessoa nem veículo nestes vídeos, mas ela erra. As fotos mostram cada vídeo do começo ao fim. Se vir algum bicho, clique em "Tem animal". Para assistir, clique numa foto.</p>
+  <div class="conf-lista" id="confLista"></div>
+  <div class="conf-pe"><button class="btn prim" id="btnConfirmaLote" data-sem-traducao></button><span class="mut" id="confFalta" role="status" data-sem-traducao></span>
+    <button class="btn peq fantasma desfazer" title="Desfaz a última marca ou decisão">↶ Desfazer <span class="kbd">Ctrl Z</span></button></div>
+</div></div>
+
 <!-- player em janela -->
 <div class="modal" id="player"><div class="caixa" role="dialog" aria-modal="true" aria-labelledby="vtitle" tabindex="-1">
-  <div class="topo-m"><b id="vtitle" data-sem-traducao></b><span id="vinfo" class="selo amb" data-sem-traducao></span>
+  <div class="topo-m"><b id="vtitle" data-sem-traducao></b><span id="vinfo" class="selo amb" data-sem-traducao></span><span id="vprog" class="selo prog" data-sem-traducao></span>
     <span class="nav-m"><button class="btn peq" id="btnAnterior"><span class="kbd">↑</span> Anterior</button><button class="btn peq" id="btnSeguinte">Próximo <span class="kbd">↓</span></button></span>
     <button class="btn peq fantasma" id="btnFechar">Fechar <span class="kbd">Esc</span></button></div>
   <div class="meio">
@@ -115,6 +143,7 @@
     <div class="tempo-m"><span id="tAtual" data-sem-traducao>0:00.0</span><span id="dica" class="mut"></span><span id="tTotal" data-sem-traducao>0:00.0</span></div>
     <div class="blocos-m">
       <div class="bloco-m"><b>Trecho do animal</b>
+        <button class="btn peq conf-ia" id="btnConf" hidden><span id="confNome" data-sem-traducao></span> <span class="kbd">C</span></button>
         <button class="btn peq prim" id="btnIni">[ Marcar início <span class="kbd">I</span></button>
         <button class="btn peq prim" id="btnFim">Marcar fim ] <span class="kbd">O</span></button>
         <button class="btn peq fantasma" id="btnLimpar">Limpar marcas</button>

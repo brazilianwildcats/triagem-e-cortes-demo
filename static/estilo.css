@@ -34,6 +34,11 @@
   --fundo-modal: rgba(0, 31, 20, .8);
   --barra: linear-gradient(90deg, #82a844, #315f28);
   --etiqueta: rgba(0, 31, 20, .88);
+  --ia: #1d5c94;
+  --ia-soft: rgba(29, 92, 148, .13);
+  --ia-tl: rgba(29, 92, 148, .32);
+  --ia-texto: #fff;
+  --ia-2: #164a78;
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;}
 /* tema escuro (22/12/2026): as cores originais do programa; bordas e textos apagados mais claros para manter o contraste */
@@ -42,7 +47,8 @@
   --botao: linear-gradient(135deg, #e6a91e, #e6a91e); --botao-2: linear-gradient(135deg, #f2b92e, #f2b92e); --botao-texto: #15110a; --botao-tecla: rgba(255, 255, 255, .28);
   --gold: #e6a91e; --gold-2: #a87c1a; --foco: #f2b92e; --ok: #6cc070; --ok-soft: rgba(108, 192, 112, .14); --err: #f0827a; --err-soft: rgba(229, 103, 95, .14);
   --marca-tl: rgba(230, 169, 30, .32); --outro-tl: rgba(233, 237, 229, .12); --outro-tl-2: rgba(233, 237, 229, .4); --rodape: rgba(13, 18, 15, .95); --fundo-modal: rgba(0, 0, 0, .76);
-  --barra: linear-gradient(90deg, #e6a91e, #f2b92e); --etiqueta: rgba(13, 18, 15, .88); --shadow: 0 8px 28px rgba(0, 0, 0, .35); color-scheme: dark;}
+  --barra: linear-gradient(90deg, #e6a91e, #f2b92e); --etiqueta: rgba(13, 18, 15, .88); --shadow: 0 8px 28px rgba(0, 0, 0, .35);
+  --ia: #7fbdf2; --ia-soft: rgba(127, 189, 242, .15); --ia-tl: rgba(127, 189, 242, .34); --ia-texto: #0d120f; --ia-2: #a5d3f9; color-scheme: dark;}
 * {box-sizing: border-box;}
 html,
 body {margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 var(--font);}
@@ -198,6 +204,11 @@ table.lista .campo {width: 100%; padding: 6px 9px;}
 .checklist .ic.er {background: var(--err-soft); color: var(--err);}
 .barra {height: 10px; background: var(--surface-3); border-radius: 999px; overflow: hidden;}
 .barra i {display: block; height: 100%; width: 0; background: var(--barra); transition: width .5s;}
+.editados p {margin: 4px 0 0;}
+.editados ul {list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 6px; max-height: 340px; overflow-y: auto;}
+.editados li, .editados .linha {display: flex; align-items: center; justify-content: space-between; gap: 6px 14px; flex-wrap: wrap;}
+.editados li > span {overflow-wrap: anywhere; min-width: 0; flex: 1 1 260px;}
+.editados .linha:not(:first-child) {margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line);}
 details summary {cursor: pointer; color: var(--muted); font-size: 14px; margin: 8px 0;}
 .resultado {display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px;}
 @media (max-width: 1000px) {
@@ -217,7 +228,7 @@ details summary {cursor: pointer; color: var(--muted); font-size: 14px; margin: 
 .modal.on {display: flex;}
 .modal .caixa {background: var(--surface); border: 1px solid var(--line-strong); border-radius: 14px; width: min(1120px, 100%); max-height: 100%;
   overflow: auto; box-shadow: var(--shadow);}
-.modal .topo-m {display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line);}
+.modal .topo-m {display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 16px; border-bottom: 1px solid var(--line);}
 .modal .topo-m b {font-size: 16px;}
 .modal .topo-m .btn {margin-left: auto;}
 .modal .meio {padding: 14px 16px;}
@@ -227,6 +238,7 @@ details summary {cursor: pointer; color: var(--muted); font-size: 14px; margin: 
 .tl .sel {position: absolute; top: 0; bottom: 0; background: var(--marca-tl); border-left: 3px solid var(--accent); border-right: 3px solid var(--accent);}
 .tl .ph {position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--err);}
 .blocos-m {display: grid; gap: 10px;}
+.tl.marcando .sel.ia {visibility: hidden;}
 .bloco-m {display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: var(--radius-s); background: var(--surface-2);}
 .bloco-m > b {min-width: 110px; font-size: 14px; color: var(--accent);}
 .atalhos {display: flex; gap: 14px; flex-wrap: wrap; color: var(--faint); font-size: 13px; padding: 10px 16px 14px;}
@@ -287,5 +299,4 @@ main {padding: 20px 16px 130px;}
 .btn {white-space: normal;}
 label.opcao {width: 100%;}
 .modal {padding: 0;}
-.modal .topo-m {flex-wrap: wrap;}
 }

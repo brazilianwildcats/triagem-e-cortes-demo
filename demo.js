@@ -20,9 +20,10 @@
   function responde(path) {
     if (path === '/api/ferramentas') return { ffmpeg: 'ffmpeg', ffprobe: 'ffprobe' };
     if (path === '/api/leitura') return { ativo: false };
-    if (path === '/api/abrir') return { ...D.abrir, pasta: DIR[lingua()] };
+    if (path === '/api/abrir') { const d = DIR[lingua()]; return { ...D.abrir, pasta: d, base: d }; }   // base: o "Salvar em" da tela Exportar
     if (path === '/api/escolher-pasta') return { dir: DIR[lingua()] };
     if (path === '/api/triagem') return { ok: true };
+    if (path === '/api/ia') return { ok: true, tem: true, pode: false, bytes: 0 };   // os resultados já vêm prontos em demo-dados.js: nada é analisado aqui
     if (path === '/api/exportar' || path === '/api/saida') return { __erro: TXT[lingua()].exporta };
     if (path === '/api/andamento') return { status: 'parado' };
     return {};   // cancelar, abrir-saida
