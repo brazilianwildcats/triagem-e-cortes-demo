@@ -278,6 +278,7 @@ if (abas) {
 const chaveParou = () => `triagem:parou:${S.pasta}`;
 function leParou() { try { return localStorage.getItem(chaveParou()); } catch { return null; } }
 function marcaParou(i) {
+  if (confAberta()) return;   // conferir os descartados pela IA não muda o lugar da pessoa na lista: quem ainda não começou começa do primeiro
   const antes = S.parou; S.parou = i;
   try { localStorage.setItem(chaveParou(), S.regs[i].nome); } catch { /* sem storage */ }
   [antes, i].forEach((k) => { const c = $('#reg' + k); if (c) c.classList.toggle('parou', k === i); });
@@ -542,7 +543,7 @@ function naoTocou() {
 function marcaPelosNumeros() {   // último recurso: os campos de início e fim aparecem no quadro do vídeo
   const r = rp(); if (!r) return;
   if (!r.trechos.length) addTrecho(0, r.dur);
-  fechaPlayer(); if (confAberta()) { fechaConf(); if (S.etapa !== 2) vai(2); }
+  fechaPlayer(); if (confAberta()) { fechaConf(); marcaParou(r.i); S.fixo = r.i; if (S.etapa !== 2) vai(2); else aplicaFiltro(); }
   const c = $(`#reg${r.i} [data-f=a]`); if (c) { c.focus(); c.select(); }
 }
 function fechaPlayer() {
