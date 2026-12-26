@@ -150,11 +150,12 @@ a.btn { text-decoration: none; color: var(--text); }
 .canal svg, .autor svg, .conheca svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .conheca { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
 .conheca .btn { display: inline-flex; align-items: center; gap: 8px; }
+.topo .in { gap: 18px; }
 @media (max-width: 1300px) { .canal { padding: 0 6px; } .canal a b { display: none; } }
 /* janela estreita: o topo aperta, depois só a etapa atual mostra o nome e, por fim, as etapas vão para a linha de baixo (nunca um nome cortado) */
 @media (max-width: 1180px) { .topo .in { gap: 10px 12px; } }
-@media (min-width: 901px) and (max-width: 1060px) { .etapa { position: relative; } .etapa:not(.atual) { padding-right: 6px; } .etapa:not(.atual) .nome { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
-@media (max-width: 900px) { .topo { position: static; } .topo .in { flex-wrap: wrap; } .topo .marca { margin-right: auto; } .topo .etapas { order: 9; flex: 1 0 100%; } .canal { margin-right: 0; } }
+@media (min-width: 941px) and (max-width: 1120px) { .etapa { position: relative; } .etapa:not(.atual) { padding-right: 6px; } .etapa:not(.atual) .nome { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (max-width: 940px) { .topo { position: static; } .topo .in { flex-wrap: wrap; } .topo .marca { margin-right: auto; } .topo .etapas { order: 9; flex: 1 0 100%; } .canal { margin-right: 0; } }
 @media (max-width: 760px) { .acoes .in { flex-wrap: wrap; row-gap: 0; } .autor { order: 9; flex: 1 0 100%; justify-content: center; margin-bottom: -6px; } }
 
 /* teclado e leitor de tela */
