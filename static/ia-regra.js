@@ -57,25 +57,24 @@ export function caixas(d) {
   for (const c of L) if (!fica.some((x) => mesma(x, c))) fica.push(c);
   return fica;
 }
-function mesma(a, b) {
-  const w = Math.min(a[3], b[3]) - Math.max(a[1], b[1]), h = Math.min(a[4], b[4]) - Math.max(a[2], b[2]);
-  if (w <= 0 || h <= 0) return false;
-  const area = (c) => (c[3] - c[1]) * (c[4] - c[2]);
-  return w * h > 0.6 * (area(a) + area(b) - w * h);
+// Quanto duas caixas estão uma em cima da outra: de 0 (separadas) a 1 (a mesma).
+function juntas(a, b) {
+  const w = Math.min(a[3], b[3]) - Math.max(a[1], b[1]), h = Math.min(a[4], b[4]) - Math.max(a[2], b[2]), area = (c) => (c[3] - c[1]) * (c[4] - c[2]);
+  return w <= 0 || h <= 0 ? 0 : w * h / (area(a) + area(b) - w * h);
 }
+const mesma = (a, b) => juntas(a, b) > 0.6;
 
 const dois = (c) => String(Math.min(99, Math.round(c * 100))).padStart(2, '0');
 
 // Segue cada caixa de um quadro para o outro, pelo lugar em que está. Devolve as que andaram pela cena, com a certeza que tinham andando: o animal que anda
 // e depois para continua sendo o animal enquanto estiver ali. O toco com uma folha balançando na frente não sai do lugar, e por isso fica de fora.
 function andaram(quadros) {
-  const perto = (a, b) => { const w = Math.min(a[3], b[3]) - Math.max(a[1], b[1]), h = Math.min(a[4], b[4]) - Math.max(a[2], b[2]), area = (c) => (c[3] - c[1]) * (c[4] - c[2]); return w <= 0 || h <= 0 ? 0 : w * h / (area(a) + area(b) - w * h); };
   const todas = []; let abertas = [];
   quadros.forEach((L, i) => {
     abertas = abertas.filter((x) => i - x.fim <= PAUSA); const livres = new Set(abertas);
     for (const c of L) {
       let x = null, melhor = 0.3;
-      for (const o of livres) { const v = perto(o.ultima, c); if (v > melhor) { melhor = v; x = o; } }
+      for (const o of livres) { const v = juntas(o.ultima, c); if (v > melhor) { melhor = v; x = o; } }
       if (x) livres.delete(x); else { x = { caixas: [] }; todas.push(x); abertas.push(x); }
       x.caixas.push([i, c]); x.ultima = c; x.fim = i;
     }
@@ -160,9 +159,10 @@ export function sugere(r, dur, cfg = PADRAO) {
   return { a: cent(Math.max(0, a / RITMO - cfg.antes)), b: cent(Math.min(dur, b / RITMO + cfg.depois)), tipos, foto: cent(Math.min(dur, foto / RITMO)) };
 }
 
-// Vídeos em que a IA não achou nada: já aparecem como descartados, para a pessoa conferir (26/12/2026). Só quando o vídeo foi lido até o fim (ou quase):
-// de um vídeo lido pela metade não dá para dizer que não há nada nele.
-export const leuTudo = (r, dur) => !!r && !r.erro && r.n > 0 && r.n >= 0.8 * dur * RITMO - RITMO;
+// Vídeos em que a IA não achou nada: já aparecem como descartados, para a pessoa conferir (26/12/2026). Só quando o vídeo foi lido até o fim: de um vídeo
+// lido pela metade não dá para dizer que não há nada nele. A folga é pequena (1,5 s): a duração escrita no arquivo quase nunca bate na fração.
+const FOLGA = 1.5 * RITMO;
+export const leuTudo = (r, dur) => !!r && !r.erro && r.n > 0 && r.n >= 0.98 * dur * RITMO - FOLGA;
 // A melhor suspeita num desses vídeos: { t: em que segundo, f: força }. O que se mexeu, mesmo com pouca certeza, vale mais que algo parado. null = nenhuma.
 // Só é dúvida de verdade (`duvida`: "olhe bem") o que se mexeu com 30% de certeza ou mais: avisar em quase todo vídeo faria a pessoa não olhar em nenhum.
 export function suspeita(r) {

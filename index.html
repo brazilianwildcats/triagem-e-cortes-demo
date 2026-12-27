@@ -15,7 +15,7 @@
 <body>
 <header class="topo"><div class="in">
   <div class="marca"><div class="logo"><img src="static/trailcut.png" alt="" width="30" height="30"></div>
-    <div><b data-sem-traducao>TrailCam Cut</b><small data-sem-traducao>v. 0.2.31</small></div></div>
+    <div><b data-sem-traducao>TrailCam Cut</b><small data-sem-traducao>v. 0.2.32</small></div></div>
   <nav class="etapas" id="etapas"></nav>
   <div class="canal"><a href="https://www.youtube.com/@brazilianwildcats" target="_blank" rel="noopener" data-sem-traducao title="YouTube: @brazilianwildcats" aria-label="YouTube: @brazilianwildcats"><b>@brazilianwildcats</b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/></svg></a><a href="https://www.instagram.com/brazilianwildcats/" target="_blank" rel="noopener" data-sem-traducao title="Instagram: @brazilianwildcats" aria-label="Instagram: @brazilianwildcats"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><path d="M16.5 7.5v.01"/></svg></a></div>
   <button class="btn peq prim" id="btnVersao" hidden title="Saiu uma versão nova do programa">⬆ Atualizar</button>
@@ -35,7 +35,7 @@
       <p class="sub">Escolha a pasta com os vídeos de uma retirada da câmera. Os registros ficam em ordem de gravação. Nada nos originais é alterado, movido ou apagado: tudo o que o programa gera vai para uma pasta nova chamada Registros, dentro desta mesma pasta.</p></div></div>
     <div class="painel">
       <div class="escolhe-pasta"><input id="dir" class="campo" type="text" placeholder="D:\Câmera de trilha\...\pasta dos vídeos" spellcheck="false">
-        <button class="btn" id="btnProcurar">Procurar…</button><button class="btn prim" id="btnAbrir">Abrir</button></div>
+        <button class="btn prim" id="btnProcurar">Procurar…</button><button class="btn" id="btnAbrir">Abrir</button></div>
       <p class="err" id="erroPasta" role="alert" hidden style="margin:10px 0 0"></p>
       <div class="subpastas" id="subpastas" data-sem-traducao></div>
       <p class="mut small" id="leitura" hidden data-sem-traducao style="margin:10px 0 0"></p>
@@ -64,15 +64,15 @@
   <section class="tela" data-tela="2">
     <div class="cab"><div><h1>Registros</h1>
       <p class="sub">Escolha Aproveitar ou Descartar. Clique na imagem para marcar onde o animal aparece: só esse trecho vai para o corte.</p></div>
+    <div class="ferramentas"><button class="btn peq desfazer" title="Desfaz a última marca ou decisão">↶ Desfazer <span class="kbd">Ctrl Z</span></button>
+      <div class="tamanho" id="tamanho" role="group" aria-label="Tamanho dos quadros" title="Tamanho dos quadros">
+        <button data-tam="p">Pequeno</button><button data-tam="m">Médio</button><button data-tam="g">Grande</button></div>
     <details class="atalhos-reg"><summary class="btn peq">Atalhos do teclado</summary><div class="painel dica-atalhos">
       <b>No quadro destacado:</b><span><span class="kbd">←</span> <span class="kbd">→</span> trocar de registro</span><span><span class="kbd">Enter</span> assistir e marcar</span>
       <span><span class="kbd">A</span> aproveitar</span><span><span class="kbd">D</span> descartar</span><span class="so-seq"><span class="kbd">S</span> entra ou não na sequência única</span>
       <span class="so-ia"><span class="kbd">C</span> confirmar a sugestão da IA</span>
-    </div></details></div>
-    <div class="barra-lista"><div class="barra-filtro" id="filtros"></div>
-      <button class="btn peq desfazer" title="Desfaz a última marca ou decisão">↶ Desfazer <span class="kbd">Ctrl Z</span></button>
-      <div class="tamanho" id="tamanho" role="group" aria-label="Tamanho dos quadros" title="Tamanho dos quadros">
-        <button data-tam="p">Pequeno</button><button data-tam="m">Médio</button><button data-tam="g">Grande</button></div></div>
+    </div></details></div></div>
+    <div class="barra-filtro" id="filtros"></div>
     <div class="registros" id="registros"></div>
   </section>
 
@@ -106,13 +106,14 @@
     <div class="painel" id="prog" hidden>
       <div class="barra" role="progressbar" aria-label="Exportar" aria-valuemin="0" aria-valuemax="100"><i id="progBarra"></i></div>
       <p id="progFim" class="prog-fim" role="status" data-sem-traducao hidden></p>
+      <div class="err" id="progErro" role="alert" hidden></div>
+      <div class="falta-fim" id="faltaFim" role="status" hidden><div id="faltaFimTexto" data-sem-traducao></div><button class="btn conf-ia" id="btnConferirFim">Conferir agora</button></div>
       <div id="economia" class="economia" data-sem-traducao hidden></div>
       <p id="progTexto" class="mut" style="margin:10px 0"></p>
       <p id="progFeita" class="mut small" style="margin:0 0 10px" data-sem-traducao hidden></p>
       <div class="linha"><button class="btn" id="btnCancelar">Cancelar</button><button class="btn prim" id="btnAbrirSaida" hidden>Abrir a pasta Registros</button></div>
       <div class="conheca" id="conheca" hidden><span>Gostou do TrailCam Cut? Conheça o canal de quem fez:</span>
         <a class="btn" href="https://www.youtube.com/@brazilianwildcats" target="_blank" rel="noopener" data-sem-traducao><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/></svg>YouTube</a><a class="btn" href="https://www.instagram.com/brazilianwildcats/" target="_blank" rel="noopener" data-sem-traducao><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><path d="M16.5 7.5v.01"/></svg>Instagram</a></div>
-      <div class="err" id="progErro" role="alert" hidden style="margin:10px 0 0"></div>
     </div>
   </section>
 </main>

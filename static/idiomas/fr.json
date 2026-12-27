@@ -133,7 +133,6 @@
 "informe o caminho completo da pasta (por exemplo D:\\Videos) ou use o botão de escolher": "indiquez le chemin complet du dossier (par exemple D:\\Videos) ou utilisez le bouton Parcourir",
 "os vídeos têm formatos diferentes (codec, tamanho, quadros por segundo ou áudio) e não podem ser juntados sem recodificar o vídeo": "les vidéos ont des formats différents (codec, taille, images par seconde ou son) et ne peuvent pas être réunies sans réencoder la vidéo",
 "sequência única não gerada: {e}": "la séquence unique n'a pas été créée : {e}",
-"Avisos (o que NÃO foi gerado):": "Avertissements (ce qui n'a PAS été créé) :",
 "espaço insuficiente no disco {d}: o programa precisa de {n}, há {l} livres e é preciso deixar {r} de folga para o Windows": "espace insuffisant sur le disque {d} : le programme a besoin de {n}, il reste {l} et il faut laisser {r} libres pour Windows",
 "há uma exportação em andamento: espere terminar para abrir outra pasta": "un export est en cours : attendez qu'il se termine pour ouvrir un autre dossier",
 "a pasta aberta mudou: abra a pasta de novo antes de exportar": "le dossier ouvert a changé : rouvrez-le avant d'exporter",
@@ -461,5 +460,11 @@
 "Falta conferir {n} sugestões da IA": "Il reste {n} suggestions de l'IA à vérifier",
 "Sem a sua confirmação, ela não vale: o vídeo vai inteiro, como os outros sem decisão.": "Sans votre confirmation, elle ne compte pas : la vidéo va en entier, comme les autres sans décision.",
 "Sem a sua confirmação, elas não valem: os vídeos vão inteiros, como os outros sem decisão.": "Sans votre confirmation, elles ne comptent pas : les vidéos vont en entier, comme les autres sans décision.",
-"trecho a cortar": "passage à couper"
+"trecho a cortar": "passage à couper",
+"Avisos (o que não saiu como pedido):": "Avertissements (ce qui n'est pas sorti comme demandé) :",
+"a leitura do vídeo parou no meio. O cartão ou o disco pode estar com defeito: copie o vídeo de novo e exporte outra vez": "la lecture de la vidéo s'est arrêtée en cours de route. La carte ou le disque est peut-être défectueux : copiez la vidéo de nouveau et relancez l'exportation",
+"o arquivo passaria de 4 GB, o limite deste cartão ou pen drive: escolha outra pasta para salvar": "le fichier dépasserait 4 Go, la limite de cette carte ou clé USB : choisissez un autre dossier d'enregistrement",
+"não foi possível fazer este arquivo (o motivo técnico está no relatório)": "ce fichier n'a pas pu être créé (la raison technique est dans le rapport)",
+"o arquivo gerado acaba {n} s antes do que devia. Assista antes de apagar o original": "le fichier créé se termine {n} s plus tôt que prévu. Regardez-le avant de supprimer l'original",
+"Conferir as sugestões": "Vérifier les suggestions"
 }

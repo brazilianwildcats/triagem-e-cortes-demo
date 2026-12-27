@@ -133,7 +133,6 @@
 "informe o caminho completo da pasta (por exemplo D:\\Videos) ou use o botão de escolher": "enter the full folder path (for example D:\\Videos) or use the choose button",
 "os vídeos têm formatos diferentes (codec, tamanho, quadros por segundo ou áudio) e não podem ser juntados sem recodificar o vídeo": "the videos have different formats (codec, size, frames per second or audio) and cannot be joined without re-encoding the video",
 "sequência única não gerada: {e}": "single sequence not created: {e}",
-"Avisos (o que NÃO foi gerado):": "Warnings (what was NOT created):",
 "espaço insuficiente no disco {d}: o programa precisa de {n}, há {l} livres e é preciso deixar {r} de folga para o Windows": "not enough space on drive {d}: the program needs {n}, {l} are free and {r} must be left free for Windows",
 "há uma exportação em andamento: espere terminar para abrir outra pasta": "an export is running: wait for it to finish before opening another folder",
 "a pasta aberta mudou: abra a pasta de novo antes de exportar": "the open folder changed: open the folder again before exporting",
@@ -461,5 +460,11 @@
 "Falta conferir {n} sugestões da IA": "{n} AI suggestions still to check",
 "Sem a sua confirmação, ela não vale: o vídeo vai inteiro, como os outros sem decisão.": "Without your confirmation it does not count: the video goes in whole, like the other undecided ones.",
 "Sem a sua confirmação, elas não valem: os vídeos vão inteiros, como os outros sem decisão.": "Without your confirmation they do not count: the videos go in whole, like the other undecided ones.",
-"trecho a cortar": "segment to cut"
+"trecho a cortar": "segment to cut",
+"Avisos (o que não saiu como pedido):": "Warnings (what did not come out as requested):",
+"a leitura do vídeo parou no meio. O cartão ou o disco pode estar com defeito: copie o vídeo de novo e exporte outra vez": "reading the video stopped halfway. The card or drive may be faulty: copy the video again and export once more",
+"o arquivo passaria de 4 GB, o limite deste cartão ou pen drive: escolha outra pasta para salvar": "the file would exceed 4 GB, the limit of this card or USB drive: choose another folder to save in",
+"não foi possível fazer este arquivo (o motivo técnico está no relatório)": "this file could not be created (the technical reason is in the report)",
+"o arquivo gerado acaba {n} s antes do que devia. Assista antes de apagar o original": "the created file ends {n} s earlier than it should. Watch it before deleting the original",
+"Conferir as sugestões": "Check the suggestions"
 }

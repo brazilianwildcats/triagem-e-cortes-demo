@@ -1,4 +1,4 @@
-/* TrailCam Cut: complementos ao estilo do Editor Trail Cam (estilo.css é uma cópia dele). */
+/* TrailCam Cut: o que é de uma tela só ou deste programa. As cores e as peças comuns (botões, painéis, avisos) ficam em estilo.css. */
 .subpastas { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 10px; }
 .subpastas .btn { text-align: left; }
 .dica-atalhos { display: flex; flex-wrap: wrap; gap: 8px 18px; color: var(--muted); font-size: 14px; padding: 12px 18px; }
@@ -58,6 +58,12 @@
 .eco-n small { font-size: 14px; color: var(--muted); }
 .eco-n.zero { background: var(--surface-3); }
 .eco-n.zero b { color: var(--muted); }
+/* o que falta conferir, logo abaixo do "Finalizado" e antes da economia: a pessoa precisa ver isto antes de apagar os originais */
+.falta-fim { display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap; margin: 12px 0 0; padding: 12px 16px; border: 2px solid var(--gold-2); border-radius: var(--radius-s); background: var(--surface-2); }
+.falta-fim[hidden] { display: none; }
+.falta-fim > div { flex: 1 1 320px; min-width: 0; display: grid; gap: 6px; }
+.falta-fim b { font-size: 17px; font-weight: 700; }
+#prog > #progErro { margin: 12px 0 0; }
 .eco-l { margin: 0; display: grid; gap: 12px; min-width: 0; }
 .eco-r { display: grid; grid-template-columns: 158px 1fr 82px; gap: 0 16px; align-items: center; }
 .eco-r dt { font-weight: 600; line-height: 1.25; }
@@ -95,6 +101,11 @@
 }
 .botoes-export .btn small { display: block; font-weight: 400; opacity: .85; font-size: 14px; white-space: normal; overflow-wrap: anywhere; }
 
+/* os números da tela Exportar: "Sem decisão" ganha contorno dourado enquanto faltar algum */
+@media (min-width: 761px) { #exNumeros { grid-template-columns: repeat(5, 1fr); } }
+.numero.falta { box-shadow: inset 0 0 0 2px var(--gold-2); }
+.numero.falta span { color: var(--text); font-weight: 600; }
+
 /* cartão do registro */
 .reg .decide { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .reg .decide .btn.on-ok { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
@@ -115,8 +126,8 @@
 
 /* tamanho dos quadros */
 .dica-atalhos b { color: var(--text); font-weight: 600; }
-.barra-lista { display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap; margin-bottom: 14px; }
-.barra-lista .barra-filtro { margin-bottom: 0; }
+/* ao lado do título: desfazer, tamanho dos quadros e atalhos, numa linha só */
+.ferramentas { flex: none; display: flex; align-items: center; gap: 8px 14px; }
 .tamanho { display: flex; align-items: center; gap: 4px; }
 /* telas 1 e 3 têm pouca coisa: em monitor grande não esticam até as pontas */
 [data-tela="1"], [data-tela="3"] { max-width: 1500px; margin-left: auto; margin-right: auto; }
@@ -124,13 +135,15 @@
 main:has([data-tela="2"].on) { padding-top: 18px; }
 [data-tela="2"] .cab { flex-wrap: nowrap; align-items: center; margin-bottom: 12px; }
 [data-tela="2"] h1 { margin-bottom: 2px; }
-[data-tela="2"] .barra-lista { margin-bottom: 12px; gap: 8px 14px; }
-[data-tela="2"] .barra-lista .desfazer { margin-left: auto; }
+[data-tela="2"] .barra-filtro { margin-bottom: 12px; }
+@media (max-width: 1100px) { [data-tela="2"] .cab { flex-wrap: wrap; } .ferramentas { flex-wrap: wrap; } }
 .atalhos-reg { position: relative; flex: none; }
 .atalhos-reg summary { margin: 0; color: var(--text); font-weight: 600; list-style: none; }
 .atalhos-reg summary::-webkit-details-marker { display: none; }
 .atalhos-reg[open] .painel { position: absolute; right: 0; top: calc(100% + 8px); z-index: 15; width: max-content; max-width: min(420px, 100vw - 32px); margin: 0; flex-direction: column; box-shadow: var(--shadow); }
 body:not(.com-seq) :is(.so-seq, .reg .linha-ref) { display: none; }
+/* escolher a pasta: o caminho de quase todo mundo é o botão Procurar, que já abre a pasta */
+#btnProcurar { min-width: 168px; }
 /* últimas pastas abertas */
 .recentes summary { margin: 0; color: var(--text); font-weight: 600; font-size: 16px; min-height: 24px; }
 .recentes ul { list-style: none; margin: 8px 0 0; padding: 0; }
@@ -322,9 +335,18 @@ a.btn { text-decoration: none; color: var(--text); }
 @media (max-width: 1300px) { .canal { padding: 0 6px; } .canal a b { display: none; } }
 /* janela estreita: o topo aperta, depois só a etapa atual mostra o nome e, por fim, as etapas vão para a linha de baixo (nunca um nome cortado) */
 @media (max-width: 1180px) { .topo .in { gap: 10px 12px; } }
-@media (min-width: 941px) and (max-width: 1120px) { .etapa { position: relative; } .etapa:not(.atual) { padding-right: 6px; } .etapa:not(.atual) .nome { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (min-width: 941px) and (max-width: 1120px), (max-width: 560px) { .etapa { position: relative; } .etapa:not(.atual) { padding-right: 6px; } .etapa:not(.atual) .nome { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 @media (max-width: 940px) { .topo { position: static; } .topo .in { flex-wrap: wrap; } .topo .marca { margin-right: auto; } .topo .etapas { order: 9; flex: 1 0 100%; } .canal { margin-right: 0; } }
 @media (max-width: 760px) { .acoes .in { flex-wrap: wrap; row-gap: 0; } .autor { order: 9; flex: 1 0 100%; justify-content: center; margin-bottom: -6px; } }
+
+/* celular: o topo em duas linhas e o rodapé em uma, para sobrar tela para os vídeos (o canal continua no topo; as contas, na lista e em Exportar) */
+@media (max-width: 760px) { #exNumeros .numero:last-child { grid-column: 1 / -1; } }
+@media (max-width: 560px) {
+  .topo .in { padding: 8px 12px; gap: 6px 8px; } .marca small { display: none; }
+  .topo .etapas { order: 8; flex: 1 1 58%; min-width: 0; } .seletor-idioma { order: 9; max-width: 116px; }
+  .acoes .in { flex-wrap: nowrap; padding: 7px 8px; gap: 6px; } .acoes .btn { padding: 8px; font-size: 14px; white-space: nowrap; } .autor, .acoes .contas, .atalhos-reg, .ferramentas .kbd { display: none; }
+  .acoes .status { text-align: center; font-size: 14px; } main { padding-bottom: 84px; }
+}
 
 /* teclado e leitor de tela */
 .modal .caixa:focus { outline: none; }
@@ -346,6 +368,7 @@ a.btn { text-decoration: none; color: var(--text); }
 [data-tela="2"] .painel.ia:not(:has(details[open])) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 20px; align-items: center; }
 [data-tela="2"] .painel.ia:not(:has(details[open])) #iaBarraCaixa { grid-column: 1 / -1; }
 [data-tela="2"] .painel.ia:not(:has(details[open])) #iaAjustes { margin: 0; }
+@media (max-width: 760px) { [data-tela="2"] .painel.ia:not(:has(details[open])) { display: block; } }
 .ex-ia { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr)); gap: 0 16px; }
 .ia-linha { display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap; }
 #iaTexto { flex: 1 1 340px; min-width: 0; }
@@ -367,7 +390,7 @@ a.btn { text-decoration: none; color: var(--text); }
 .reg .foto .selo.ia { color: #fff; background: rgba(12, 42, 70, .9); border-color: #8cc4f5; }
 .reg .foto .selo.ia-achou { background: #1d5c94; }
 .reg .foto .selo.ia-gente { background: #6b3f86; border-color: #d3b3e6; }
-.reg .foto .selo.ia-nada, .reg .foto .selo.ia-erro { background: rgba(0, 0, 0, .78); border-style: dashed; }
+.reg .foto .selo.ia-nada, .reg .foto .selo.ia-erro { background: rgba(0, 0, 0, .78); }
 .reg.sug { border-color: var(--ia); }
 /* quanto já foi decidido: o fundo enche junto com o número */
 .selo.prog { color: var(--text); font-size: 14px; padding: 2px 10px; border: 1px solid var(--line-strong); background: linear-gradient(90deg, var(--ok-soft) var(--p, 0%), transparent 0); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -393,8 +416,9 @@ a.btn { text-decoration: none; color: var(--text); }
 #conf .caixa { width: min(1560px, 100%); height: 100%; display: flex; flex-direction: column; overflow: hidden; }
 .conf-ajuda { margin: 0; padding: 10px 16px; color: var(--muted); font-size: 15px; border-bottom: 1px solid var(--line); }
 #btnFecharConf { margin-left: auto; }
-.conf-lista { flex: 1; min-height: 0; overflow: auto; padding: 4px 16px 16px; }
-.conf-v { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.conf-lista { flex: 1; min-height: 0; overflow: auto; padding: 4px 16px 16px; container-type: size; }
+/* 3 fotos por linha, do maior tamanho em que as duas linhas cabem na tela: um vídeo de cada vez, sem precisar rolar no meio dele */
+.conf-v { max-width: max(980px, calc((100cqh - 78px) * 8 / 3)); margin: 0 auto; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .conf-t { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; margin-bottom: 8px; }
 .conf-t .num { font-weight: 700; min-width: 28px; text-align: center; padding: 1px 6px; border-radius: 6px; background: var(--surface-3); }
 .conf-nome { min-width: 0; overflow-wrap: anywhere; }
@@ -402,7 +426,7 @@ a.btn { text-decoration: none; color: var(--text); }
 .conf-t .btn[aria-pressed=true] { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
 .conf-t .selo.ia.ok { color: var(--ok); border-color: var(--ok); background: var(--ok-soft); }
 .conf-t .selo.ia.amb { color: var(--forest); background: var(--gold); border-color: var(--gold); }
-.tira { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.tira { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .foto-c { position: relative; display: block; padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; background: #101a14 padding-box; aspect-ratio: 16 / 9; cursor: pointer; }
 .foto-c img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .foto-c i { position: absolute; left: 4px; top: 4px; padding: 0 6px; border-radius: 5px; font-style: normal; font-size: 13px; line-height: 20px; color: #fff; background: rgba(0, 0, 0, .78); } /* em cima: embaixo fica a tarja da câmera */
@@ -414,5 +438,4 @@ a.btn { text-decoration: none; color: var(--text); }
 #confNada { padding: 40px 0; text-align: center; color: var(--muted); font-size: 17px; }
 .conf-pe { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; padding: 12px 16px; border-top: 1px solid var(--line-strong); background: var(--surface); }
 .conf-pe .mut { flex: 1 1 200px; min-width: 0; font-size: 15px; }
-@media (max-width: 1000px) { .tira { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .tira { grid-template-columns: repeat(2, minmax(0, 1fr)); } .conf-ajuda { font-size: 14px; padding: 8px 12px; } .conf-lista { padding: 0 12px 12px; } .conf-t .btn { margin-left: 0; } }

@@ -136,11 +136,9 @@ select:focus {outline: 3px solid var(--foco); outline-offset: 1px;}
 .topo :focus-visible,
 .topo select:focus {outline-color: var(--gold);}
 input.campo[type=number] {width: 74px; padding: 6px 8px;}
-textarea.campo {width: 100%; resize: vertical; line-height: 1.45;}
 select.campo {padding: 7px 10px;}
 label.chk {display: inline-flex; align-items: center; gap: 7px; cursor: pointer; user-select: none;}
 label.chk input {width: 16px; height: 16px; accent-color: var(--accent);}
-input[type=range] {accent-color: var(--accent);}
 .kbd {font: 600 13px/1 var(--font); border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 4px; padding: 2px 5px;
   color: var(--muted); background: var(--bg);}
 .btn.prim .kbd {color: var(--botao-texto); border-color: currentColor; background: var(--botao-tecla);}
@@ -183,7 +181,7 @@ input[type=range] {accent-color: var(--accent);}
 .reg .meta {display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 14px;}
 .reg .meta b {color: var(--text); font-weight: 600;}
 .reg select.campo {width: 100%;}
-.reg .cortes {display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 14px; color: var(--muted);}
+.reg .cortes {display: grid; align-items: center; gap: 6px; font-size: 14px; color: var(--muted);}
 .reg .cortes .btn {margin-left: auto;}
 .numeros {display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px;}
 @media (max-width: 760px) {
@@ -216,12 +214,15 @@ details summary {cursor: pointer; color: var(--muted); font-size: 14px; margin: 
   overflow: auto; box-shadow: var(--shadow);}
 .modal .topo-m {display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 16px; border-bottom: 1px solid var(--line);}
 .modal .topo-m b {font-size: 16px;}
-.toasts {position: fixed; left: 50%; transform: translateX(-50%); bottom: 9px; z-index: 60; display: grid; gap: 8px; width: max-content; max-width: calc(100vw - 20px); pointer-events: none;}   /* no meio do rodapé, onde não há botão: antes cobria os quadros e os botões de exportar */
+.toasts {position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--pe, 62px) + 8px); z-index: 60; display: grid; gap: 8px; width: max-content; max-width: calc(100vw - 20px); pointer-events: none;}   /* logo acima do rodapé */
+/* o de sempre: na linha do rodapé, entre os contadores e o botão da direita, sem cobrir nenhum dos dois (lugarDosAvisos) */
+.toasts.no-pe .toast {padding: 7px 14px; font-size: 15px; line-height: 1.35;}
+.toasts.no-pe {left: var(--de); right: var(--ate); bottom: 9px; transform: none; width: auto; max-width: none; justify-items: center;}
+body:has(.toasts.no-pe .toast) .autor {visibility: hidden;}
 .toast {background: var(--surface-3); border: 1px solid var(--line-strong); border-left: 4px solid var(--accent); padding: 10px 14px; border-radius: var(--radius-s);
   box-shadow: var(--shadow); max-width: min(560px, 100%); animation: entra .18s ease-out;}
 .toast.err {border-left-color: var(--err);}
 .toast.ok {border-left-color: var(--ok);}
-.reg .cortes {display: grid; gap: 6px;}
 .trecho-linha {display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 14px; color: var(--muted);}
 .trecho-linha .tn {min-width: 44px; color: var(--accent); font-weight: 700;}
 .trecho-linha .btn[data-act=play] {margin-left: auto;}
@@ -229,7 +230,6 @@ details.painel > summary {list-style: none;}
 details.painel > summary::-webkit-details-marker {display: none;}
 .mini {position: relative;}
 .mini.sel {border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent);}
-[data-trechos] {display: grid; gap: 6px;}
 #diag {margin: -6px 0 12px;}
 .opcoes {display: flex; flex-wrap: wrap; gap: 10px; flex-basis: 100%;}
 .opcoes > span {display: contents;}

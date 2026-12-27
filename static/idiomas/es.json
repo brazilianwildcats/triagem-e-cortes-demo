@@ -133,7 +133,6 @@
 "informe o caminho completo da pasta (por exemplo D:\\Videos) ou use o botão de escolher": "escribe la ruta completa de la carpeta (por ejemplo D:\\Videos) o usa el botón Examinar",
 "os vídeos têm formatos diferentes (codec, tamanho, quadros por segundo ou áudio) e não podem ser juntados sem recodificar o vídeo": "los videos tienen formatos distintos (códec, tamaño, cuadros por segundo o audio) y no se pueden unir sin recodificar el video",
 "sequência única não gerada: {e}": "la secuencia única no se creó: {e}",
-"Avisos (o que NÃO foi gerado):": "Avisos (lo que NO se creó):",
 "espaço insuficiente no disco {d}: o programa precisa de {n}, há {l} livres e é preciso deixar {r} de folga para o Windows": "no hay espacio suficiente en el disco {d}: el programa necesita {n}, hay {l} libres y hay que dejar {r} de margen para Windows",
 "há uma exportação em andamento: espere terminar para abrir outra pasta": "hay una exportación en curso: espera a que termine para abrir otra carpeta",
 "a pasta aberta mudou: abra a pasta de novo antes de exportar": "la carpeta abierta cambió: vuelve a abrirla antes de exportar",
@@ -461,5 +460,11 @@
 "Falta conferir {n} sugestões da IA": "Falta revisar {n} sugerencias de la IA",
 "Sem a sua confirmação, ela não vale: o vídeo vai inteiro, como os outros sem decisão.": "Sin tu confirmación, no vale: el video va entero, como los demás sin decidir.",
 "Sem a sua confirmação, elas não valem: os vídeos vão inteiros, como os outros sem decisão.": "Sin tu confirmación, no valen: los videos van enteros, como los demás sin decidir.",
-"trecho a cortar": "tramo para cortar"
+"trecho a cortar": "tramo para cortar",
+"Avisos (o que não saiu como pedido):": "Avisos (lo que no salió como se pidió):",
+"a leitura do vídeo parou no meio. O cartão ou o disco pode estar com defeito: copie o vídeo de novo e exporte outra vez": "la lectura del video se detuvo a la mitad. La tarjeta o el disco puede estar dañado: copia el video de nuevo y exporta otra vez",
+"o arquivo passaria de 4 GB, o limite deste cartão ou pen drive: escolha outra pasta para salvar": "el archivo superaría los 4 GB, el límite de esta tarjeta o memoria USB: elige otra carpeta donde guardar",
+"não foi possível fazer este arquivo (o motivo técnico está no relatório)": "no se pudo crear este archivo (el motivo técnico está en el informe)",
+"o arquivo gerado acaba {n} s antes do que devia. Assista antes de apagar o original": "el archivo creado termina {n} s antes de lo que debería. Míralo antes de borrar el original",
+"Conferir as sugestões": "Revisar las sugerencias"
 }

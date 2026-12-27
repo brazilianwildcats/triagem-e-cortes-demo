@@ -280,7 +280,9 @@ export function desenha() {
       n ? tp(n, '{n} vídeo ainda não foi analisado.', '{n} vídeos ainda não foram analisados.') : ''].filter(Boolean).join(' ');
     bot = (n ? b('comeca', t('Procurar agora'), !nada) : '') + (er ? b('refaz', t('Tentar de novo')) : '');
   }
-  if (nada && ['rodando', 'pausada', 'depois', 'outraAba', 'falha', 'pronta'].includes(E.estado)) bot = b('conferir', t('Conferir os descartados'), E.estado !== 'pausada') + bot;
+  const sug = E.tem ? S.regs.filter((r) => sugestao(r)).length : 0, da = ['rodando', 'pausada', 'depois', 'outraAba', 'falha', 'pronta'].includes(E.estado);
+  if (nada && da) bot = b('conferir', t('Conferir os descartados'), !sug && E.estado !== 'pausada') + bot;
+  if (sug && da) bot = b('conferirSug', t('Conferir as sugestões'), E.estado !== 'pausada') + bot;
   $('#iaTexto').innerHTML = `<b>${tit}</b><p class="mut small" id="iaSub">${sub}</p>`; if (BOTOES !== bot) { BOTOES = bot; $('#iaBotoes').innerHTML = bot; }   // sem redesenhar à toa: o clique não se perde
   $('#iaBarraCaixa').hidden = E.estado !== 'rodando'; $('#iaAjustes').hidden = !E.tem;
   $('#iaPlaca').hidden = E.placa === false;   // este PC não tem placa que sirva: a opção só confundiria
@@ -292,6 +294,7 @@ async function acao(x) {
   else if (x === 'agoraNao') para('depois');
   else if (x === 'pausa') { guardaLocal(chavePausa(), true); para('pausada'); P.redesenha(); P.S.regs.forEach((r) => P.atualiza(r.i)); }
   else if (x === 'conferir') P.confere();
+  else if (x === 'conferirSug') P.confereSug();
   else if (x === 'reabre') P.reabre();
   else if (x === 'denovo') { E.falhas = 0; E.semPlaca = false; comeca(); }
   else if (x === 'refaz') { P.S.regs.forEach((r) => { if (r.ia && estado(r) === 'erro') { r.ia = null; P.atualiza(r.i); } }); E.tent = {}; comeca(); }
