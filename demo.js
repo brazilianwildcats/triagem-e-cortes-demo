@@ -2,11 +2,12 @@
 (() => {
   const D = window.DEMO_DADOS;
   const lingua = () => {   // a mesma regra do i18n.js: escolha da pessoa, idioma do navegador, inglês
-    const tem = ['pt', 'en', 'de'];
+    const tem = ['pt', 'en', 'de', 'es', 'fr'];
     try { const x = localStorage.getItem('idioma'); if (tem.includes(x)) return x; } catch { /* sem storage */ }
     return [...(navigator.languages || [navigator.language])].map((x) => String(x || '').toLowerCase().split('-')[0]).find((x) => tem.includes(x)) || 'en';
   };
-  const DIR = { pt: D.dir, en: 'C:\\Example\\Sample folder', de: 'C:\\Beispiel\\Beispielordner' };   // o caminho de exemplo também segue o idioma
+  const DIR = { pt: D.dir, en: 'C:\\Example\\Sample folder', de: 'C:\\Beispiel\\Beispielordner',
+    es: 'C:\\Ejemplo\\Carpeta de ejemplo', fr: 'C:\\Exemple\\Dossier d\'exemple' };   // o caminho de exemplo também segue o idioma
   const TXT = {
     pt: { faixa: 'DEMONSTRAÇÃO · vídeos e dados de exemplo, nada é cortado nem enviado', botao: 'Instalar no seu computador',
           exporta: 'Na demonstração nada é exportado. Instale o programa para gerar os cortes.' },
@@ -14,6 +15,10 @@
           exporta: 'Nothing is exported in the demo. Install the program to make the cuts.' },
     de: { faixa: 'DEMO · Beispielvideos und -daten, es wird nichts geschnitten oder gesendet', botao: 'Auf deinem Computer installieren',
           exporta: 'In der Demo wird nichts exportiert. Installiere das Programm, um die Schnitte zu erzeugen.' },
+    es: { faixa: 'DEMOSTRACIÓN · videos y datos de ejemplo, no se corta ni se envía nada', botao: 'Instalar en tu equipo',
+          exporta: 'En la demostración no se exporta nada. Instala el programa para crear los cortes.' },
+    fr: { faixa: 'DÉMO · vidéos et données d\'exemple, rien n\'est coupé ni envoyé', botao: 'Installer sur votre ordinateur',
+          exporta: 'Rien n\'est exporté dans la démo. Installez le programme pour créer les coupes.' },
   };
   try { Object.keys(localStorage).filter((k) => k.startsWith('triagem:')).forEach((k) => localStorage.removeItem(k)); } catch { /* sem storage */ }
 

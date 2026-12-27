@@ -1,5 +1,5 @@
 // TrailCam Cut: mesma estrutura de telas do Editor Trail Cam (etapas no topo, cartões de Registros, player em janela, rodapé).
-import { IDIOMAS, idioma, locale, carregaIdioma, t, tp, traduzPagina, trocaIdioma } from './i18n.js';
+import { IDIOMAS, idioma, locale, carregaIdioma, t, tp, traduzPagina, trocaIdioma, porcento } from './i18n.js';
 import * as IA from './ia.js';
 import { suspeita, instantes } from './ia-regra.js';
 
@@ -22,7 +22,7 @@ const virgula = (x) => (idioma() === 'en' ? x : x.replace('.', ','));
 const fmtT = (s) => { const d = Math.round(10 * Math.max(0, s || 0)), m = Math.floor(d / 600); return virgula(`${m}:${((d - m * 600) / 10).toFixed(1).padStart(4, '0')}`); };
 const fmtDur = (s) => (s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min` : s >= 60 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${Math.round(s)} s`);
 // com a mesma conta do Windows (1 MB = 1024 KB): a pessoa vê o mesmo número nas propriedades da pasta
-const fmtMB = (b) => { const k = b >= 1000 * 2 ** 20 ? 3 : b >= 1000 * 1024 ? 2 : 1; return `${(b / 1024 ** k).toLocaleString(locale(), { maximumSignificantDigits: 3 })} ${['', 'KB', 'MB', 'GB'][k]}`; };
+const fmtMB = (b) => { const k = b >= 1000 * 2 ** 20 ? 3 : b >= 1000 * 1024 ? 2 : 1; return `${(b / 1024 ** k).toLocaleString(locale(), { maximumSignificantDigits: 3 })} ${(idioma() === 'fr' ? ['', 'Ko', 'Mo', 'Go'] : ['', 'KB', 'MB', 'GB'])[k]}`; };
 // a câmera grava a hora local dela com "Z" no fim, como se fosse UTC: a hora é mostrada como está, sem converter o fuso (igual ao Editor)
 const dataCam = (s) => new Date(String(s || '').slice(0, 19));
 const fdt = (s) => {
@@ -65,7 +65,7 @@ function desenhaEtapas() {
 // Quanto já foi decidido: "01/15 · 7%". O arredondamento é para baixo: 100% só quando não falta nenhum.
 function mostraProgresso(el) {
   const n = S.regs.length, a = S.regs.filter((r) => r.decisao).length, p = n ? Math.floor(100 * a / n) : 0;
-  el.textContent = `${t('Decididos')} ${String(a).padStart(String(n).length, '0')}/${n} · ${p}%`;
+  el.textContent = `${t('Decididos')} ${String(a).padStart(String(n).length, '0')}/${n} · ${porcento(p)}`;
   el.title = a < n ? tp(n - a, 'Falta {n} vídeo', 'Faltam {n} vídeos') : t('Todos os vídeos já têm decisão');
   el.style.setProperty('--p', p + '%'); el.classList.toggle('tudo', n > 0 && a === n);
 }
@@ -220,22 +220,32 @@ async function abrePasta(dir) {
 }
 
 // ------------------------------------------------------------------ 2 · registros (cartões)
-let temporizador = null, porGravar = null;
+let temporizador = null, porGravar = null, gravando = Promise.resolve(), denovo = null;
 // Grava já o que está esperando, sempre na pasta em que foi marcado (e não na que estiver aberta agora).
 function gravaJa(saindo = false) {
   clearTimeout(temporizador);
   const p = porGravar; porGravar = null;
-  if (!p) return Promise.resolve();
+  if (!p) return gravando;
   if (!saindo) {
-    return api('/api/triagem', p).then((j) => { if (j.ok) { guardaLocal(chaveFalta(p.pasta), null); if (p.pasta === S.pasta) $('#avisoSalvar').hidden = true; } else naoGravou(p, j.erro); })
+    // as que não puderam ser gravadas antes vão junto; uma gravação de cada vez, para uma antiga nunca passar por cima de uma nova
+    gravando = gravando.then(() => { p.mudou = { ...faltaram(p.pasta), ...p.mudou }; return api('/api/triagem', p); }).then((j) => { if (j.ok) { guardaLocal(chaveFalta(p.pasta), null); if (p.pasta === S.pasta) $('#avisoSalvar').hidden = true; } else naoGravou(p, j.erro); })
       .catch((e) => naoGravou(p, e instanceof TypeError ? '' : e.message));
+    return gravando;
   }
+  if (guardado(chaveFalta(p.pasta))) guardaLocal(chaveFalta(p.pasta), { ...guardado(chaveFalta(p.pasta)), ...p.mudou });   // ao reabrir, vale a mais nova
   return fetch('/api/triagem', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'X-Idioma': idioma() }, body: JSON.stringify(p) }).catch(() => {});
 }
-// Não deu para gravar na pasta (cartão com a trava de proteção, disco desconectado): as marcas ficam no navegador, a página avisa e, ao
-// reabrir a pasta, tenta de novo.
+// As que ficaram só no navegador; outro cartão com os mesmos nomes de arquivo não recebe as marcas deste.
+function faltaram(pasta) {
+  const falta = guardado(chaveFalta(pasta)) || {};
+  return pasta !== S.pasta ? falta : Object.fromEntries(Object.entries(falta).filter(([nome, m]) => S.regs.some((r) => r.nome === nome && (!m.tam || m.tam === r.tamanho))));
+}
+// Não deu para gravar na pasta (cartão com a trava de proteção, disco desconectado, arquivo preso em outro programa): as marcas ficam no
+// navegador, a página avisa e tenta de novo sozinha, daqui a pouco e ao reabrir a pasta.
 function naoGravou(p, motivo) {
   guardaLocal(chaveFalta(p.pasta), { ...(guardado(chaveFalta(p.pasta)) || {}), ...p.mudou });
+  clearTimeout(denovo);
+  denovo = setTimeout(() => { if (p.pasta === S.pasta && guardado(chaveFalta())) { porGravar = porGravar || { pasta: S.pasta, mudou: {} }; gravaJa(); } }, 10000);
   if (!motivo || p.pasta !== S.pasta) return;   // sem resposta do programa: o aviso é outro (o TrailCam Cut foi fechado)
   $('#avisoSalvarTexto').textContent = t('Suas marcas não estão sendo salvas na pasta, só neste navegador.') + ' ' + motivo;
   $('#avisoSalvar').hidden = false;
@@ -956,7 +966,7 @@ function mostraEconomia(x) {
   const total = x.original[1], menos = total - x.fica, pct = Math.floor(100 * menos / total), soSeq = !x.cortes[0] && x.sequencia[0], maior = Math.max(total, x.cortes[1], x.sequencia[1]);
   const linhas = [['original', t('Pasta original'), x.original], ['cortes', t('Cortes'), x.cortes], ['seq', t('Sequência única'), x.sequencia], ['desc', t('Descartados'), x.descartados],
     ['ia', t('Descartados pela IA'), x.ia], ['resto', t('Só na pasta original'), x.so_original]].filter(([, , [n]]) => n);
-  const titulo = pct > 0 ? `<b>${pct}%</b><span>${t('menos espaço')}</span><small>${t('{t} de economia', { t: fmtMB(menos) })}</small>` : `<b>0%</b><span>${t('sem economia')}</span><small>${menos < -total / 100 ? t('os cortes ocupam {t} a mais que a pasta original', { t: fmtMB(-menos) }) : t('os cortes ocupam o mesmo que a pasta original')}</small>`;
+  const titulo = pct > 0 ? `<b>${porcento(pct)}</b><span>${t('menos espaço')}</span><small>${t('{t} de economia', { t: fmtMB(menos) })}</small>` : `<b>${porcento(0)}</b><span>${t('sem economia')}</span><small>${menos < -total / 100 ? t('os cortes ocupam {t} a mais que a pasta original', { t: fmtMB(-menos) }) : t('os cortes ocupam o mesmo que a pasta original')}</small>`;
   const nota = pct <= 0 ? t('Nada foi apagado: os originais continuam no lugar.') : !x.cortes[0] && !soSeq ? t('Essa é a economia se você apagar os descartados da pasta original. Por enquanto nada foi apagado: os originais continuam no lugar.')
     : soSeq ? t('Essa é a economia se você guardar só a sequência única e apagar o resto. Por enquanto nada foi apagado: os originais continuam no lugar.')
       : t('Essa é a economia se você guardar só os cortes e apagar o resto. Por enquanto nada foi apagado: os originais continuam no lugar.');
@@ -1034,7 +1044,7 @@ function mostraAtualizando() {
   el.innerHTML = `<div><b>${t('Atualizando…')}</b><p>${t('Uma janela do instalador vai abrir e o programa reabre sozinho no fim. Pode fechar esta página.')}</p></div>`;
 }
 function mostraVersao(j) {
-  const el = $('#avisoVersao'), nov = (j.novidades || {})[idioma()] || (j.novidades || {}).pt || '';
+  const el = $('#avisoVersao'), N = j.novidades || {}, nov = N[idioma()] || N.en || N.pt || '';
   el.innerHTML = `<div><b>${esc(t('Nova versão {v} disponível', { v: j.versao }))}</b><p data-sem-traducao>${esc(nov)}</p></div>
     <div class="linha"><button class="btn prim" id="btnAtualiza">${t('Atualizar agora')}</button><button class="btn" id="btnNaoAtualiza">${t('Agora não')}</button></div>`;
   el.hidden = false;

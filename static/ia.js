@@ -166,7 +166,7 @@ function salva(L) {
   if (!L.length) return Promise.resolve();
   P.avisaAbas({ id: P.S.id, ia });
   const local = () => poe(chaveFalta(pasta), { ...(le(chaveFalta(pasta)) || {}), ...ia });   // cartão protegido: fica no navegador, como as marcas
-  return P.api('/api/ia', { pasta, ia }).then((j) => { if (!j.ok) local(); else if (le(chaveFalta(pasta)) && L.length >= P.S.regs.filter((r) => r.ia).length) poe(chaveFalta(pasta), null); }).catch(local);
+  return P.api('/api/ia', { pasta, ia }).then((j) => { if (!j.ok) local(); else if (le(chaveFalta(pasta)) && P.S.pasta === pasta) { if (L.length >= P.S.regs.filter((r) => r.ia).length) poe(chaveFalta(pasta), null); else return reenvia(); } }).catch(local);
 }
 export const reenvia = () => salva(P.S.regs.filter((r) => r.ia));   // a pessoa mudou a pasta de salvar
 export function deOutraAba(ia) {
