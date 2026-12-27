@@ -1,6 +1,7 @@
 // TrailCam Cut: mesma estrutura de telas do Editor Trail Cam (etapas no topo, cartões de Registros, player em janela, rodapé).
 import { IDIOMAS, idioma, locale, carregaIdioma, t, tp, traduzPagina, trocaIdioma, porcento } from './i18n.js';
 import * as IA from './ia.js';
+import { guardado, guardaLocal } from './ia.js';
 import { suspeita, instantes } from './ia-regra.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -20,7 +21,8 @@ async function api(url, corpo) {
 const fx = (x) => (+x).toFixed(1);
 const virgula = (x) => (idioma() === 'en' ? x : x.replace('.', ','));
 const fmtT = (s) => { const d = Math.round(10 * Math.max(0, s || 0)), m = Math.floor(d / 600); return virgula(`${m}:${((d - m * 600) / 10).toFixed(1).padStart(4, '0')}`); };
-const fmtDur = (s) => (s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min` : s >= 60 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${Math.round(s)} s`);
+// arredonda antes de separar: 59,7 s é "1 min 0 s", nunca "60 s" nem "1 min 60 s"
+const fmtDur = (x) => { const s = Math.round(x), m = Math.round(s / 60); return s >= 3600 ? `${Math.floor(m / 60)} h ${m % 60} min` : s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`; };
 // com a mesma conta do Windows (1 MB = 1024 KB): a pessoa vê o mesmo número nas propriedades da pasta
 const fmtMB = (b) => { const k = b >= 1000 * 2 ** 20 ? 3 : b >= 1000 * 1024 ? 2 : 1; return `${(b / 1024 ** k).toLocaleString(locale(), { maximumSignificantDigits: 3 })} ${(idioma() === 'fr' ? ['', 'Ko', 'Mo', 'Go'] : ['', 'KB', 'MB', 'GB'])[k]}`; };
 // a câmera grava a hora local dela com "Z" no fim, como se fosse UTC: a hora é mostrada como está, sem converter o fuso (igual ao Editor)
@@ -36,8 +38,6 @@ const fd = (s) => { const d = dataCam(s); return isNaN(d) ? '' : d.toLocaleDateS
 const quando = (r) => r.quando || r.criado;
 const dataDe = (r) => (r.criado ? fdt(r.criado) : `<span title="${t('data do arquivo (a câmera não gravou a data no vídeo)')}">${fdt(quando(r))}</span>`);
 const chave = () => `triagem:${S.pasta}`;
-const guardado = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
-const guardaLocal = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { /* sem storage */ } };
 let ultimoToast = null;
 function toast(msg, tipo = 'info', ms = 4000) {
   if (tipo === 'troca' && ultimoToast && ultimoToast.isConnected) { ultimoToast.textContent = msg; return; }   // desfazendo várias seguidas: um aviso só
@@ -123,6 +123,21 @@ function textoInterrompida() {
     + tp(x.prontos, '{n} arquivo já ficou pronto.', '{n} arquivos já ficaram prontos.') + ' ' + t('Exporte de novo do mesmo jeito para continuar de onde parou.');
 }
 
+// O triagem.json estava vazio ou pela metade (faltou energia, o cartão saiu no meio da gravação): a pessoa fica sabendo do que voltou e do que não voltou.
+function avisoDanificadas() {
+  return !S.danificadas ? '' : `<div class="painel interrompida" role="alert"><b>⚠ ${t('O arquivo com as suas marcas estava danificado.')}</b><p>${S.danificadas === 'recuperadas'
+    ? t('O programa recuperou a última cópia boa. Confira os últimos vídeos que você marcou.')
+    : t('Não havia uma cópia para recuperar, e esta pasta recomeça sem marcas. O arquivo danificado continua na pasta Registros.')}</p></div>`;
+}
+
+// Vídeo cortado no fim do arquivo (faltou bateria, a cópia do cartão parou): continua na lista, mas a pessoa fica sabendo, porque o cartão pode ter o inteiro.
+function avisoIncompletos() {
+  const L = S.regs.filter((r) => r.incompleto); if (!L.length) return '';
+  return `<div class="painel interrompida" role="status"><b>⚠ ${tp(L.length, '{n} vídeo está incompleto', '{n} vídeos estão incompletos')}</b>
+    <p>${t('A gravação ou a cópia parou antes do fim. O que dá para ler aparece na lista e pode ser usado. Se o cartão da câmera ainda tem o vídeo inteiro, copie de novo.')}</p>
+    <p class="mut small" data-sem-traducao>${L.slice(0, 12).map((r) => esc(r.nome)).join(', ')}${L.length > 12 ? ` +${L.length - 12}` : ''}</p></div>`;
+}
+
 // Vídeos que já saíram de um programa de edição: ficam fora da lista, com o motivo e o botão para trazer de volta. Nada some sem aviso.
 function avisoEditados() {
   const E = S.editados, V = S.regs.filter((r) => r.editado && r.manter && !mexido(r));
@@ -144,6 +159,24 @@ async function manterEditados(lista, sim) {
   if (sim && S.regs.length) toast(tp(lista.length, '{n} vídeo voltou para a lista', '{n} vídeos voltaram para a lista'), 'ok', 3000);
 }
 
+// As últimas pastas abertas, só neste navegador. A lista começa fechada: o nome da pasta pode dizer onde a câmera está, e a tela pode estar sendo gravada.
+const RECENTES = 'triagem:recentes', recentes = () => (Array.isArray(guardado(RECENTES)) ? guardado(RECENTES) : []).filter((x) => x && typeof x.pasta === 'string' && Number.isInteger(x.n));
+function lembraPasta() {
+  if (!S.pasta || !S.regs.length) return;
+  const x = { pasta: S.pasta, n: S.regs.length, feitos: S.regs.filter((r) => r.decisao).length, exportada: !!(S.exportacoes || []).length, quando: Date.now() };
+  guardaLocal(RECENTES, [x, ...recentes().filter((y) => y.pasta !== S.pasta)].slice(0, 8));
+}
+function desenhaRecentes() {
+  const L = recentes(), el = $('#recentes'); el.hidden = !L.length || S.regs.length > 0; if (el.hidden) return;
+  el.open = guardado('triagem:recentesAberta') === true;
+  $('summary', el).textContent = `${t('Pastas abertas recentemente')} (${L.length})`;
+  $('#listaRecentes').innerHTML = L.map((x, k) => `<li><span><b>${esc(x.pasta.split(/[\\/]/).filter(Boolean).at(-1) || x.pasta)}</b>
+      <small class="mut" title="${esc(x.pasta)}">${[tp(x.n, '{n} registro', '{n} registros'), `${t('Decididos')} ${x.feitos}/${x.n}`, x.exportada ? '✓ ' + t('já exportada') : '', new Date(x.quando).toLocaleDateString(locale(), { dateStyle: 'short' })].filter(Boolean).join(' · ')}</small></span>
+      <button class="btn peq" data-abre="${k}" aria-label="${t('Abrir')} · ${esc(x.pasta)}">${t('Abrir')}</button><button class="btn peq fantasma" data-tira="${k}" title="${t('Tirar da lista')}" aria-label="${t('Tirar da lista')} · ${esc(x.pasta)}">✕</button></li>`).join('');
+  $$('[data-abre]', el).forEach((b) => { b.onclick = () => { $('#dir').value = L[+b.dataset.abre].pasta; abrePasta($('#dir').value); }; });
+  $$('[data-tira]', el).forEach((b) => { b.onclick = () => { guardaLocal(RECENTES, L.filter((_, k) => k !== +b.dataset.tira)); desenhaRecentes(); }; });
+}
+
 function desenhaPastaInfo() {
   const R = S.regs, dur = R.reduce((s, r) => s + r.dur, 0), tam = R.reduce((s, r) => s + r.tamanho, 0);
   const fm = [...new Set(R.map((r) => `${r.w}×${r.h} · ${r.fps} fps`))];
@@ -151,7 +184,7 @@ function desenhaPastaInfo() {
   const sem = R.filter((r) => !r.audio);
   const ign = Object.entries(S.ignorados || {});
   const parou = textoInterrompida();
-  $('#pastaInfo').innerHTML = `${parou ? `<div class="painel interrompida" role="status"><b>${esc(parou)}</b></div>` : ''}${avisoExportada()}<div class="resumo-pasta">
+  $('#pastaInfo').innerHTML = `${avisoDanificadas()}${parou ? `<div class="painel interrompida" role="status"><b>${esc(parou)}</b></div>` : ''}${avisoExportada()}<div class="resumo-pasta">
       <span class="selo amb">${tp(R.length, '{n} registro', '{n} registros')}</span>
       <span class="selo">${fmtDur(dur)}</span><span class="selo">${fmtMB(tam)}</span>
       ${R[0] && quando(R[0]) ? `<span class="selo">${fd(quando(R[0]))} → ${fd(quando(R.at(-1)))}${dias ? ' · ' + tp(dias, '{n} dia', '{n} dias') : ''}</span>` : ''}
@@ -160,7 +193,7 @@ function desenhaPastaInfo() {
     </div>
     ${ign.length ? `<div class="painel" style="border-color:var(--err)"><b>${tp(ign.length, '{n} arquivo ficou de fora', '{n} arquivos ficaram de fora')}</b>
       <ul class="checklist">${ign.map(([n, m]) => `<li><span class="ic er">✕</span><span><b data-sem-traducao>${esc(n)}</b> <span class="mut" data-sem-traducao>${esc(m)}</span></span></li>`).join('')}</ul></div>` : ''}
-    ${avisoEditados()}
+    ${avisoIncompletos()}${avisoEditados()}
     <div class="miniaturas">${R.map((r) => `<div class="mini" data-i="${r.i}"><img loading="lazy" src="${fotoDe(r)}" alt="">
       <div class="b"><span class="n">${r.i + 1}</span> · <span data-sem-traducao>${esc(r.nome)}</span><br><span class="mut" data-sem-traducao>${dataDe(r)} · ${Math.round(r.dur)} s</span></div></div>`).join('')}</div>`;
   const E = S.editados;
@@ -175,6 +208,7 @@ function soTriagem(r, tamanho) {   // do que estava salvo entram só as marcas, 
     trechos: (Array.isArray(r.trechos) ? r.trechos : []).filter((x) => Array.isArray(x) && x.length === 2 && x.every(Number.isFinite)) };
 }
 async function abrePasta(dir) {
+  if (S.abrindo) return;   // Enter duas vezes, ou clique no botão com a pasta ainda sendo lida
   $('#erroPasta').hidden = true; $('#btnAbrir').disabled = true; $('#pastaInfo').innerHTML = '';
   const caixa = $('#subpastas'); caixa.innerHTML = '';
   const msg = $('#leitura'); msg.hidden = false; msg.textContent = t('Lendo a pasta…');
@@ -193,7 +227,8 @@ async function abrePasta(dir) {
     if (outra) opcoesPadrao();   // a mesma pasta aberta de novo mantém o que a pessoa marcou
     // vale o triagem.json da pasta (Registros\\triagem.json); sem ele, o que ficou guardado no navegador; por cima, o que não deu para gravar na pasta
     const doNavegador = guardado(chave()) || {}, falta = guardado(chaveFalta()) || {};
-    const salvo = { ...(Object.keys(j.salvo || {}).length ? j.salvo : doNavegador), ...falta };
+    // o arquivo estava danificado: a cópia recuperada pode não ter as últimas marcas, e o navegador completa
+    const daPasta = j.salvo || {}, salvo = { ...(j.marcas || !Object.keys(daPasta).length ? doNavegador : {}), ...daPasta, ...falta };
     // marcas que só este navegador conhece (pasta protegida) também seguram um vídeo já editado na lista
     const segura = (j.editados || []).filter((e) => marcado({ decisao: null, trechos: [], ...soTriagem(salvo[e.nome], e.tamanho) })).map((e) => e.nome);
     if (segura.length) { const k = await api('/api/abrir', { dir: S.pasta, manter: segura }); j.arquivos = k.arquivos; j.editados = k.editados; S.id = k.id; }
@@ -202,9 +237,11 @@ async function abrePasta(dir) {
     S.p = -1; S.ini = null; S.fixo = -1; S.desfazer = []; S.foto = S.regs.map(retrato); $('#avisoOutra').hidden = true;
     avisaAbas({ abriu: S.id, pasta: S.pasta });
     S.parou = S.regs.findIndex((r) => r.nome === leParou());
+    S.danificadas = !j.marcas ? '' : S.regs.some(marcado) ? 'recuperadas' : 'perdidas';
     try { localStorage.setItem('ultimaPasta', j.pasta); } catch { /* sem storage */ }
+    lembraPasta();
     desenhaPastaInfo();
-    const soAqui = S.regs.filter((r) => marcado(r) && (falta[r.nome] || !Object.keys(j.salvo || {}).length));
+    const soAqui = S.regs.filter((r) => marcado(r) && (falta[r.nome] || !daPasta[r.nome]));
     if (soAqui.length) guarda(soAqui);   // passa o que estava só no navegador para o triagem.json
     IA.abriu(j.ia);   // não espera: a lista aparece na hora, e a busca (se a pessoa quiser) corre por fora
   } catch (e) {
@@ -215,7 +252,7 @@ async function abrePasta(dir) {
       caixa.appendChild(b);
     });
   }
-  S.abrindo = false; clearInterval(espia); msg.hidden = true; $('#btnAbrir').disabled = false;
+  S.abrindo = false; clearInterval(espia); msg.hidden = true; $('#btnAbrir').disabled = false; desenhaRecentes(); comSequencia();
   desenhaEtapas(); desenhaRodape();
 }
 
@@ -228,7 +265,12 @@ function gravaJa(saindo = false) {
   if (!p) return gravando;
   if (!saindo) {
     // as que não puderam ser gravadas antes vão junto; uma gravação de cada vez, para uma antiga nunca passar por cima de uma nova
-    gravando = gravando.then(() => { p.mudou = { ...faltaram(p.pasta), ...p.mudou }; return api('/api/triagem', p); }).then((j) => { if (j.ok) { guardaLocal(chaveFalta(p.pasta), null); if (p.pasta === S.pasta) $('#avisoSalvar').hidden = true; } else naoGravou(p, j.erro); })
+    gravando = gravando.then(() => { p.mudou = { ...faltaram(p.pasta), ...p.mudou }; return api('/api/triagem', p); })
+      .then((j) => {
+        if (!j.ok) { naoGravou(p, j.erro); return; }
+        guardaLocal(chaveFalta(p.pasta), null);
+        if (p.pasta === S.pasta) $('#avisoSalvar').hidden = true;
+      })
       .catch((e) => naoGravou(p, e instanceof TypeError ? '' : e.message));
     return gravando;
   }
@@ -261,7 +303,7 @@ function guarda(mexidos) {
   const o = guardado(chave()) || {}, m = {};
   mexidos.forEach((r) => { m[r.nome] = marcas(r); if (marcado(r)) o[r.nome] = m[r.nome]; else delete o[r.nome]; });
   guardaLocal(chave(), o);
-  avisaAbas({ id: S.id, mudou: m });
+  avisaAbas({ id: S.id, mudou: m }); lembraPasta();
   // também grava o triagem.json na pasta Registros (nome no idioma da tela); um pouco depois da última marcação
   clearTimeout(temporizador);
   porGravar = { pasta: S.pasta, mudou: { ...(porGravar && porGravar.pasta === S.pasta ? porGravar.mudou : {}), ...m } };
@@ -322,6 +364,7 @@ function selos(r) {
   if (r.trechos.length && !foraDosCortes(r)) s.push(`<span class="selo amb">✂ ${fx(durTrechos(r))} s${r.trechos.length > 1 ? ` · ${tp(r.trechos.length, '{n} trecho', '{n} trechos')}` : ''}</span>`);
   if (!foraDosCortes(r) && r.sequencia === false) s.push(`<span class="selo amb">${t('Fora da sequência')}</span>`);
   if (!r.audio) s.push(`<span class="selo">${t('sem áudio')}</span>`);
+  if (r.incompleto) s.push(`<span class="selo amb" title="${t('A gravação ou a cópia parou antes do fim.')}">${t('incompleto')}</span>`);
   return s.join('');
 }
 
@@ -347,7 +390,8 @@ function linhasTrechos(r) {
 
 function cartao(r) {
   return `<div class="reg" id="reg${r.i}" data-i="${r.i}">
-    <div class="foto" data-act="play" role="button" tabindex="0" aria-label="${r.i + 1} · ${esc(r.nome)} · ${t('▶ Assistir e marcar').replace('▶ ', '')}"><img loading="lazy" src="${fotoDe(r)}" alt=""><div class="cima"><span class="num">${r.i + 1}</span><span class="aqui">${t('Você parou aqui')}</span></div><div class="tags"></div>
+    <div class="foto" data-act="play" role="button" tabindex="0" aria-label="${r.i + 1} · ${esc(r.nome)} · ${t('▶ Assistir e marcar').replace('▶ ', '')}">
+      <img loading="lazy" src="${fotoDe(r)}" alt=""><div class="cima"><span class="num">${r.i + 1}</span><span class="aqui">${t('Você parou aqui')}</span></div><div class="tags"></div>
       <div class="play"><span>${t('▶ Assistir e marcar')}</span></div></div>
     <div class="corpo">
       <div class="meta"><span><b data-sem-traducao>${esc(r.nome)}</b> · <span data-sem-traducao>${dataDe(r)} · ${Math.round(r.dur)} s</span></span></div>
@@ -372,8 +416,11 @@ function atualiza(i) {
   $('.tags', c).innerHTML = selos(r);
 }
 
+// A caixa "Entra na sequência única", a tecla S e o filtro só aparecem para quem usa a sequência (marcada em Exportar, ou com algum vídeo já fora dela).
+const usaSequencia = () => $('#opJuntar').checked || S.regs.some((r) => r.sequencia === false);
+const comSequencia = () => document.body.classList.toggle('com-seq', usaSequencia());
 function desenhaFiltros() {
-  const c = contagens();
+  const c = contagens(); comSequencia();
   const f = [['todos', t('Todos')], ['pendente', t('Sem decisão')], ['aproveitar', t('Aproveitar')], ['descartar', t('Descartar')], ['fora', t('Fora da sequência')]];
   if (S.regs.some((r) => r.ia)) f.splice(2, 0, ['iabicho', t('IA: animal')], ['iagente', t('IA: pessoa ou veículo')], ['vazio', t('Descartados pela IA')], ...(c.iaerro ? [['iaerro', t('IA: não analisado')]] : []));
   if (!f.some(([k]) => k === S.filtro)) S.filtro = 'todos';
@@ -382,9 +429,17 @@ function desenhaFiltros() {
     caixa.dataset.chaves = chaves; caixa.innerHTML = f.map(([k]) => `<button class="filtro" data-k="${k}"></button>`).join('');
     $$('.filtro', caixa).forEach((b) => { b.onclick = () => { S.filtro = b.dataset.k; S.fixo = -1; desenhaFiltros(); aplicaFiltro(); }; });
   }
-  f.forEach(([k, nome]) => { const b = $(`[data-k=${k}]`, caixa); b.textContent = `${nome} · ${c[k]}`; b.classList.toggle('on', S.filtro === k); b.setAttribute('aria-pressed', S.filtro === k); });
+  f.forEach(([k, nome]) => {
+    const b = $(`[data-k=${k}]`, caixa); b.textContent = `${nome} · ${c[k]}`;
+    b.hidden = !c[k] && S.filtro !== k && !['todos', 'pendente', 'aproveitar', 'descartar'].includes(k);   // os que não têm nenhum vídeo só ocupariam lugar
+    b.classList.toggle('on', S.filtro === k); b.setAttribute('aria-pressed', S.filtro === k);
+  });
 }
-const noFiltro = (r) => ({ todos: () => true, pendente: () => semDecisao(r), vazio: () => IA.vazio(r), fora: () => !foraDosCortes(r) && r.sequencia === false, iabicho: () => IA.estado(r) === 'achou', iagente: () => IA.estado(r) === 'gente', iaerro: () => IA.estado(r) === 'erro' }[S.filtro] || (() => r.decisao === S.filtro))();
+const FILTROS = {
+  todos: () => true, pendente: semDecisao, vazio: IA.vazio, fora: (r) => !foraDosCortes(r) && r.sequencia === false,
+  iabicho: (r) => IA.estado(r) === 'achou', iagente: (r) => IA.estado(r) === 'gente', iaerro: (r) => IA.estado(r) === 'erro',
+};
+const noFiltro = (r) => (FILTROS[S.filtro] ? FILTROS[S.filtro](r) : r.decisao === S.filtro);
 function aplicaFiltro() {
   S.regs.forEach((r) => { const c = $('#reg' + r.i); if (c) c.hidden = !(r.i === S.fixo || noFiltro(r)); });
 }
@@ -472,7 +527,7 @@ function teclaNaGrade(e, k) {
   e.preventDefault(); S.fixo = r.i;   // com filtro ligado, o quadro não some logo depois da decisão
   if (k === 'enter') abrePlayer(r.i);
   else if (k === 'c') { if (!confirma(r.i)) semSugestao(r); }
-  else if (k === 's') { if (!foraDosCortes(r)) { r.sequencia = r.sequencia === false; mudou(r.i); } }
+  else if (k === 's') { if (!usaSequencia()) toast(t('Para usar a sequência única, marque-a na tela Exportar.')); else if (!foraDosCortes(r)) { r.sequencia = r.sequencia === false; mudou(r.i); } }
   else decide(r.i, k === 'a' ? 'aproveitar' : 'descartar');
 }
 const semSugestao = (r) => { if (document.body.classList.contains('tem-ia')) toast(r.decisao ? t('Este vídeo já tem uma decisão sua.') : t('Não há sugestão da IA para confirmar neste vídeo.'), 'troca', 2500); };
@@ -840,8 +895,10 @@ function fechaConf() { $('#conf').classList.remove('on'); zeraConf(); travaFundo
 const viu = (i) => { if (CF.naTela.has(i) && CF.prontas.has(i)) CF.vistos.add(i); };
 function linhaConf(r, s) {
   return `<section class="conf-v" id="conf${r.i}" data-i="${r.i}"><div class="conf-t"><span class="num">${r.i + 1}</span><span class="conf-nome"><b data-sem-traducao>${esc(r.nome)}</b> · <span data-sem-traducao>${dataDe(r)} · ${Math.round(r.dur)} s</span></span>
-      <span class="selo ia" data-e data-duvida="${s ? 1 : ''}"></span><button class="btn peq" data-act="tembicho" aria-label="${t('Tem animal')} · ${esc(r.nome)}">${t('Tem animal')}</button></div>
-    <div class="tira" data-i="${r.i}">${instantes(r.dur, s).map((f, k) => `<button class="foto-c${f.duvida ? ' duvida' : ''}" data-t="${f.t.toFixed(1)}" ${k ? 'tabindex="-1"' : ''} title="${t('Assistir a partir daqui')}" aria-label="${t('Assistir a partir daqui')} · ${fmtT(f.t)}"><img loading="lazy" src="media/foto/${r.i}-${Math.min(Math.floor(f.t), Math.floor(r.dur) - 1)}.jpg" alt=""><i>${f.duvida ? t('dúvida') + ' · ' : ''}${fmtT(f.t).slice(0, -2)}</i></button>`).join('')}</div></section>`;
+      <span class="selo ia" data-e data-duvida="${s?.duvida ? 1 : ''}"></span><button class="btn peq" data-act="tembicho" aria-label="${t('Tem animal')} · ${esc(r.nome)}">${t('Tem animal')}</button></div>
+    <div class="tira" data-i="${r.i}">${instantes(r.dur, s, 6, r.ia.mov).map((f, k) => `<button class="foto-c${f.duvida ? ' duvida' : ''}" data-t="${f.t.toFixed(1)}" ${k ? 'tabindex="-1"' : ''}
+      title="${t('Assistir a partir daqui')}" aria-label="${t('Assistir a partir daqui')} · ${fmtT(f.t)}"><img loading="lazy" src="media/foto/${r.i}-${Math.min(Math.floor(f.t), Math.floor(r.dur) - 1)}.jpg" alt=""><i>${
+      f.duvida ? t('dúvida') + ' · ' : ''}${fmtT(f.t).slice(0, -2)}</i></button>`).join('')}</div></section>`;
 }
 function desenhaConf() {
   const L = $('#confLista'), novos = S.regs.filter((r) => IA.vazio(r) && !CF.ids.includes(r.i)).map((r) => [r, suspeita(r.ia)]).sort(([a, x], [b, y]) => (y ? y.f : 0) - (x ? x.f : 0) || a.i - b.i);
@@ -931,7 +988,7 @@ async function mudaSaida() {
 function desenhaExportar() {
   const c = contagens(), aprov = S.regs.filter((r) => r.decisao === 'aproveitar');
   const trechos = aprov.reduce((s, r) => s + Math.max(1, r.trechos.length), 0), dur = aprov.reduce((s, r) => s + durTrechos(r), 0);
-  $('#exNumeros').innerHTML = [[c.aproveitar, t('Aproveitar')], [trechos, t('trechos a cortar')], [fmtDur(dur), t('duração dos cortes')], [c.descartar, t('Descartar')]]
+  $('#exNumeros').innerHTML = [[c.aproveitar, t('Aproveitar')], [trechos, tp(trechos, 'trecho a cortar', 'trechos a cortar')], [fmtDur(dur), t('duração dos cortes')], [c.descartar, t('Descartar')]]
     .map(([n, rot]) => `<div class="numero"><b data-sem-traducao>${n}</b><span>${rot}</span></div>`).join('');
   const avisos = [], ult = (S.exportacoes || []).at(-1);
   if (S.interrompida && !S.exportando) avisos.push('⚠ ' + textoInterrompida());
@@ -943,7 +1000,9 @@ function desenhaExportar() {
   if (c.fora && !opcoes().cortes) avisos.push(tp(c.fora, '{n} registro fora da sequência única não será exportado, porque os cortes individuais estão desligados.', '{n} registros fora da sequência única não serão exportados, porque os cortes individuais estão desligados.'));
   else if (c.fora && opcoes().juntar) avisos.push(tp(c.fora, '{n} registro fica fora da sequência única (vai só para os cortes).', '{n} registros ficam fora da sequência única (vão só para os cortes).'));
   const soDesc = !c.aproveitar && c.descartar > 0, naFila = IA.faltam();
-  if (c.ia) avisos.unshift('⚠ ' + tp(c.ia, 'Falta conferir {n} sugestão da IA. Sem a sua confirmação, ela não vale: o vídeo vai inteiro, como os outros sem decisão.', 'Falta conferir {n} sugestões da IA. Sem a sua confirmação, elas não valem: os vídeos vão inteiros, como os outros sem decisão.'));
+  if (opcoes().juntar && !c.fora) avisos.push(t('Para tirar um vídeo da sequência única, desmarque a caixa no quadro dele, em Registros.'));
+  $('#exSugestoes').hidden = !c.ia || S.exportando;
+  $('#exSugestoesTexto').innerHTML = `<b>${tp(c.ia, 'Falta conferir {n} sugestão da IA', 'Falta conferir {n} sugestões da IA')}</b><p class="mut small">${tp(c.ia, 'Sem a sua confirmação, ela não vale: o vídeo vai inteiro, como os outros sem decisão.', 'Sem a sua confirmação, elas não valem: os vídeos vão inteiros, como os outros sem decisão.')}</p>`;
   if (naFila) avisos.unshift('⚠ ' + tp(naFila, 'A IA ainda não olhou {n} vídeo sem decisão.', 'A IA ainda não olhou {n} vídeos sem decisão.'));
   if (soDesc && opcoes().descartados && !(c.pendente && (opcoes().cortes || pSeq))) avisos.push(t('Nenhum registro aproveitado: só os descartados serão copiados.'));
   $('#exAviso').innerHTML = avisos.map((a) => `<div>${esc(a)}</div>`).join('');
@@ -961,7 +1020,7 @@ function desenhaExportar() {
   $('#exMotivo').hidden = S.exportando || !nada;
 }
 
-let timer = null;
+let ronda = 0;   // só a última espera vale: a anterior para sozinha
 function mostraProg() {
   $('#prog').hidden = false; $('#progErro').hidden = $('#progFim').hidden = $('#progFeita').hidden = $('#economia').hidden = true; $('#btnAbrirSaida').hidden = $('#conheca').hidden = true; $('#btnCancelar').hidden = false;
   poePct(0); $('#progTexto').textContent = t('Preparando');
@@ -981,7 +1040,9 @@ function mostraEconomia(x) {
   const total = x.original[1], menos = total - x.fica, pct = Math.floor(100 * menos / total), soSeq = !x.cortes[0] && x.sequencia[0], maior = Math.max(total, x.cortes[1], x.sequencia[1]);
   const linhas = [['original', t('Pasta original'), x.original], ['cortes', t('Cortes'), x.cortes], ['seq', t('Sequência única'), x.sequencia], ['desc', t('Descartados'), x.descartados],
     ['ia', t('Descartados pela IA'), x.ia], ['resto', t('Só na pasta original'), x.so_original]].filter(([, , [n]]) => n);
-  const titulo = pct > 0 ? `<b>${porcento(pct)}</b><span>${t('menos espaço')}</span><small>${t('{t} de economia', { t: fmtMB(menos) })}</small>` : `<b>${porcento(0)}</b><span>${t('sem economia')}</span><small>${menos < -total / 100 ? t('os cortes ocupam {t} a mais que a pasta original', { t: fmtMB(-menos) }) : t('os cortes ocupam o mesmo que a pasta original')}</small>`;
+  const [frase, detalhe] = pct > 0 ? [t('menos espaço'), t('{t} de economia', { t: fmtMB(menos) })]
+    : [t('sem economia'), menos < -total / 100 ? t('os cortes ocupam {t} a mais que a pasta original', { t: fmtMB(-menos) }) : t('os cortes ocupam o mesmo que a pasta original')];
+  const titulo = `<b>${porcento(Math.max(0, pct))}</b><span>${frase}</span><small>${detalhe}</small>`;
   const nota = pct <= 0 ? t('Nada foi apagado: os originais continuam no lugar.') : !x.cortes[0] && !soSeq ? t('Essa é a economia se você apagar os descartados da pasta original. Por enquanto nada foi apagado: os originais continuam no lugar.')
     : soSeq ? t('Essa é a economia se você guardar só a sequência única e apagar o resto. Por enquanto nada foi apagado: os originais continuam no lugar.')
       : t('Essa é a economia se você guardar só os cortes e apagar o resto. Por enquanto nada foi apagado: os originais continuam no lugar.');
@@ -1000,14 +1061,17 @@ async function exporta(modo) {
     S.exportando = false; S.modo = ''; IA.trava(false); desenhaEtapas(); desenhaRodape(); desenhaExportar(); vaiAoProg(); return; }
   acompanha();
 }
-function acompanha() {
-  clearInterval(timer);
-  timer = setInterval(async () => {
-    const j = await api('/api/andamento').catch(() => null); if (!j) return;
+async function acompanha() {
+  const esta = ++ronda;
+  for (;;) {
+    await new Promise((f) => { setTimeout(f, 700); });
+    const j = await api('/api/andamento').catch(() => null); if (esta !== ronda) return;
+    if (!j) continue;
+    if (j.status === 'parado') return void voltou();   // o programa foi fechado no meio e já está aberto de novo
     poePct(j.pct || 0);
     $('#progTexto').textContent = `${j.fase || ''}${j.total ? `  (${j.feito}/${j.total})` : ''}`;
     if (j.status !== 'rodando') {
-      clearInterval(timer); S.exportando = false; IA.trava(false);
+      S.exportando = false; IA.trava(false);
       S.interrompida = j.status === 'pronto' || !j.prontos ? null : { modo: j.modo, prontos: j.prontos };
       if (j.exportacoes) S.exportacoes = j.exportacoes;
       desenhaPastaInfo(); $('#btnCancelar').hidden = true; desenhaEtapas(); desenhaRodape(); desenhaExportar();
@@ -1019,8 +1083,22 @@ function acompanha() {
         $('#btnAbrirSaida').hidden = !j.prontos;
       }
       if (S.etapa === 3) $('#prog').scrollIntoView({ block: 'nearest', behavior: 'smooth' });   // o quadro cresceu: mostra até o botão de abrir a pasta
+      return;
     }
-  }, 700);
+  }
+}
+// O programa foi fechado e aberto de novo com esta página aberta: ele não sabe mais qual era a pasta (nada carregaria), então a página abre de novo a dela.
+async function voltou() {
+  if (S.abrindo || !S.regs.length) return;
+  const n = S.etapa, exportava = S.exportando; ronda++; S.exportando = false; IA.trava(false);
+  if ($('#player').classList.contains('on')) fechaPlayer();
+  if (confAberta()) fechaConf();
+  await abrePasta(S.pasta); if (!S.regs.length) return;
+  vai(n); $('#avisoFechado').hidden = true;
+  if (!exportava) return;
+  $('#prog').hidden = false; $('#btnCancelar').hidden = true; $('#btnAbrirSaida').hidden = !S.interrompida?.prontos;
+  $('#progTexto').textContent = t('O programa foi fechado antes de a exportação terminar.')
+    + ' ' + (S.interrompida?.prontos ? tp(S.interrompida.prontos, '{n} arquivo já ficou pronto.', '{n} arquivos já ficaram prontos.') + ' ' + t('Exporte de novo do mesmo jeito para continuar de onde parou.') : t('Exporte de novo.'));
 }
 
 // Página recarregada (ou idioma trocado) no meio de uma exportação: reabre a pasta dela e volta a mostrar o andamento e o Cancelar.
@@ -1095,6 +1173,9 @@ async function inicia() {
   $('#btnVoltar').onclick = () => vai(S.etapa - 1);
   $('#btnProx').onclick = () => vai(S.etapa + 1);
   ['#opCortes', '#opJuntar', '#opDesc'].forEach((s) => { $(s).onchange = desenhaExportar; });
+  $('#btnConferirSug').onclick = () => { const r = S.regs.find((x) => IA.sugestao(x)); vai(2); if (!r) return; S.filtro = IA.estado(r) === 'achou' ? 'iabicho' : 'iagente'; S.fixo = -1; marcaParou(r.i); desenhaFiltros(); aplicaFiltro(); mostraParou(); focaParou(); };
+  $('#recentes').ontoggle = () => { if (!$('#recentes').hidden) guardaLocal('triagem:recentesAberta', $('#recentes').open); };
+  document.addEventListener('click', (e) => { const a = $('.atalhos-reg'); if (a.open && !a.contains(e.target)) a.open = false; });
   $('#btnReforcar').onclick = () => exporta('reforcar'); $('#btnManter').onclick = () => exporta('manter');
   $('#btnCancelar').onclick = () => api('/api/cancelar', {});
   $('#btnAbrirSaida').onclick = () => api('/api/abrir-saida', {});
@@ -1107,10 +1188,11 @@ async function inicia() {
   window.addEventListener('pagehide', () => { gravaJa(true); });   // fechou ou recarregou logo depois de marcar: não perde a última marca
   $('#btnReabre').onclick = reabre;
   let falhas = 0;   // avisa o servidor que a página continua aberta; se o terminal foi fechado, a página diz (2 falhas seguidas)
-  setInterval(() => { api('/api/leitura').then(() => { falhas = 0; $('#avisoFechado').hidden = true; })
+  setInterval(() => { api('/api/leitura').then((l) => { falhas = 0; $('#avisoFechado').hidden = true; if (l.id === '') voltou(); })
     .catch((e) => { if (e instanceof TypeError && !V.atualizando && ++falhas >= 2) $('#avisoFechado').hidden = false; }); }, 5000);
   vai(1);
   vigiaVersao();
+  desenhaRecentes();
   await diagnostico();
   const re = sessionStorage.getItem('reabrir') || '';
   sessionStorage.removeItem('reabrir');

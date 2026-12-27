@@ -1,10 +1,12 @@
 // Detecção de animais, pessoas e veículos: só as contas (sem tela e sem rede), usadas pela página, pelo ia-trabalho.js e pelos testes.
-export const MODELO = 'apa-rtdetr-c-1';   // muda quando o modelo ou a conta mudarem: os resultados antigos são refeitos
+export const MODELO = 'apa-rtdetr-c-2';   // muda quando o modelo ou a conta mudarem: os resultados antigos são refeitos
 export const LADO = 640, RITMO = 4;       // quadro que o modelo pede e quadros por segundo de vídeo
 export const G = 160;                     // o movimento é medido em blocos de 4 x 4 pontos (160 x 160)
 const JANELA = 11;                        // quadros para trás em que o movimento ainda conta (quase 3 s): o animal que acabou de parar
 const MEXEU = 8, PARTE = 0.06;            // um bloco mudou mais que isto; e mudaram pelo menos 6% dos blocos dentro da caixa
 export const MINIMA = 0.2;                // abaixo disto a detecção nem é guardada
+const PAUSA = 8, PASSEIO = 0.15;           // a mesma coisa pode sumir por 2 s; e só é um bicho que parou se antes saiu do lugar (15% do tamanho dela)
+const SOZINHO = 80, SEGUIDOS = 8, MEDIA = 30;   // um quadro só, mas muito certo, vale (animal que passa correndo); e certeza baixa vale se durar 2 s seguidos se mexendo (animal pequeno)
 const PARTE_NOME = 0.15;                  // um tipo entra no nome da sugestão se apareceu em pelo menos 15% dos quadros do tipo principal
 
 // Sensibilidade: certeza que basta onde algo se mexeu, certeza exigida onde nada se mexeu (toco, galho, sombra) e quantos quadros próximos.
@@ -64,51 +66,95 @@ function mesma(a, b) {
 
 const dois = (c) => String(Math.min(99, Math.round(c * 100))).padStart(2, '0');
 
-// Junta os quadros de um vídeo: `poe` recebe as caixas do quadro; as notas saem um quadro depois, porque o movimento do seguinte também conta.
-// Resultado: { n: quadros, animal: [m, p], pessoa: [m, p], veiculo: [m, p] }, só com os tipos que apareceram. São 2 algarismos por quadro (certeza de
-// 00 a 99): m = a melhor caixa em que algo se mexeu, p = a melhor caixa de todas.
+// Segue cada caixa de um quadro para o outro, pelo lugar em que está. Devolve as que andaram pela cena, com a certeza que tinham andando: o animal que anda
+// e depois para continua sendo o animal enquanto estiver ali. O toco com uma folha balançando na frente não sai do lugar, e por isso fica de fora.
+function andaram(quadros) {
+  const perto = (a, b) => { const w = Math.min(a[3], b[3]) - Math.max(a[1], b[1]), h = Math.min(a[4], b[4]) - Math.max(a[2], b[2]), area = (c) => (c[3] - c[1]) * (c[4] - c[2]); return w <= 0 || h <= 0 ? 0 : w * h / (area(a) + area(b) - w * h); };
+  const todas = []; let abertas = [];
+  quadros.forEach((L, i) => {
+    abertas = abertas.filter((x) => i - x.fim <= PAUSA); const livres = new Set(abertas);
+    for (const c of L) {
+      let x = null, melhor = 0.3;
+      for (const o of livres) { const v = perto(o.ultima, c); if (v > melhor) { melhor = v; x = o; } }
+      if (x) livres.delete(x); else { x = { caixas: [] }; todas.push(x); abertas.push(x); }
+      x.caixas.push([i, c]); x.ultima = c; x.fim = i;
+    }
+  });
+  return todas.filter((x) => {
+    const vivas = x.caixas.map(([, c]) => c).filter((c) => c[6]), lado = (c) => Math.max(0.02, Math.min(c[3] - c[1], c[4] - c[2]));
+    x.certeza = vivas.map((c) => c[0]).sort((a, b) => b - a)[1] || 0;   // a segunda maior: um quadro sozinho não basta
+    const vao = (a, b) => (Math.max(...vivas.map((c) => c[a] + c[b])) - Math.min(...vivas.map((c) => c[a] + c[b]))) / 2;
+    return x.certeza > 0 && Math.hypot(vao(1, 3), vao(2, 4)) >= PASSEIO * Math.max(...vivas.map(lado));
+  });
+}
+// Caixas de cada quadro, [certeza, x0, y0, x1, y1, tipo, algo se mexeu nela?] -> { n: quadros, animal: [m, p], pessoa: [m, p], veiculo: [m, p] }, só com os
+// tipos que apareceram. São 2 algarismos por quadro (certeza de 00 a 99): m = a melhor caixa em que algo se mexeu (ou de um animal que andou e parou),
+// p = a melhor caixa de todas.
+export function notas(quadros) {
+  const r = { n: quadros.length }, seguidas = andaram(quadros);
+  TIPOS.forEach((nome, tipo) => {
+    const m = quadros.map((L) => Math.max(0, ...L.filter((c) => c[5] === tipo && c[6]).map((c) => c[0]))), p = quadros.map((L) => Math.max(0, ...L.filter((c) => c[5] === tipo).map((c) => c[0])));
+    for (const x of seguidas) for (const [i, c] of x.caixas) if (c[5] === tipo) m[i] = Math.max(m[i], Math.min(c[0], x.certeza));
+    if (p.some((v) => v)) r[nome] = [m, p].map((v) => v.map(dois).join(''));
+  });
+  return r;
+}
+
+// Junta os quadros de um vídeo: `poe` recebe as caixas do quadro; elas só são guardadas um quadro depois, porque o movimento do seguinte também conta.
+// Além das notas, `mov` diz quanto a imagem mudou em cada quadro (2 algarismos): é por ele que a conferência escolhe as fotos.
 export class Vigia {
-  constructor() { this.antes = null; this.mapas = []; this.espera = null; this.n = 0; this.notas = TIPOS.map(() => ['', '']); }
+  constructor() { this.antes = null; this.mapas = []; this.espera = null; this.quadros = []; this.mov = ''; }
   move(rgb) {   // antes de `poe`, para todo quadro (mesmo os que o modelo pula em PC sem placa de vídeo)
-    const g = cinza(rgb);
-    if (this.antes) { this.mapas.push(mexido(this.antes, g)); if (this.mapas.length > JANELA + 2) this.mapas.shift(); }
-    this.antes = g; this.solta();
+    const g = cinza(rgb); let quanto = 0;
+    if (this.antes) { const m = mexido(this.antes, g); quanto = Math.sqrt(m.reduce((a, b) => a + b, 0) / m.length); this.mapas.push(m); if (this.mapas.length > JANELA + 2) this.mapas.shift(); }
+    this.antes = g; this.mov += dois(quanto); this.solta();
   }
   poe(L) { this.espera = L; }
   solta() {
-    if (!this.espera) return;
-    const L = this.espera; this.espera = null; this.n++;
-    this.notas.forEach((x, tipo) => {
-      const meus = L.filter((c) => c[5] === tipo), viva = meus.find((c) => mexeuNaCaixa(c.slice(1, 5), this.mapas));
-      x[0] += dois(viva ? viva[0] : 0); x[1] += dois(meus.length ? meus[0][0] : 0);
-    });
+    if (this.espera) this.quadros.push(this.espera.map((c) => [...c, mexeuNaCaixa(c.slice(1, 5), this.mapas)]));
+    this.espera = null;
   }
-  resultado() {
-    this.solta();
-    const r = { n: this.n }; this.notas.forEach((x, tipo) => { if (/[^0]/.test(x[1])) r[TIPOS[tipo]] = x; });
-    return r;
+  resultado() { this.solta(); const r = notas(this.quadros); return { ...r, mov: this.mov.slice(0, 2 * r.n) }; }
+}
+
+// Quadros em que o tipo se mexeu por 2 s seguidos, mesmo com pouca certeza em cada um. Um quadro sem nota no meio não interrompe: sem placa de vídeo, o
+// modelo olha um quadro sim, um não.
+function seguidos(m, n) {
+  const v = (i) => +m.substr(2 * i, 2), sim = new Array(n).fill(false);
+  for (let i = 0; i < n; i++) {
+    if (!v(i)) continue;
+    let j = i, soma = 0, q = 0;
+    for (; j < n && (v(j) || (j + 1 < n && v(j + 1))); j++) if (v(j)) { soma += v(j); q++; }
+    if (j - i >= SEGUIDOS && soma / q >= MEDIA) sim.fill(true, i, j);
+    i = j;
   }
+  return sim;
 }
 
 // O trecho sugerido: { a, b, tipos, foto }, em segundos: da primeira à última detecção aceita (de qualquer tipo), com as margens, sem passar das pontas
 // do vídeo; tipos = o que apareceu; foto = o instante em que apareceu melhor. null = não achou nada.
 export function sugere(r, dur, cfg = PADRAO) {
   if (!r || !r.n) return null;
-  const [fraca, forte, juntos] = NIVEIS[cfg.nivel] || NIVEIS.alta, ok = new Array(r.n).fill(false), de = {};
+  const [fraca, forte, juntos] = NIVEIS[cfg.nivel] || NIVEIS.alta, ok = new Array(r.n).fill(false), certo = [], de = {};
   for (const tipo of TIPOS) {
     if (!r[tipo]) continue;
     const [m, p] = r[tipo]; de[tipo] = [];
-    for (let i = 0; i < r.n; i++) { de[tipo].push(+m.substr(2 * i, 2) >= fraca || +p.substr(2 * i, 2) >= forte); if (de[tipo][i]) ok[i] = true; }
+    const dura = cfg.nivel === 'baixa' ? [] : seguidos(m, r.n);
+    for (let i = 0; i < r.n; i++) {
+      de[tipo].push(+m.substr(2 * i, 2) >= fraca || +p.substr(2 * i, 2) >= forte || !!dura[i]);
+      if (de[tipo][i]) ok[i] = true;
+      if (+m.substr(2 * i, 2) >= SOZINHO) certo[i] = true;
+    }
   }
-  // um quadro sozinho costuma ser reflexo: vale quando outro concorda em até 1 segundo
-  const vale = ok.map((v, i) => v && (juntos < 2 || ok.slice(Math.max(0, i - RITMO), i).includes(true) || ok.slice(i + 1, i + 1 + RITMO).includes(true)));
+  // um quadro sozinho costuma ser reflexo: vale quando outro concorda em até 1 segundo, ou quando a certeza é muito alta
+  const vale = ok.map((v, i) => v && (juntos < 2 || certo[i] || ok.slice(Math.max(0, i - RITMO), i).includes(true) || ok.slice(i + 1, i + 1 + RITMO).includes(true)));
   const a = vale.indexOf(true), b = vale.lastIndexOf(true);
   if (a < 0) return null;
   // o nome que apareceu em poucos quadros perto do principal costuma ser confusão do modelo: não entra na lista
   const conta = TIPOS.map((tipo) => (de[tipo] || []).filter((v, i) => v && vale[i]).length), maior = Math.max(...conta);
   const cent = (x) => Math.round(x * 100) / 100, tipos = TIPOS.filter((_, k) => conta[k] > 0 && conta[k] >= PARTE_NOME * maior);
   // a foto do vídeo na lista: o quadro com mais certeza (do animal, se houver), contando os vizinhos, porque numa ponta ele pode estar entrando ou saindo da cena
-  const [m, p] = r[tipos[0]], nota = (i) => (vale[i] && de[tipos[0]][i] ? Math.max(...[[m, fraca], [p, forte]].map(([x, min]) => (+x.substr(2 * i, 2) >= min ? +x.substr(2 * i, 2) : 0))) : 0);
+  const [m, p] = r[tipos[0]], nota = (i) => (vale[i] && de[tipos[0]][i] ? Math.max(1, +m.substr(2 * i, 2), +p.substr(2 * i, 2) >= forte ? +p.substr(2 * i, 2) : 0) : 0);
   let foto = a, melhor = 0;
   for (let i = a; i <= b; i++) { const f = nota(i) && nota(i - 1) + 2 * nota(i) + nota(i + 1); if (f > melhor) { melhor = f; foto = i; } }
   return { a: cent(Math.max(0, a / RITMO - cfg.antes)), b: cent(Math.min(dur, b / RITMO + cfg.depois)), tipos, foto: cent(Math.min(dur, foto / RITMO)) };
@@ -118,21 +164,28 @@ export function sugere(r, dur, cfg = PADRAO) {
 // de um vídeo lido pela metade não dá para dizer que não há nada nele.
 export const leuTudo = (r, dur) => !!r && !r.erro && r.n > 0 && r.n >= 0.8 * dur * RITMO - RITMO;
 // A melhor suspeita num desses vídeos: { t: em que segundo, f: força }. O que se mexeu, mesmo com pouca certeza, vale mais que algo parado. null = nenhuma.
+// Só é dúvida de verdade (`duvida`: "olhe bem") o que se mexeu com 30% de certeza ou mais: avisar em quase todo vídeo faria a pessoa não olhar em nenhum.
 export function suspeita(r) {
   let melhor = null;
   for (const tipo of TIPOS) {
     if (!r || !r[tipo]) continue;
     for (let i = 0; i < r.n; i++) {
       const m = +r[tipo][0].substr(2 * i, 2), p = +r[tipo][1].substr(2 * i, 2), f = m >= 100 * MINIMA ? 100 + m : p >= 60 ? p : 0;
-      if (f > (melhor ? melhor.f : 0)) melhor = { t: i / RITMO, f };
+      if (f > (melhor ? melhor.f : 0)) melhor = { t: i / RITMO, f, duvida: f >= 130 };
     }
   }
   return melhor;
 }
-// Os instantes das fotos que mostram o vídeo inteiro: espalhados por igual, e a mais perto da suspeita passa a ser o próprio instante dela.
-export function instantes(dur, s, n = 6) {
-  const L = Array.from({ length: n }, (_, k) => ({ t: dur * (k + 0.5) / n }));
-  if (s) L[Math.min(n - 1, Math.floor(n * s.t / Math.max(dur, 0.1)))] = { t: Math.min(s.t, dur), duvida: true };
+// Os instantes das fotos que mostram o vídeo inteiro: uma por parte igual do vídeo. Em cada parte, o momento em que a imagem mais mudou (`mov`), para o
+// animal que passa correndo não cair entre duas fotos; sem nada que se destaque, o meio dela. A mais perto da suspeita passa a ser o próprio instante dela.
+export function instantes(dur, s, n = 6, mov = '') {
+  const L = Array.from({ length: n }, (_, k) => {
+    const de = Math.ceil(dur * k / n * RITMO), ate = Math.min(mov.length / 2, Math.ceil(dur * (k + 1) / n * RITMO)), v = [];
+    for (let i = de; i < ate; i++) v.push(+mov.substr(2 * i, 2));
+    const mais = Math.max(...v), comum = [...v].sort((a, b) => a - b)[v.length >> 1];
+    return { t: v.length > 2 && mais >= comum + 8 ? (de + v.indexOf(mais)) / RITMO : dur * (k + 0.5) / n };
+  });
+  if (s) L[Math.min(n - 1, Math.floor(n * s.t / Math.max(dur, 0.1)))] = { t: Math.min(s.t, dur), ...(s.duvida ? { duvida: true } : {}) };
   return L;
 }
 
@@ -147,10 +200,11 @@ export function daIa(x, tamanho, mod) {
     if (!Array.isArray(x[tipo]) || x[tipo].length !== 2 || x[tipo].some((s) => typeof s !== 'string' || s.length !== 2 * x.n || !/^\d*$/.test(s))) return null;
     r[tipo] = [...x[tipo]];
   }
+  if (typeof x.mov === 'string' && x.mov.length === 2 * x.n && /^\d*$/.test(x.mov)) r.mov = x.mov;
   return r;
 }
 export function paraGuardar(ia, tamanho, mod) {
-  const r = { modelo: MODELO, tam: tamanho, mod, n: ia.n }; TIPOS.forEach((x) => { if (ia[x]) r[x] = ia[x]; }); if (ia.erro) r.erro = true;
+  const r = { modelo: MODELO, tam: tamanho, mod, n: ia.n }; TIPOS.forEach((x) => { if (ia[x]) r[x] = ia[x]; }); if (ia.mov) r.mov = ia.mov; if (ia.erro) r.erro = true;
   return r;
 }
 

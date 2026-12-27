@@ -4,8 +4,8 @@ import { t, tp } from './i18n.js';
 import { NIVEIS, PADRAO, RITMO, sugere, daIa, paraGuardar, leuTudo } from './ia-regra.js';
 
 const $ = (s) => document.querySelector(s);
-const le = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
-const poe = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { /* sem storage */ } };
+export const guardado = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
+export const guardaLocal = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { /* sem storage */ } };
 
 export const cfg = { ...PADRAO };
 const E = { tem: false, pode: false, bytes: 0, estado: '', w: null, abrindo: null, motor: '', placa: null, atual: -1, frente: -1, feitos: 0, tent: {}, falhas: 0, semPlaca: false,
@@ -77,7 +77,7 @@ function pegaVez() {
 
 async function comeca() {
   const pasta = P.S.id;
-  poe(chavePausa(), null);
+  guardaLocal(chavePausa(), null);
   E.estado = 'rodando'; E.motivo = ''; desenha(); P.redesenha();
   await pegaVez();
   if (P.S.id !== pasta || !['rodando', 'outraAba'].includes(E.estado)) { if (E.solta) E.solta(); return; }
@@ -168,8 +168,8 @@ function salva(L) {
   const pasta = P.S.pasta, ia = {}; L.forEach((r) => { ia[r.nome] = paraGuardar(r.ia, r.tamanho, r.mod); });
   if (!L.length) return Promise.resolve();
   P.avisaAbas({ id: P.S.id, ia });
-  const local = () => poe(chaveFalta(pasta), { ...(le(chaveFalta(pasta)) || {}), ...ia });   // cartão protegido: fica no navegador, como as marcas
-  return P.api('/api/ia', { pasta, ia }).then((j) => { if (!j.ok) local(); else if (le(chaveFalta(pasta)) && P.S.pasta === pasta) { if (L.length >= P.S.regs.filter((r) => r.ia).length) poe(chaveFalta(pasta), null); else return reenvia(); } }).catch(local);
+  const local = () => guardaLocal(chaveFalta(pasta), { ...(guardado(chaveFalta(pasta)) || {}), ...ia });   // cartão protegido: fica no navegador, como as marcas
+  return P.api('/api/ia', { pasta, ia }).then((j) => { if (!j.ok) local(); else if (guardado(chaveFalta(pasta)) && P.S.pasta === pasta) { if (L.length >= P.S.regs.filter((r) => r.ia).length) guardaLocal(chaveFalta(pasta), null); else return reenvia(); } }).catch(local);
 }
 export const reenvia = () => salva(P.S.regs.filter((r) => r.ia));   // a pessoa mudou a pasta de salvar
 export function deOutraAba(ia) {
@@ -181,7 +181,7 @@ export function deOutraAba(ia) {
 // ------------------------------------------------------------------ tempo
 function guardaRitmo(ms) {
   if (!(ms > 0)) return;
-  E.ritmo = { motor: E.motor, ms: E.ritmo && E.ritmo.motor === E.motor ? E.ritmo.ms * 0.7 + ms * 0.3 : ms }; poe('ia:ritmo', E.ritmo);
+  E.ritmo = { motor: E.motor, ms: E.ritmo && E.ritmo.motor === E.motor ? E.ritmo.ms * 0.7 + ms * 0.3 : ms }; guardaLocal('ia:ritmo', E.ritmo);
 }
 function tempo() {   // segundos que faltam, pelo ritmo medido neste PC
   if (!E.ritmo) return 0;
@@ -202,7 +202,7 @@ async function mede() {
 export async function abriu(doDisco) {   // pasta nova na tela
   const S = P.S, id = S.id;
   para(''); E.tent = {}; E.falhas = 0; E.motivo = ''; E.lenta = false;
-  const local = le(chaveFalta(S.pasta)) || {}, tudo = { ...(doDisco || {}), ...local };
+  const local = guardado(chaveFalta(S.pasta)) || {}, tudo = { ...(doDisco || {}), ...local };
   // antes de perguntar ao programa se a detecção está instalada: assim cada quadro já pede a foto certa, uma vez só
   S.regs.forEach((r) => { r.ia = daIa(Object.hasOwn(tudo, r.nome) ? tudo[r.nome] : null, r.tamanho, r.mod); P.foto(r); });
   Object.assign(E, await P.api('/api/ia').catch(() => ({})));
@@ -213,7 +213,7 @@ export async function abriu(doDisco) {   // pasta nova na tela
   if (Object.keys(local).length) reenvia();
   const ja = S.regs.some((r) => r.ia);
   if (!pendentes().length) E.estado = ja ? 'pronta' : '';
-  else if (le(chavePausa())) E.estado = 'pausada';
+  else if (guardado(chavePausa())) E.estado = 'pausada';
   else if (cfg.sempre || ja) { comeca(); return; }   // já tinha começado: continua de onde parou, só com os vídeos novos ou alterados
   else { E.estado = 'pergunta'; mede(); }
   P.redesenha(); desenha();
@@ -290,19 +290,19 @@ export function desenha() {
 async function acao(x) {
   if (x === 'comeca') comeca();
   else if (x === 'agoraNao') para('depois');
-  else if (x === 'pausa') { poe(chavePausa(), true); para('pausada'); P.redesenha(); P.S.regs.forEach((r) => P.atualiza(r.i)); }
+  else if (x === 'pausa') { guardaLocal(chavePausa(), true); para('pausada'); P.redesenha(); P.S.regs.forEach((r) => P.atualiza(r.i)); }
   else if (x === 'conferir') P.confere();
   else if (x === 'reabre') P.reabre();
   else if (x === 'denovo') { E.falhas = 0; E.semPlaca = false; comeca(); }
   else if (x === 'refaz') { P.S.regs.forEach((r) => { if (r.ia && estado(r) === 'erro') { r.ia = null; P.atualiza(r.i); } }); E.tent = {}; comeca(); }
-  else if (x === 'dispensa') { cfg.semOferta = true; poe('ia:cfg', cfg); desenha(); }
+  else if (x === 'dispensa') { cfg.semOferta = true; guardaLocal('ia:cfg', cfg); desenha(); }
   else if (x === 'instala') { try { await P.instala(); } catch (e) { P.toast(e.message, 'err', 8000); } }
 }
 function mudaAjuste(k, v) {
   if (k === 'antes' || k === 'depois') v = Math.min(60, Math.max(0, Number.isFinite(+v) && v !== '' ? +v : PADRAO[k]));
   if (k === 'nivel' && !NIVEIS[v]) v = PADRAO.nivel;
-  cfg[k] = v; poe('ia:cfg', cfg); E.versao++; mostraAjustes();
-  if (k === 'placa') { E.ritmo = null; E.semPlaca = false; poe('ia:ritmo', null); if (E.estado === 'rodando') { desliga(); liga().then(proximo).catch((e) => falhou(-1, e.message)); } else if (E.estado === 'pergunta') { desliga(); mede(); } }
+  cfg[k] = v; guardaLocal('ia:cfg', cfg); E.versao++; mostraAjustes();
+  if (k === 'placa') { E.ritmo = null; E.semPlaca = false; guardaLocal('ia:ritmo', null); if (E.estado === 'rodando') { desliga(); liga().then(proximo).catch((e) => falhou(-1, e.message)); } else if (E.estado === 'pergunta') { desliga(); mede(); } }
   P.S.regs.forEach((r) => { if (r.ia) P.atualiza(r.i, true); });
   P.redesenha(); desenha();
 }
@@ -312,13 +312,13 @@ function mostraAjustes() {
 
 export function inicia(pagina) {
   P = pagina;
-  const g = le('ia:cfg') || {};   // só os valores conhecidos
+  const g = guardado('ia:cfg') || {};   // só os valores conhecidos
   if (NIVEIS[g.nivel]) cfg.nivel = g.nivel;
   if (g.margens !== 2 && g.antes === 3 && g.depois === 5) delete g.antes, delete g.depois;   // era o padrão antigo, guardado junto com outro ajuste: a pessoa não o escolheu
   cfg.margens = 2;
   ['antes', 'depois'].forEach((k) => { if (Number.isFinite(g[k]) && g[k] >= 0 && g[k] <= 60) cfg[k] = g[k]; });
   ['sempre', 'placa', 'semOferta'].forEach((k) => { if (typeof g[k] === 'boolean') cfg[k] = g[k]; });
-  const r = le('ia:ritmo'); if (r && r.ms > 0) E.ritmo = { motor: String(r.motor), ms: +r.ms };
+  const r = guardado('ia:ritmo'); if (r && r.ms > 0) E.ritmo = { motor: String(r.motor), ms: +r.ms };
   mostraAjustes();
   const el = $('#ia');
   el.addEventListener('click', (e) => { const x = e.target.closest('[data-ia]'); if (x) acao(x.dataset.ia); });

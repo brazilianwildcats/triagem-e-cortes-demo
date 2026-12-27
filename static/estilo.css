@@ -39,6 +39,7 @@
   --agulha: #ffd54a;
   --tira-fora: rgba(0, 20, 13, .66);
   --alca: #fff;
+  --larga: clamp(1280px, 90vw, 2200px);
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;}
 /* tema escuro (22/12/2026): as cores originais do programa; bordas e textos apagados mais claros para manter o contraste */
@@ -75,7 +76,7 @@ img {max-width: 100%;}
 .btn-tema .sol,
 [data-tema=escuro] .btn-tema .lua {display: none;}
 [data-tema=escuro] .btn-tema .sol {display: block;}
-.topo .in {max-width: 1280px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; gap: 28px;}
+.topo .in {max-width: var(--larga); margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; gap: 18px;}
 .marca {display: flex; align-items: center; gap: 10px; white-space: nowrap;}
 .marca .logo {width: 30px; height: 30px; flex: none;}
 .marca .logo img {width: 30px; height: 30px; display: block;}
@@ -95,13 +96,13 @@ img {max-width: 100%;}
 .etapa.atual {color: var(--text); border-color: var(--line-strong); background: var(--surface);}
 .etapa.atual .num {background: var(--gold); color: var(--forest);}
 .etapa:not(:disabled):not(.atual):hover {background: var(--surface); color: var(--text);}
-main {flex: 1; width: 100%; max-width: 1280px; margin: 0 auto; padding: 28px 24px 120px;}
+main {flex: 1; width: 100%; max-width: var(--larga); margin: 0 auto; padding: 28px 24px 120px;}
 .tela {display: none; animation: entra .18s ease-out;}
 .tela.on {display: block;}
 @keyframes entra { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .cab {display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px;}
 h1 {font: 650 26px/1.2 var(--font-display); margin: 0 0 6px;}
-.sub {color: var(--muted); margin: 0; max-width: 760px;}
+.sub {color: var(--muted); margin: 0; max-width: 860px;}
 h2 {font: 650 18px/1.3 var(--font-display); margin: 0 0 4px;}
 h3 {font-size: 15px; font-weight: 650; margin: 0 0 6px; color: var(--text);}
 .mut {color: var(--muted);}
@@ -165,7 +166,7 @@ input[type=range] {accent-color: var(--accent);}
   transition: border-color .12s, opacity .12s;}
 .reg {content-visibility: auto; contain-intrinsic-size: auto 430px;}
 .reg.falta {border-color: var(--gold-2);}
-.reg.exc .foto img {opacity: .4;}
+.reg.exc .foto img {opacity: .4; filter: grayscale(.8);}
 .reg.exc .foto:hover img {opacity: .8;}
 .reg .foto {position: relative; cursor: pointer; background: #000;}
 .reg .foto img {width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block;}
@@ -173,7 +174,7 @@ input[type=range] {accent-color: var(--accent);}
   background: rgba(0,0,0,.35);}
 .reg .foto:hover .play {opacity: 1;}
 .reg .foto .play span {background: rgba(0,0,0,.6); border: 1px solid rgba(255,255,255,.3); border-radius: 999px; padding: 8px 16px; font-weight: 600;}
-.reg .foto .tags {position: absolute; left: 8px; bottom: 8px; display: flex; gap: 5px; flex-wrap: wrap;}
+.reg .foto .tags {position: absolute; right: 8px; top: 8px; display: flex; justify-content: flex-end; gap: 5px; flex-wrap: wrap;}   /* em cima: embaixo fica a tarja da câmera */
 .reg .foto .tags .selo {background: var(--etiqueta);}
 .reg .foto .tags .selo.amb {color: var(--accent);}
 .reg .foto .num {position: absolute; top: 8px; left: 8px; background: var(--etiqueta); color: var(--gold); font-weight: 800; border-radius: 6px;
@@ -184,14 +185,8 @@ input[type=range] {accent-color: var(--accent);}
 .reg select.campo {width: 100%;}
 .reg .cortes {display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 14px; color: var(--muted);}
 .reg .cortes .btn {margin-left: auto;}
-table.lista {width: 100%; border-collapse: collapse;}
-table.lista td,
-table.lista th {padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle;}
-table.lista th {color: var(--faint); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em;}
-table.lista tr:last-child td {border-bottom: 0;}
-table.lista .campo {width: 100%; padding: 6px 9px;}
-.numeros {display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px;}
-@media (max-width: 700px) {
+.numeros {display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px;}
+@media (max-width: 760px) {
 .numeros {grid-template-columns: repeat(2, 1fr);}
 }
 .numero {background: var(--surface-2); border-radius: var(--radius-s); padding: 12px 14px;}
@@ -210,18 +205,9 @@ table.lista .campo {width: 100%; padding: 6px 9px;}
 .editados li > span {overflow-wrap: anywhere; min-width: 0; flex: 1 1 260px;}
 .editados .linha:not(:first-child) {margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line);}
 details summary {cursor: pointer; color: var(--muted); font-size: 14px; margin: 8px 0;}
-.resultado {display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px;}
-@media (max-width: 1000px) {
-.resultado {grid-template-columns: 1fr;}
-}
-.resultado video,
-.resultado img {width: 100%; border-radius: var(--radius-s); background: #000; display: block;}
-.arquivos {list-style: none; padding: 0; margin: 0; font-size: 14px;}
-.arquivos li {display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line);}
-.arquivos li span:first-child {overflow: hidden; text-overflow: ellipsis; white-space: nowrap;}
 .acoes {position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--rodape); backdrop-filter: blur(8px);
   border-top: 1px solid var(--line);}
-.acoes .in {max-width: 1280px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; gap: 14px;}
+.acoes .in {max-width: var(--larga); margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; gap: 14px;}
 .acoes .status {flex: 1; color: var(--muted); font-size: 15px;}
 .acoes .status b {color: var(--text);}
 .modal {position: fixed; inset: 0; z-index: 50; background: var(--fundo-modal); display: none; align-items: center; justify-content: center; padding: 20px;}
@@ -230,14 +216,11 @@ details summary {cursor: pointer; color: var(--muted); font-size: 14px; margin: 
   overflow: auto; box-shadow: var(--shadow);}
 .modal .topo-m {display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 16px; border-bottom: 1px solid var(--line);}
 .modal .topo-m b {font-size: 16px;}
-.modal .topo-m .btn {margin-left: auto;}
-.toasts {position: fixed; right: 20px; bottom: 84px; z-index: 60; display: grid; gap: 8px;}
+.toasts {position: fixed; left: 50%; transform: translateX(-50%); bottom: 9px; z-index: 60; display: grid; gap: 8px; width: max-content; max-width: calc(100vw - 20px); pointer-events: none;}   /* no meio do rodapé, onde não há botão: antes cobria os quadros e os botões de exportar */
 .toast {background: var(--surface-3); border: 1px solid var(--line-strong); border-left: 4px solid var(--accent); padding: 10px 14px; border-radius: var(--radius-s);
-  box-shadow: var(--shadow); max-width: 420px; animation: entra .18s ease-out;}
+  box-shadow: var(--shadow); max-width: min(560px, 100%); animation: entra .18s ease-out;}
 .toast.err {border-left-color: var(--err);}
 .toast.ok {border-left-color: var(--ok);}
-.resultado > * {min-width: 0;}
-.quebra {overflow-wrap: anywhere;}
 .reg .cortes {display: grid; gap: 6px;}
 .trecho-linha {display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 14px; color: var(--muted);}
 .trecho-linha .tn {min-width: 44px; color: var(--accent); font-weight: 700;}
@@ -247,12 +230,7 @@ details.painel > summary::-webkit-details-marker {display: none;}
 .mini {position: relative;}
 .mini.sel {border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent);}
 [data-trechos] {display: grid; gap: 6px;}
-.campo.grande {font-size: 17px; padding: 11px 14px; min-width: min(560px, 100%);}
 #diag {margin: -6px 0 12px;}
-@font-face { font-family: "Inter Marca"; src: url("/hf/assets/fonts/Inter-SemiBold.ttf"); font-weight: 600; font-style: normal; }
-@font-face { font-family: "Inter Marca"; src: url("/hf/assets/fonts/Inter-Bold.ttf"); font-weight: 700; font-style: normal; }
-@font-face { font-family: "Inter Marca"; src: url("/hf/assets/fonts/Inter-SemiBoldItalic.ttf"); font-weight: 600; font-style: italic; }
-@font-face { font-family: "Inter Marca"; src: url("/hf/assets/fonts/Inter-BoldItalic.ttf"); font-weight: 700; font-style: italic; }
 .opcoes {display: flex; flex-wrap: wrap; gap: 10px; flex-basis: 100%;}
 .opcoes > span {display: contents;}
 .opcoes > span[hidden] {display: none;}
