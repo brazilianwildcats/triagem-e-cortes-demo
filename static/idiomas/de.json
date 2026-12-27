@@ -466,5 +466,14 @@
 "o arquivo passaria de 4 GB, o limite deste cartão ou pen drive: escolha outra pasta para salvar": "die Datei würde 4 GB überschreiten, die Grenze dieser Karte oder dieses USB-Sticks: Wähle einen anderen Speicherordner",
 "não foi possível fazer este arquivo (o motivo técnico está no relatório)": "diese Datei konnte nicht erstellt werden (der technische Grund steht im Bericht)",
 "o arquivo gerado acaba {n} s antes do que devia. Assista antes de apagar o original": "die erstellte Datei endet {n} s früher als sie sollte. Sieh sie dir an, bevor du das Original löschst",
-"Conferir as sugestões": "Vorschläge prüfen"
+"Conferir as sugestões": "Vorschläge prüfen",
+"Sequência única com transição": "Gesamtsequenz mit Übergängen",
+"escurece entre um vídeo e outro; só essas pontas são convertidas": "Schwarzblende zwischen den Videos; nur diese Enden werden umgewandelt",
+"Fazendo a transição em {n}": "Übergang in {n} wird erstellt",
+"Juntando os vídeos com a transição": "Videos werden mit den Übergängen zusammengefügt",
+"sequencia_unica_com_transicao": "Gesamtsequenz_mit_Uebergaengen",
+"só as pontas convertidas, para escurecer; o resto copiado sem recodificar": "nur die Enden umgewandelt, für die Schwarzblende; der Rest ohne Neukodierung kopiert",
+"imagem convertida por inteiro, porque este formato não aceita converter só as pontas": "Bild vollständig umgewandelt, weil dieses Format es nicht erlaubt, nur die Enden umzuwandeln",
+"sequência única com transição": "Gesamtsequenz mit Übergängen",
+"sequência única com transição não gerada: {e}": "Gesamtsequenz mit Übergängen nicht erstellt: {e}"
 }

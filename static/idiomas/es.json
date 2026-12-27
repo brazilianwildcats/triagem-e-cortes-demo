@@ -466,5 +466,14 @@
 "o arquivo passaria de 4 GB, o limite deste cartão ou pen drive: escolha outra pasta para salvar": "el archivo superaría los 4 GB, el límite de esta tarjeta o memoria USB: elige otra carpeta donde guardar",
 "não foi possível fazer este arquivo (o motivo técnico está no relatório)": "no se pudo crear este archivo (el motivo técnico está en el informe)",
 "o arquivo gerado acaba {n} s antes do que devia. Assista antes de apagar o original": "el archivo creado termina {n} s antes de lo que debería. Míralo antes de borrar el original",
-"Conferir as sugestões": "Revisar las sugerencias"
+"Conferir as sugestões": "Revisar las sugerencias",
+"Sequência única com transição": "Secuencia única con transición",
+"escurece entre um vídeo e outro; só essas pontas são convertidas": "se oscurece entre un video y otro; solo se convierten esos extremos",
+"Fazendo a transição em {n}": "Haciendo la transición en {n}",
+"Juntando os vídeos com a transição": "Uniendo los videos con la transición",
+"sequencia_unica_com_transicao": "secuencia_unica_con_transicion",
+"só as pontas convertidas, para escurecer; o resto copiado sem recodificar": "solo se convirtieron los extremos, para oscurecer; el resto se copió sin recodificar",
+"imagem convertida por inteiro, porque este formato não aceita converter só as pontas": "imagen convertida por completo, porque este formato no permite convertir solo los extremos",
+"sequência única com transição": "secuencia única con transición",
+"sequência única com transição não gerada: {e}": "la secuencia única con transición no se creó: {e}"
 }

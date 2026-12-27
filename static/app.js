@@ -111,7 +111,7 @@ async function diagnostico() {
 
 // "Esta pasta já foi exportada": quando, de que modo e o que foi gerado (histórico do triagem.json).
 function textoExportacao(x) {
-  const oque = [x.cortes && t('Cortes individuais'), x.sequencia_unica && t('Sequência única'), x.descartados && t('Descartados')].filter(Boolean).join(', ');
+  const oque = [x.cortes && t('Cortes individuais'), x.sequencia_unica && t('Sequência única'), x.transicao && t('Sequência única com transição'), x.descartados && t('Descartados')].filter(Boolean).join(', ');
   return [fdt(x.quando), x.modo === 'reforcar' ? t('Cortar e reforçar o áudio') : x.modo === 'manter' ? t('Cortar e manter o áudio original') : '', oque,
     x.arquivos ? tp(x.arquivos, '{n} arquivo', '{n} arquivos') : '', x.avisos ? tp(x.avisos, '{n} aviso', '{n} avisos') : ''].filter(Boolean).join(' · ');
 }
@@ -424,7 +424,7 @@ function atualiza(i) {
 }
 
 // A caixa "Entra na sequência única", a tecla S e o filtro só aparecem para quem usa a sequência (marcada em Exportar, ou com algum vídeo já fora dela).
-const usaSequencia = () => $('#opJuntar').checked || S.regs.some((r) => r.sequencia === false);
+const usaSequencia = () => querSequencia() || S.regs.some((r) => r.sequencia === false);
 const comSequencia = () => document.body.classList.toggle('com-seq', usaSequencia());
 function desenhaFiltros() {
   const c = contagens(); comSequencia();
@@ -973,10 +973,11 @@ function ligaConf() {
 
 // ------------------------------------------------------------------ 3 · exportar
 const nomesPastas = () => ({ desc: t('1 Descartados (para excluir)'), c: t('2 Cortes'), cr: t('3 Cortes com áudio reforçado'), ia: t('6 Descartados pela IA (falta conferir)'), s: t('4 Sequência única'), sr: t('5 Sequência única com áudio reforçado') });
-// Padrão de cada pasta aberta (pedido do usuário, 26/12/2026): cortes e descartados marcados, sequência única desmarcada. Só uma exportação que parou no meio
+// Padrão de cada pasta aberta (pedido do usuário, 26/12/2026): cortes e descartados marcados, as duas sequências únicas desmarcadas. Só uma exportação que parou no meio
 // com a sequência volta com ela marcada, para continuar do mesmo jeito.
-function opcoesPadrao() { $('#opCortes').checked = $('#opDesc').checked = true; $('#opJuntar').checked = !!S.interrompida?.juntar; }
-const opcoes = () => ({ cortes: $('#opCortes').checked, juntar: $('#opJuntar').checked, descartados: $('#opDesc').checked });
+function opcoesPadrao() { $('#opCortes').checked = $('#opDesc').checked = true; $('#opJuntar').checked = !!S.interrompida?.juntar; $('#opTransicao').checked = !!S.interrompida?.transicao; }
+const opcoes = () => ({ cortes: $('#opCortes').checked, juntar: $('#opJuntar').checked, transicao: $('#opTransicao').checked, descartados: $('#opDesc').checked });
+const querSequencia = () => $('#opJuntar').checked || $('#opTransicao').checked;   // a comum ou a com transição: as duas usam os mesmos vídeos
 
 const ICONE_PASTA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.6l2 2.5h8.4A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18z"/></svg>';
 // As pastas que saem com as opções marcadas e quantos vídeos vão em cada uma. O áudio só é escolhido no botão, por isso os dois nomes possíveis.
@@ -984,7 +985,7 @@ function desenhaPastas() {
   const n = nomesPastas(), o = opcoes(), conta = (f) => S.regs.filter(f).length, L = [];
   const desc = o.descartados ? conta((r) => r.decisao === 'descartar') : 0;
   const cortes = o.cortes ? conta((r) => !foraDosCortes(r)) : 0, ia = o.descartados ? conta(IA.vazio) : 0;
-  const seq = o.juntar && S.regs.some((r) => !foraDosCortes(r) && r.sequencia !== false) ? 1 : 0;
+  const seq = S.regs.some((r) => !foraDosCortes(r) && r.sequencia !== false) ? o.juntar + o.transicao : 0;
   if (desc) L.push([[n.desc], desc]);
   if (cortes) L.push([[n.c, n.cr], cortes]);
   if (seq) L.push([[n.s, n.sr], seq]);
@@ -994,7 +995,7 @@ function desenhaPastas() {
 }
 
 // Esta exportação faria algum arquivo? (a mesma conta do servidor)
-const geraAlgo = () => { const o = opcoes(); return S.regs.some((r) => (foraDosCortes(r) ? o.descartados : o.cortes || (o.juntar && r.sequencia !== false))); };
+const geraAlgo = () => { const o = opcoes(); return S.regs.some((r) => (foraDosCortes(r) ? o.descartados : o.cortes || (querSequencia() && r.sequencia !== false))); };
 async function mudaSaida() {
   const b = $('#btnSaida'); b.disabled = true;
   try {
@@ -1019,14 +1020,14 @@ function desenhaExportar() {
   const avisos = [], ult = (S.exportacoes || []).at(-1);
   if (S.interrompida && !S.exportando) avisos.push('⚠ ' + textoInterrompida());
   if (ult && !S.exportando) avisos.push('✓ ' + t('Esta pasta já foi exportada') + ': ' + textoExportacao(ult));
-  const pSeq = opcoes().juntar ? S.regs.filter((r) => semDecisao(r) && r.sequencia !== false).length : 0;
+  const pSeq = querSequencia() ? S.regs.filter((r) => semDecisao(r) && r.sequencia !== false).length : 0;
   if (pSeq && pSeq === c.pendente && opcoes().cortes) avisos.push(tp(pSeq, '{n} registro sem decisão vai inteiro para os cortes e para a sequência única (com o áudio reforçado, se você escolher reforçar).', '{n} registros sem decisão vão inteiros para os cortes e para a sequência única (com o áudio reforçado, se você escolher reforçar).'));
   else if (c.pendente && opcoes().cortes) avisos.push(tp(c.pendente, '{n} registro sem decisão vai inteiro para a pasta de cortes (com o áudio reforçado, se você escolher reforçar).', '{n} registros sem decisão vão inteiros para a pasta de cortes (com o áudio reforçado, se você escolher reforçar).'));
   if (pSeq && !(pSeq === c.pendente && opcoes().cortes)) avisos.push(tp(pSeq, '{n} registro sem decisão entra na sequência única, porque a caixa dele está marcada.', '{n} registros sem decisão entram na sequência única, porque a caixa deles está marcada.'));
   if (c.fora && !opcoes().cortes) avisos.push(tp(c.fora, '{n} registro fora da sequência única não será exportado, porque os cortes individuais estão desligados.', '{n} registros fora da sequência única não serão exportados, porque os cortes individuais estão desligados.'));
-  else if (c.fora && opcoes().juntar) avisos.push(tp(c.fora, '{n} registro fica fora da sequência única (vai só para os cortes).', '{n} registros ficam fora da sequência única (vão só para os cortes).'));
+  else if (c.fora && querSequencia()) avisos.push(tp(c.fora, '{n} registro fica fora da sequência única (vai só para os cortes).', '{n} registros ficam fora da sequência única (vão só para os cortes).'));
   const soDesc = !c.aproveitar && c.descartar > 0, naFila = IA.faltam();
-  if (opcoes().juntar && !c.fora) avisos.push(t('Para tirar um vídeo da sequência única, desmarque a caixa no quadro dele, em Registros.'));
+  if (querSequencia() && !c.fora) avisos.push(t('Para tirar um vídeo da sequência única, desmarque a caixa no quadro dele, em Registros.'));
   $('#exSugestoes').hidden = !c.ia || S.exportando;
   $('#exSugestoesTexto').innerHTML = `<b>${tp(c.ia, 'Falta conferir {n} sugestão da IA', 'Falta conferir {n} sugestões da IA')}</b><p class="mut small">${tp(c.ia, 'Sem a sua confirmação, ela não vale: o vídeo vai inteiro, como os outros sem decisão.', 'Sem a sua confirmação, elas não valem: os vídeos vão inteiros, como os outros sem decisão.')}</p>`;
   if (naFila) avisos.unshift('⚠ ' + tp(naFila, 'A IA ainda não olhou {n} vídeo sem decisão.', 'A IA ainda não olhou {n} vídeos sem decisão.'));
@@ -1056,7 +1057,7 @@ const vaiAoProg = () => $('#prog').scrollIntoView({ block: 'center', behavior: '
 // Embaixo da barra, quando acaba: como o áudio saiu e se a pasta dos vídeos ganhou o aviso de pasta feita.
 function mostraFim(j) {
   const x = j.nova || {}, f = $('#progFeita');
-  $('#progFim').textContent = '✓ ' + (!x.cortes && !x.sequencia_unica ? t('Finalizado: só os descartados foram copiados') : j.modo === 'reforcar' ? t('Finalizado com o áudio reforçado') : t('Finalizado com o áudio original, sem reforço'));
+  $('#progFim').textContent = '✓ ' + (!x.cortes && !x.sequencia_unica && !x.transicao ? t('Finalizado: só os descartados foram copiados') : j.modo === 'reforcar' ? t('Finalizado com o áudio reforçado') : t('Finalizado com o áudio original, sem reforço'));
   f.textContent = j.feita ? t('A pasta dos vídeos ganhou o arquivo "{n}", para você saber que ela já foi feita.', { n: j.feita }) : t('Não deu para deixar o aviso de pasta feita junto dos vídeos: a pasta não aceita gravação.');
   $('#progFim').hidden = f.hidden = false; S.soOriginal = j.tamanhos && (j.tamanhos.cortes[0] || j.tamanhos.sequencia[0]) ? j.tamanhos.so_original[0] : 0;
   mostraFalta(); mostraEconomia(j.tamanhos);
@@ -1204,7 +1205,7 @@ async function inicia() {
   $('#dir').onkeydown = (e) => { if (e.key === 'Enter') abrePasta($('#dir').value); };
   $('#btnVoltar').onclick = () => vai(S.etapa - 1);
   $('#btnProx').onclick = () => vai(S.etapa + 1);
-  ['#opCortes', '#opJuntar', '#opDesc'].forEach((s) => { $(s).onchange = desenhaExportar; });
+  ['#opCortes', '#opJuntar', '#opTransicao', '#opDesc'].forEach((s) => { $(s).onchange = desenhaExportar; });
   $('#btnConferirSug').onclick = confereSugestoes;
   $('#recentes').ontoggle = () => { if (!$('#recentes').hidden) guardaLocal('triagem:recentesAberta', $('#recentes').open); };
   document.addEventListener('click', (e) => { const a = $('.atalhos-reg'); if (a.open && !a.contains(e.target)) a.open = false; });

@@ -21,6 +21,7 @@
 .botoes-export p { margin: 0; grid-column: 1 / -1; }
 #progErro ul { margin: 6px 0 0; padding-left: 20px; overflow-wrap: anywhere; }
 @media (max-width: 900px) { .grade-export, .botoes-export { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 1200px) { .grade-export .opcoes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }   /* quatro opções em duas linhas: os botões continuam à vista */
 @media (max-height: 920px) and (min-width: 901px) {   /* notebook: menos altura em cima, para tudo caber sem os dois botões cobrirem as opções */
   [data-tela="3"] { margin-top: -14px; }
   [data-tela="3"] .cab { margin-bottom: 10px; }

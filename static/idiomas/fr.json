@@ -466,5 +466,14 @@
 "o arquivo passaria de 4 GB, o limite deste cartão ou pen drive: escolha outra pasta para salvar": "le fichier dépasserait 4 Go, la limite de cette carte ou clé USB : choisissez un autre dossier d'enregistrement",
 "não foi possível fazer este arquivo (o motivo técnico está no relatório)": "ce fichier n'a pas pu être créé (la raison technique est dans le rapport)",
 "o arquivo gerado acaba {n} s antes do que devia. Assista antes de apagar o original": "le fichier créé se termine {n} s plus tôt que prévu. Regardez-le avant de supprimer l'original",
-"Conferir as sugestões": "Vérifier les suggestions"
+"Conferir as sugestões": "Vérifier les suggestions",
+"Sequência única com transição": "Séquence unique avec transitions",
+"escurece entre um vídeo e outro; só essas pontas são convertidas": "fondu au noir entre deux vidéos ; seules ces extrémités sont converties",
+"Fazendo a transição em {n}": "Transition en cours dans {n}",
+"Juntando os vídeos com a transição": "Assemblage des vidéos avec les transitions",
+"sequencia_unica_com_transicao": "sequence_unique_avec_transitions",
+"só as pontas convertidas, para escurecer; o resto copiado sem recodificar": "seules les extrémités sont converties, pour le fondu au noir ; le reste est copié sans réencodage",
+"imagem convertida por inteiro, porque este formato não aceita converter só as pontas": "image entièrement convertie, car ce format ne permet pas de convertir seulement les extrémités",
+"sequência única com transição": "séquence unique avec transitions",
+"sequência única com transição não gerada: {e}": "la séquence unique avec transitions n'a pas été créée : {e}"
 }

@@ -466,5 +466,14 @@
 "o arquivo passaria de 4 GB, o limite deste cartão ou pen drive: escolha outra pasta para salvar": "the file would exceed 4 GB, the limit of this card or USB drive: choose another folder to save in",
 "não foi possível fazer este arquivo (o motivo técnico está no relatório)": "this file could not be created (the technical reason is in the report)",
 "o arquivo gerado acaba {n} s antes do que devia. Assista antes de apagar o original": "the created file ends {n} s earlier than it should. Watch it before deleting the original",
-"Conferir as sugestões": "Check the suggestions"
+"Conferir as sugestões": "Check the suggestions",
+"Sequência única com transição": "Single sequence with transitions",
+"escurece entre um vídeo e outro; só essas pontas são convertidas": "fades to black between videos; only those ends are converted",
+"Fazendo a transição em {n}": "Making the transition in {n}",
+"Juntando os vídeos com a transição": "Joining the videos with the transitions",
+"sequencia_unica_com_transicao": "single_sequence_with_transitions",
+"só as pontas convertidas, para escurecer; o resto copiado sem recodificar": "only the ends converted, to fade to black; the rest copied without re-encoding",
+"imagem convertida por inteiro, porque este formato não aceita converter só as pontas": "picture fully converted, because this format does not allow converting only the ends",
+"sequência única com transição": "single sequence with transitions",
+"sequência única com transição não gerada: {e}": "single sequence with transitions not created: {e}"
 }
