@@ -90,8 +90,8 @@ export class Vigia {
   }
 }
 
-// O trecho sugerido: { a, b, tipos }, em segundos: da primeira à última detecção aceita (de qualquer tipo), com as margens, sem passar das pontas
-// do vídeo; tipos = o que apareceu. null = não achou nada.
+// O trecho sugerido: { a, b, tipos, foto }, em segundos: da primeira à última detecção aceita (de qualquer tipo), com as margens, sem passar das pontas
+// do vídeo; tipos = o que apareceu; foto = o instante em que apareceu melhor. null = não achou nada.
 export function sugere(r, dur, cfg = PADRAO) {
   if (!r || !r.n) return null;
   const [fraca, forte, juntos] = NIVEIS[cfg.nivel] || NIVEIS.alta, ok = new Array(r.n).fill(false), de = {};
@@ -106,8 +106,12 @@ export function sugere(r, dur, cfg = PADRAO) {
   if (a < 0) return null;
   // o nome que apareceu em poucos quadros perto do principal costuma ser confusão do modelo: não entra na lista
   const conta = TIPOS.map((tipo) => (de[tipo] || []).filter((v, i) => v && vale[i]).length), maior = Math.max(...conta);
-  const cent = (x) => Math.round(x * 100) / 100;
-  return { a: cent(Math.max(0, a / RITMO - cfg.antes)), b: cent(Math.min(dur, b / RITMO + cfg.depois)), tipos: TIPOS.filter((_, k) => conta[k] > 0 && conta[k] >= PARTE_NOME * maior) };
+  const cent = (x) => Math.round(x * 100) / 100, tipos = TIPOS.filter((_, k) => conta[k] > 0 && conta[k] >= PARTE_NOME * maior);
+  // a foto do vídeo na lista: o quadro com mais certeza (do animal, se houver), contando os vizinhos, porque numa ponta ele pode estar entrando ou saindo da cena
+  const [m, p] = r[tipos[0]], nota = (i) => (vale[i] && de[tipos[0]][i] ? Math.max(...[[m, fraca], [p, forte]].map(([x, min]) => (+x.substr(2 * i, 2) >= min ? +x.substr(2 * i, 2) : 0))) : 0);
+  let foto = a, melhor = 0;
+  for (let i = a; i <= b; i++) { const f = nota(i) && nota(i - 1) + 2 * nota(i) + nota(i + 1); if (f > melhor) { melhor = f; foto = i; } }
+  return { a: cent(Math.max(0, a / RITMO - cfg.antes)), b: cent(Math.min(dur, b / RITMO + cfg.depois)), tipos, foto: cent(Math.min(dur, foto / RITMO)) };
 }
 
 // Vídeos em que a IA não achou nada: já aparecem como descartados, para a pessoa conferir (26/12/2026). Só quando o vídeo foi lido até o fim (ou quase):

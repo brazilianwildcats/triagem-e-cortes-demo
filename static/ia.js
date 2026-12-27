@@ -10,18 +10,21 @@ const poe = (k, v) => { try { if (v === null) localStorage.removeItem(k); else l
 export const cfg = { ...PADRAO };
 const E = { tem: false, pode: false, bytes: 0, estado: '', w: null, abrindo: null, motor: '', placa: null, atual: -1, frente: -1, feitos: 0, tent: {}, falhas: 0, semPlaca: false,
   sinal: 0, solta: null, trava: false, ritmo: null, lenta: false, medindo: false, versao: 0, motivo: '' };
-let P = null;   // o que a página empresta: { S, api, atualiza, redesenha, avisaAbas, toast, fmtDur, fmtMB, reabre }
+let P = null;   // o que a página empresta: { S, api, atualiza, foto, redesenha, avisaAbas, toast, fmtDur, fmtMB, reabre }
 
 const chavePausa = () => `triagem:iapausa:${P.S.pasta}`, chaveFalta = (pasta) => `triagem:ia:${pasta}`;
 const livre = (r) => !r.decisao && !r.trechos.length && !r.semIA;   // o que a pessoa já decidiu não precisa da IA (semIA: ela tirou a sugestão com Limpar marcas)
 const pendentes = () => P.S.regs.filter((r) => !r.ia && livre(r));
 
 // ------------------------------------------------------------------ o que a página pergunta
-export function sugestao(r) {
-  if (!r || !r.ia || !livre(r)) return null;
+function achado(r) {
+  if (!r || !r.ia) return null;
   if (r.ia.v !== E.versao) { r.ia.v = E.versao; r.ia.s = sugere(r.ia, r.dur, cfg); }
   return r.ia.s;
 }
+export const sugestao = (r) => (r && livre(r) ? achado(r) : null);
+// o instante em que o animal aparece melhor, para a foto do quadro. Continua valendo depois que a pessoa decide: a foto não pode mudar por causa disso
+export const melhorFoto = (r) => achado(r)?.foto ?? null;
 // "Descartado pela IA": o vídeo foi lido até o fim e nada apareceu. É só um jeito de mostrar, calculado na hora: não vai para as marcas da pessoa.
 export const vazio = (r) => E.tem && !!r && !!r.ia && livre(r) && !sugestao(r) && leuTudo(r.ia, r.dur);
 export function estado(r) {
@@ -199,11 +202,12 @@ async function mede() {
 export async function abriu(doDisco) {   // pasta nova na tela
   const S = P.S, id = S.id;
   para(''); E.tent = {}; E.falhas = 0; E.motivo = ''; E.lenta = false;
+  const local = le(chaveFalta(S.pasta)) || {}, tudo = { ...(doDisco || {}), ...local };
+  // antes de perguntar ao programa se a detecção está instalada: assim cada quadro já pede a foto certa, uma vez só
+  S.regs.forEach((r) => { r.ia = daIa(Object.hasOwn(tudo, r.nome) ? tudo[r.nome] : null, r.tamanho, r.mod); P.foto(r); });
   Object.assign(E, await P.api('/api/ia').catch(() => ({})));
   if (S.id !== id) return;
   document.body.classList.toggle('tem-ia', E.tem);
-  const local = le(chaveFalta(S.pasta)) || {}, tudo = { ...(doDisco || {}), ...local };
-  S.regs.forEach((r) => { r.ia = daIa(Object.hasOwn(tudo, r.nome) ? tudo[r.nome] : null, r.tamanho, r.mod); });
   if (!E.tem) { desenha(); return; }
   S.regs.forEach((r) => { if (r.ia) P.atualiza(r.i, true); });   // a tela Registros já podia estar aberta, com os quadros desenhados sem as sugestões
   if (Object.keys(local).length) reenvia();

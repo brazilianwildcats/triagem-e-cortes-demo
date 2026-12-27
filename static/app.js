@@ -161,7 +161,7 @@ function desenhaPastaInfo() {
     ${ign.length ? `<div class="painel" style="border-color:var(--err)"><b>${tp(ign.length, '{n} arquivo ficou de fora', '{n} arquivos ficaram de fora')}</b>
       <ul class="checklist">${ign.map(([n, m]) => `<li><span class="ic er">✕</span><span><b data-sem-traducao>${esc(n)}</b> <span class="mut" data-sem-traducao>${esc(m)}</span></span></li>`).join('')}</ul></div>` : ''}
     ${avisoEditados()}
-    <div class="miniaturas">${R.map((r) => `<div class="mini" data-i="${r.i}"><img loading="lazy" src="media/mini/${r.i}.jpg" alt="">
+    <div class="miniaturas">${R.map((r) => `<div class="mini" data-i="${r.i}"><img loading="lazy" src="${fotoDe(r)}" alt="">
       <div class="b"><span class="n">${r.i + 1}</span> · <span data-sem-traducao>${esc(r.nome)}</span><br><span class="mut" data-sem-traducao>${dataDe(r)} · ${Math.round(r.dur)} s</span></div></div>`).join('')}</div>`;
   const E = S.editados;
   $$('#pastaInfo [data-volta]').forEach((b) => { b.onclick = () => manterEditados([E[+b.dataset.volta]], true); });
@@ -301,6 +301,21 @@ function mostraParou() {
 const focaParou = () => { const f = $(`#reg${S.parou} .foto`); if (f) f.focus({ preventScroll: true }); };
 const durTrechos = (r) => (r.trechos.length ? r.trechos.reduce((s, [a, b]) => s + b - a, 0) : r.dur);
 
+// A foto de cada vídeo na lista: o instante em que a IA viu melhor o animal. Sem a IA, ou se ela não achou nada, um ponto fixo do vídeo.
+const fotoFixa = (r) => `media/mini/${r.i}.jpg`;
+function fotoDe(r) {
+  const s = r.semFoto ? null : IA.melhorFoto(r);
+  return s === null ? fotoFixa(r) : `media/foto/${r.i}-melhor-${s.toFixed(1)}.jpg`;
+}
+function trocaFoto(r) {   // a IA terminou este vídeo, ou os ajustes dela mudaram
+  const u = fotoDe(r);
+  $$(`#reg${r.i} .foto img, #pastaInfo .mini[data-i="${r.i}"] img`).forEach((x) => { if (x.getAttribute('src') !== u) x.src = u; });
+}
+document.addEventListener('error', (e) => {   // a foto da IA não saiu (arquivo com defeito no fim, por exemplo): volta a de sempre
+  const q = e.target.matches?.('.reg .foto img, #pastaInfo .mini img') && e.target.closest('[data-i]'), r = q && S.regs[+q.dataset.i];
+  if (r && !r.semFoto && e.target.getAttribute('src') === fotoDe(r) && fotoDe(r) !== fotoFixa(r)) { r.semFoto = true; trocaFoto(r); }
+}, true);
+
 function selos(r) {
   const s = [], ia = IA.estado(r);   // só o que não aparece em outro lugar do quadro (a duração do vídeo e a decisão já estão embaixo)
   if (ia) s.push(`<span class="selo ia ia-${ia}">${IA.nome(r)}</span>`);
@@ -332,7 +347,7 @@ function linhasTrechos(r) {
 
 function cartao(r) {
   return `<div class="reg" id="reg${r.i}" data-i="${r.i}">
-    <div class="foto" data-act="play" role="button" tabindex="0" aria-label="${r.i + 1} · ${esc(r.nome)} · ${t('▶ Assistir e marcar').replace('▶ ', '')}"><img loading="lazy" src="media/mini/${r.i}.jpg" alt=""><div class="cima"><span class="num">${r.i + 1}</span><span class="aqui">${t('Você parou aqui')}</span></div><div class="tags"></div>
+    <div class="foto" data-act="play" role="button" tabindex="0" aria-label="${r.i + 1} · ${esc(r.nome)} · ${t('▶ Assistir e marcar').replace('▶ ', '')}"><img loading="lazy" src="${fotoDe(r)}" alt=""><div class="cima"><span class="num">${r.i + 1}</span><span class="aqui">${t('Você parou aqui')}</span></div><div class="tags"></div>
       <div class="play"><span>${t('▶ Assistir e marcar')}</span></div></div>
     <div class="corpo">
       <div class="meta"><span><b data-sem-traducao>${esc(r.nome)}</b> · <span data-sem-traducao>${dataDe(r)} · ${Math.round(r.dur)} s</span></span></div>
@@ -343,7 +358,7 @@ function cartao(r) {
 }
 
 function atualiza(i) {
-  const r = S.regs[i], c = $('#reg' + i); if (!c) return;
+  const r = S.regs[i], c = $('#reg' + i); trocaFoto(r); if (!c) return;
   const vazio = IA.vazio(r);
   c.classList.toggle('sug', !!IA.sugestao(r)); c.classList.toggle('vazio', vazio);
   c.classList.toggle('exc', r.decisao === 'descartar');
@@ -514,7 +529,7 @@ function abrePlayer(i, comeco = 0) {
   S.p = i; S.ini = null; S.comeco = comeco; marcaParou(i); IA.frente(i);   // ainda não analisado: a IA olha este antes dos outros
   const v = $('#vv');
   $('#player').classList.add('on'); mostraAjuda(false);
-  v.poster = `media/mini/${i}.jpg`;
+  v.poster = fotoDe(rp());
   carregaVideo(i); fotosDaTira(rp());
   desenhaPlayer();
   if (!jaAberto) { travaFundo(true); $('#conf').inert = true; $('#player .caixa').focus({ preventScroll: true }); }
@@ -1086,7 +1101,7 @@ async function inicia() {
   $('#btnSaida').onclick = mudaSaida; $('#btnSalvarOutra').onclick = mudaSaida;
   $$('.desfazer').forEach((b) => { b.onclick = desfaz; b.disabled = true; });
   const reabre = async () => { const n = S.etapa; await abrePasta(S.pasta); if (S.regs.length) vai(n); };
-  IA.inicia({ S, api, toast, fmtDur, fmtMB, avisaAbas, reabre, atualiza: (i, tudo) => { if (tudo) { const c = $(`#reg${i} .cortes`); if (c) c.innerHTML = ''; } atualiza(i); if (i === S.p && $('#player').classList.contains('on')) desenhaPlayer(); },
+  IA.inicia({ S, api, toast, fmtDur, fmtMB, avisaAbas, reabre, foto: trocaFoto, atualiza: (i, tudo) => { if (tudo) { const c = $(`#reg${i} .cortes`); if (c) c.innerHTML = ''; } atualiza(i); if (i === S.p && $('#player').classList.contains('on')) desenhaPlayer(); },
     redesenha: () => { desenhaFiltros(); aplicaFiltro(); desenhaRodape(); if (S.etapa === 3) desenhaExportar(); if (confAberta()) desenhaConf(); }, confere: abreConf, instala: async () => { await api('/api/atualizar', { ia: true }); mostraAtualizando(); } });
   ligaRegistros(); ligaPlayer(); ligaConf(); ligaTeclado();
   window.addEventListener('pagehide', () => { gravaJa(true); });   // fechou ou recarregou logo depois de marcar: não perde a última marca
