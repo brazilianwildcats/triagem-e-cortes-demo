@@ -1066,19 +1066,21 @@ function mostraFim(j) {
 function mostraFalta() {
   const n = S.regs.filter(IA.vazio).length, q = S.soOriginal || 0, linha = (x) => `<b>⚠ ${x}</b>`; $('#faltaFim').hidden = S.exportando || $('#progFim').hidden || !(n || q);
   $('#faltaFimTexto').innerHTML = (n ? linha(tp(n, 'Falta conferir {n} vídeo descartado pela IA antes de apagar.', 'Falta conferir {n} vídeos descartados pela IA antes de apagar.')) : '')
-    + (q ? linha(tp(q, '{n} vídeo não saiu nesta exportação e só existe na pasta original.', '{n} vídeos não saíram nesta exportação e só existem na pasta original.')) : '');
+    + (q ? linha(tp(q, '{n} vídeo ficou fora desta exportação e não tem corte pronto: guarde o original dele.', '{n} vídeos ficaram fora desta exportação e não têm corte pronto: guarde os originais deles.')) : '');
   $('#btnConferirFim').hidden = !n;
 }
 // Quanto espaço a pessoa economiza: a pasta original ao lado do que ficou nos cortes e do que foi descartado, em barras na mesma escala.
 function mostraEconomia(x) {
   const el = $('#economia'); el.hidden = !x || !x.original || !x.original[1]; if (el.hidden) return;
-  const total = x.original[1], menos = total - x.fica, pct = Math.floor(100 * menos / total), soSeq = !x.cortes[0] && x.sequencia[0], maior = Math.max(total, x.cortes[1], x.sequencia[1]);
-  const linhas = [['original', t('Pasta original'), x.original], ['cortes', t('Cortes'), x.cortes], ['seq', t('Sequência única'), x.sequencia], ['desc', t('Descartados'), x.descartados],
-    ['ia', t('Descartados pela IA'), x.ia], ['resto', t('Só na pasta original'), x.so_original]].filter(([, , [n]]) => n);
+  const total = x.original[1], menos = total - x.fica, pct = Math.floor(100 * menos / total), soSeq = !x.cortes[0] && x.sequencia[0], maior = Math.max(total, x.cortes[1], x.sequencia[1], x.anteriores[1]);
+  const linhas = [['original', t('Pasta original'), x.original], ['cortes', t('Cortes'), x.cortes], ['seq', t('Sequência única'), x.sequencia], ['antes', t('Cortes anteriores'), x.anteriores], ['desc', t('Descartados'), x.descartados],
+    ['ia', t('Descartados pela IA'), x.ia], ['resto', t('Sem corte pronto'), x.so_original]].filter(([, , [n]]) => n);
   const [frase, detalhe] = pct > 0 ? [t('menos espaço'), t('{t} de economia', { t: fmtMB(menos) })]
     : [t('sem economia'), menos < -total / 100 ? t('os cortes ocupam {t} a mais que a pasta original', { t: fmtMB(-menos) }) : t('os cortes ocupam o mesmo que a pasta original')];
   const titulo = `<b>${porcento(Math.max(0, pct))}</b><span>${frase}</span><small>${detalhe}</small>`;
   const nota = pct <= 0 ? t('Nada foi apagado: os originais continuam no lugar.') : !x.cortes[0] && !soSeq ? t('Essa é a economia se você apagar os descartados da pasta original. Por enquanto nada foi apagado: os originais continuam no lugar.')
+    : x.so_original[0] ? t('A economia já conta com guardar os originais sem corte pronto. Por enquanto nada foi apagado: os originais continuam no lugar.')
+    : soSeq && x.anteriores[0] ? t('Essa é a economia se você guardar a sequência única e os cortes anteriores e apagar o resto. Por enquanto nada foi apagado: os originais continuam no lugar.')
     : soSeq ? t('Essa é a economia se você guardar só a sequência única e apagar o resto. Por enquanto nada foi apagado: os originais continuam no lugar.')
       : t('Essa é a economia se você guardar só os cortes e apagar o resto. Por enquanto nada foi apagado: os originais continuam no lugar.');
   el.innerHTML = `<div class="eco-n${pct > 0 ? '' : ' zero'}">${titulo}</div>

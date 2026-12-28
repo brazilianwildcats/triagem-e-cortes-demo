@@ -73,7 +73,7 @@
 .eco-b { height: 12px; border-radius: 999px; background: var(--outro-tl); overflow: hidden; }
 .eco-b i { display: block; height: 100%; border-radius: 999px; background: var(--line-strong); animation: eco .7s ease-out; }
 @keyframes eco { from { width: 0; } }
-.eco-cortes i, .eco-seq i { background: var(--ok); }
+.eco-cortes i, .eco-seq i, .eco-antes i { background: var(--ok); }
 .eco-desc i { background: var(--err); }
 .eco-ia i { background: var(--ia); }
 .eco-resto i { background: var(--gold-2); }
