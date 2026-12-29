@@ -1,27 +1,35 @@
 // Detecção de animais, pessoas e veículos: roda fora da tela (Web Worker), para a página não travar. Recebe os quadros do servidor deste computador, passa no modelo e
 // devolve as notas de cada vídeo. Placa de vídeo (WebGPU) quando houver e funcionar; senão, o processador (WebAssembly).
 import { LADO, Vigia, caixas, figura, figuraCerta } from './ia-regra.js';
+import { NA_FILA, naPlaca } from './ia-placa.js';
 
-const N = LADO * LADO, QUADRO = N * 3, x = new Float32Array(QUADRO);
-let ort = null, sessao = null, motor = '', passo = 1;   // passo 2 = sem placa de vídeo, o modelo olha 2 quadros por segundo em vez de 4
+const N = LADO * LADO, QUADRO = N * 3;
+let ort = null, sessao = null, motor = '', fila = 1;   // sessao = quem olha um quadro; fila = quantos quadros ela aceita ao mesmo tempo
+let passo = 1;   // 2 = sem placa de vídeo, o modelo olha 2 quadros por segundo em vez de 4
 const pilha = [], esperando = new Set();   // o vídeo que a pessoa abriu entra por cima; o de baixo espera e continua de onde estava
 const muda = () => { const L = [...esperando]; esperando.clear(); L.forEach((f) => f()); };   // quem ainda não pode seguir volta para a espera
 const vez = (job) => new Promise((ok) => { const v = () => (job.fora.signal.aborted || pilha.at(-1) === job ? ok() : esperando.add(v)); v(); });
 
-let ultima = Promise.resolve();   // um quadro de cada vez no modelo, mesmo com dois vídeos abertos
-const roda = (rgb) => { const r = ultima.then(() => umQuadro(rgb)); ultima = r.catch(() => {}); return r; };
-async function umQuadro(rgb) {
+function prepara(rgb, x) {   // o quadro do vídeo no formato que o modelo pede
   for (let i = 0, k = 0; i < N; i++, k += 3) { x[i] = rgb[k] / 255; x[i + N] = rgb[k + 1] / 255; x[i + 2 * N] = rgb[k + 2] / 255; }
-  return (await sessao.run({ images: new ort.Tensor('float32', x, [1, 3, LADO, LADO]) })).output0.data;
+  return x;
 }
 
-async function tenta(qual, modelo) {
-  sessao = await ort.InferenceSession.create(modelo, { executionProviders: [qual], logSeverityLevel: 3 });
-  const f = figura();
-  if (!figuraCerta(await roda(f))) { await sessao.release(); throw new Error('resposta errada em ' + qual); }
-  const t0 = performance.now(); await roda(f);
-  motor = qual; passo = qual === 'webgpu' ? 1 : 2;
-  return performance.now() - t0;
+async function inteiro(qual, modelo) {   // o modelo inteiro: um quadro de cada vez, mesmo com dois vídeos abertos
+  const s = await ort.InferenceSession.create(modelo, { executionProviders: [qual], logSeverityLevel: 3 }); let ultima = Promise.resolve();
+  const roda = async (x) => (await s.run({ images: new ort.Tensor('float32', x, [1, 3, LADO, LADO]) })).output0.data;
+  return { olha: (x) => { const r = ultima.then(() => roda(x)); ultima = r.catch(() => {}); return r; }, solta: () => s.release() };
+}
+// Na placa de vídeo, primeiro o modelo dividido, que é bem mais rápido; se ele não der certo aqui, o inteiro.
+async function tenta(qual, modelo, dividido = qual === 'webgpu') {
+  const x = prepara(figura(), new Float32Array(QUADRO)); let s = null;
+  try {
+    s = await (dividido ? naPlaca(ort, modelo) : inteiro(qual, modelo));
+    if (!figuraCerta(await s.olha(x))) throw new Error('resposta errada em ' + qual);
+  } catch (e) { if (s) await s.solta().catch(() => {}); if (dividido) return tenta(qual, modelo, false); throw e; }
+  const quantos = dividido ? NA_FILA : 1, t0 = performance.now(); await Promise.all(Array.from({ length: quantos }, () => s.olha(x)));
+  sessao = s; motor = qual; fila = quantos; passo = qual === 'webgpu' ? 1 : 2;
+  return (performance.now() - t0) / quantos;   // tempo por quadro
 }
 
 async function temPlaca() {
@@ -44,12 +52,12 @@ async function abre({ placa, fios }) {
   if (placa && tem) {
     try { ms = await tenta('webgpu', modelo); } catch (e) { falhou = String(e?.message || e).slice(0, 200); }
     if (motor && ms > 350) {   // placa fraca (integrada antiga): fica o que for mais rápido neste PC
-      const boa = sessao, gpu = ms;
-      try { const cpu = await tenta('wasm', modelo); if (cpu / 2 < gpu) { ms = cpu; await boa.release(); } else { await sessao.release(); sessao = boa; motor = 'webgpu'; passo = 1; } } catch { sessao = boa; motor = 'webgpu'; passo = 1; }
+      const boa = [sessao, fila], volta = () => { [sessao, fila] = boa; motor = 'webgpu'; passo = 1; };
+      try { const cpu = await tenta('wasm', modelo); if (cpu / 2 < ms) { ms = cpu; await boa[0].solta(); } else { await sessao.solta(); volta(); } } catch { volta(); }
     }
   }
   if (!motor) ms = await tenta('wasm', modelo);
-  postMessage({ tipo: 'pronto', motor, tem, falhou, fios: ort.env.wasm.numThreads, ms: Math.round(ms) });
+  postMessage({ tipo: 'pronto', motor, fila, tem, falhou, fios: ort.env.wasm.numThreads, ms: Math.round(ms) });
 }
 
 class SemRede extends Error {}
@@ -67,6 +75,10 @@ async function analisa(job) {
     if (r.status === 400) { postMessage({ tipo: 'outraPasta', i: job.i }); return; }
     if (!r.ok) throw new SemVideo('' + r.status);
     const leitor = r.body.getReader(), v = new Vigia(), buf = new Uint8Array(QUADRO);
+    // Enquanto a placa olha um quadro, o processador já lê e prepara os seguintes (29/12/2026). `faltam` são os quadros à espera da resposta: elas entram no
+    // Vigia sempre na ordem do vídeo, e por isso o resultado é o mesmo de quando era um de cada vez.
+    const prontos = Array.from({ length: fila + 1 }, () => new Float32Array(QUADRO)), faltam = [];
+    const recebe = async (ate) => { while (faltam.length > ate) { const { mapa, r } = faltam.shift(); const L = r ? caixas(await r) : []; v.anota(mapa); v.poe(L); } };
     let tem = 0, avisou = 0;
     for (;;) {
       let p;
@@ -75,14 +87,17 @@ async function analisa(job) {
       for (let k = 0; k < p.value.length;) {
         const n = Math.min(QUADRO - tem, p.value.length - k); buf.set(p.value.subarray(k, k + n), tem); tem += n; k += n;
         if (tem < QUADRO) break;
+        const mapa = v.mede(buf), x = feitos % passo === 0 && prepara(buf, prontos[(feitos / passo) % prontos.length]);
+        await recebe(fila - 1);
         const e = performance.now(); await vez(job); parado += performance.now() - e;
         if (fora.aborted) { leitor.cancel().catch(() => {}); return; }
-        v.move(buf);
-        v.poe(feitos % passo === 0 ? caixas(await roda(buf)) : []);
+        const r = x && sessao.olha(x); if (r) r.catch(() => {});   // o erro, se houver, aparece em recebe()
+        faltam.push({ mapa, r });
         tem = 0; feitos++;
         if (performance.now() - avisou > 400) { avisou = performance.now(); postMessage({ tipo: 'andamento', i: job.i, feitos }); }
       }
     }
+    await recebe(0);
     // o servidor termina com "FIM1" (leu tudo) ou "FIM0" (vídeo com defeito); sem isso, a ligação caiu no meio
     const marca = String.fromCharCode(...buf.subarray(0, tem));
     if (marca !== 'FIM1' && marca !== 'FIM0') throw new SemRede('sem o fim');

@@ -103,10 +103,12 @@ export function notas(quadros) {
 // Além das notas, `mov` diz quanto a imagem mudou em cada quadro (2 algarismos): é por ele que a conferência escolhe as fotos.
 export class Vigia {
   constructor() { this.antes = null; this.mapas = []; this.espera = null; this.quadros = []; this.mov = ''; }
-  move(rgb) {   // antes de `poe`, para todo quadro (mesmo os que o modelo pula em PC sem placa de vídeo)
-    const g = cinza(rgb); let quanto = 0;
-    if (this.antes) { const m = mexido(this.antes, g); quanto = Math.sqrt(m.reduce((a, b) => a + b, 0) / m.length); this.mapas.push(m); if (this.mapas.length > JANELA + 2) this.mapas.shift(); }
-    this.antes = g; this.mov += dois(quanto); this.solta();
+  move(rgb) { this.anota(this.mede(rgb)); }   // antes de `poe`, para todo quadro (mesmo os que o modelo pula em PC sem placa de vídeo)
+  // As duas metades de `move`: medir um quadro pode ser feito enquanto a placa de vídeo ainda olha os anteriores; anotar, só depois das respostas deles.
+  mede(rgb) { const g = cinza(rgb), mapa = this.antes ? mexido(this.antes, g) : null; this.antes = g; return mapa; }
+  anota(mapa) {
+    if (mapa) { this.mapas.push(mapa); if (this.mapas.length > JANELA + 2) this.mapas.shift(); }
+    this.mov += dois(mapa ? Math.sqrt(mapa.reduce((a, b) => a + b, 0) / mapa.length) : 0); this.solta();
   }
   poe(L) { this.espera = L; }
   solta() {
