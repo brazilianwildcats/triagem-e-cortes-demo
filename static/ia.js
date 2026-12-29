@@ -9,12 +9,13 @@ export const guardaLocal = (k, v) => { try { if (v === null) localStorage.remove
 
 export const cfg = { ...PADRAO };
 const E = { tem: false, pode: false, bytes: 0, estado: '', w: null, abrindo: null, motor: '', placa: null, atual: -1, frente: -1, feitos: 0, tent: {}, falhas: 0, semPlaca: false,
-  sinal: 0, solta: null, trava: false, ritmo: null, lenta: false, medindo: false, versao: 0, motivo: '' };
+  sinal: 0, solta: null, trava: false, ritmo: null, lenta: false, medindo: false, versao: 0, motivo: '', separar: false };
 let P = null;   // o que a página empresta: { S, api, atualiza, foto, redesenha, avisaAbas, toast, fmtDur, fmtMB, reabre }
 
 const chavePausa = () => `triagem:iapausa:${P.S.pasta}`, chaveFalta = (pasta) => `triagem:ia:${pasta}`;
 const livre = (r) => !r.decisao && !r.trechos.length && !r.semIA;   // o que a pessoa já decidiu não precisa da IA (semIA: ela tirou a sugestão com Limpar marcas)
-const pendentes = () => P.S.regs.filter((r) => !r.ia && livre(r));
+// com "Pessoas e veículos separados" marcado, ela olha também os que a pessoa já aproveitou: só para saber a pasta, sem mudar a decisão
+const pendentes = () => P.S.regs.filter((r) => !r.ia && (livre(r) || (E.separar && r.decisao !== 'descartar' && !r.semIA)));
 
 // ------------------------------------------------------------------ o que a página pergunta
 function achado(r) {
@@ -25,6 +26,16 @@ function achado(r) {
 export const sugestao = (r) => (r && livre(r) ? achado(r) : null);
 // o instante em que o animal aparece melhor, para a foto do quadro. Continua valendo depois que a pessoa decide: a foto não pode mudar por causa disso
 export const melhorFoto = (r) => achado(r)?.foto ?? null;
+// "pessoa" ou "veiculo": em que pasta separada este vídeo iria. Só quando a IA não viu nenhum animal nele. Continua valendo depois que a pessoa decide; se ela
+// tirou a sugestão deste vídeo (semIA), a IA errou, e ele segue com os outros.
+export function separa(r) {
+  const s = r && !r.semIA ? achado(r) : null;
+  return !s || s.tipos.includes('animal') ? '' : s.tipos.includes('pessoa') ? 'pessoa' : 'veiculo';
+}
+// Para a caixa "Pessoas e veículos separados": dá para usar? quantos a IA ainda não olhou? ela está olhando? dá para começar por aqui?
+export const paraSeparar = () => ({ pode: E.tem || P.S.regs.some((r) => r.ia), faltam: E.tem ? pendentes().length : 0, olhando: E.estado === 'rodando', comeca: ['', 'pergunta', 'depois', 'pausada', 'pronta', 'falha'].includes(E.estado) });
+export function separar(sim) { E.separar = sim; desenha(); }
+export const procura = () => acao(E.estado === 'falha' ? 'denovo' : 'comeca');
 // "Descartado pela IA": o vídeo foi lido até o fim e nada apareceu. É só um jeito de mostrar, calculado na hora: não vai para as marcas da pessoa.
 export const vazio = (r) => E.tem && !!r && !!r.ia && livre(r) && !sugestao(r) && leuTudo(r.ia, r.dur);
 export function estado(r) {
@@ -42,7 +53,7 @@ export function nome(r) {   // o texto do selo
   const e = estado(r);
   return e === 'achou' || e === 'gente' ? t('IA: {o}', { o: tipos(r) }) : { fila: t('IA: na fila'), analisando: t('IA: analisando…'), nada: t('Descartado pela IA'), erro: t('IA: não foi possível analisar') }[e] || '';
 }
-export const faltam = () => (E.tem && ['rodando', 'pausada'].includes(E.estado) ? pendentes().length : 0);
+export const faltam = () => (E.tem && ['rodando', 'pausada'].includes(E.estado) ? pendentes().filter(livre).length : 0);
 
 // ------------------------------------------------------------------ motor (o trabalhador fora da tela)
 function desliga() {
@@ -107,7 +118,7 @@ function termina() {
   E.estado = 'pronta'; desenha(); P.redesenha();
   const n = P.S.regs.filter((r) => sugestao(r)).length;
   const k = P.S.regs.filter(vazio).length;
-  P.toast(tp(n, 'Busca pronta: {n} sugestão da IA para conferir', 'Busca pronta: {n} sugestões da IA para conferir') + (k ? ' · ' + tp(k, '{n} descartado pela IA', '{n} descartados pela IA') : ''), 'ok', 6000);
+  if (!n && !k) P.toast(t('Busca pronta'), 'ok'); else P.toast(tp(n, 'Busca pronta: {n} sugestão da IA para conferir', 'Busca pronta: {n} sugestões da IA para conferir') + (k ? ' · ' + tp(k, '{n} descartado pela IA', '{n} descartados pela IA') : ''), 'ok', 6000);
 }
 function para(novo) {   // pausar, trocar de pasta ou desistir: o vídeo do meio volta para a fila
   desliga(); if (E.solta) E.solta();

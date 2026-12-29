@@ -15,7 +15,7 @@
 <body>
 <header class="topo"><div class="in">
   <div class="marca"><div class="logo"><img src="static/trailcut.png" alt="" width="30" height="30"></div>
-    <div><b data-sem-traducao>TrailCam Cut</b><small data-sem-traducao>v. 0.2.34</small></div></div>
+    <div><b data-sem-traducao>TrailCam Cut</b><small data-sem-traducao>v. 0.2.35</small></div></div>
   <nav class="etapas" id="etapas"></nav>
   <div class="canal"><a href="https://www.youtube.com/@brazilianwildcats" target="_blank" rel="noopener" data-sem-traducao title="YouTube: @brazilianwildcats" aria-label="YouTube: @brazilianwildcats"><b>@brazilianwildcats</b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/></svg></a><a href="https://www.instagram.com/brazilianwildcats/" target="_blank" rel="noopener" data-sem-traducao title="Instagram: @brazilianwildcats" aria-label="Instagram: @brazilianwildcats"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><path d="M16.5 7.5v.01"/></svg></a></div>
   <button class="btn peq prim" id="btnVersao" hidden title="Saiu uma versão nova do programa">⬆ Atualizar</button>
@@ -82,7 +82,8 @@
       <p class="sub">O programa corta os trechos que você marcou e guarda tudo na pasta Registros. Um corte pode começar um pouco antes do ponto marcado, para a imagem não perder qualidade.</p></div></div>
     <div class="painel"><div class="numeros" id="exNumeros"></div><p class="mut small" id="exAviso" style="margin:0"></p></div>
     <div class="ex-ia"><div class="painel ia" id="exSugestoes" role="status" hidden><div class="ia-linha"><div id="exSugestoesTexto" data-sem-traducao></div><button class="btn conf-ia" id="btnConferirSug">Conferir agora</button></div></div>
-    <div class="painel ia" id="exVazios" role="status" hidden><div class="ia-linha"><div id="exVaziosTexto" data-sem-traducao></div><button class="btn conf-ia" id="btnConferirEx">Conferir agora</button></div></div></div>
+    <div class="painel ia" id="exVazios" role="status" hidden><div class="ia-linha"><div id="exVaziosTexto" data-sem-traducao></div><button class="btn conf-ia" id="btnConferirEx">Conferir agora</button></div></div>
+    <div class="painel ia" id="exSeparar" role="status" hidden><div class="ia-linha"><div id="exSepararTexto" data-sem-traducao></div><button class="btn conf-ia" id="btnOlhar">Procurar agora</button></div></div></div>
     <div class="grade2 grade-export">
       <div class="painel">
         <div class="tit"><h2>O que gerar</h2></div>
@@ -91,6 +92,7 @@
           <label class="opcao"><input type="checkbox" id="opJuntar"><span><b>Sequência única</b><small>todos os cortes juntos em um só vídeo</small></span></label>
           <label class="opcao"><input type="checkbox" id="opTransicao"><span><b>Sequência única com transição</b><small>escurece entre um vídeo e outro; só essas pontas são convertidas</small></span></label>
           <label class="opcao"><input type="checkbox" id="opDesc" checked><span><b>Descartados</b><small>copiados para uma pasta, com uma lista</small></span></label>
+          <label class="opcao"><input type="checkbox" id="opSeparar"><span><b>Pessoas e veículos separados</b><small id="opSepararTexto" data-sem-traducao></small></span></label>
         </div>
       </div>
       <div class="painel">
