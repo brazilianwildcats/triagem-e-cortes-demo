@@ -217,7 +217,7 @@ function desenhaPastaInfo() {
 
 function soTriagem(r, tamanho) {   // do que estava salvo entram só as marcas, nunca dados do vídeo
   if (!r || typeof r !== 'object' || (r.tam && r.tam !== tamanho)) return {};   // mesmo nome e outro tamanho: é outro vídeo (outro cartão na mesma letra)
-  return { decisao: ['aproveitar', 'descartar'].includes(r.decisao) ? r.decisao : null, sequencia: r.sequencia !== false, semIA: r.semIA === true, manter: r.manter === true,
+  return { decisao: ['aproveitar', 'descartar'].includes(r.decisao) ? r.decisao : null, sequencia: r.sequencia !== false, semIA: r.semIA === true, manter: r.manter === true, viu: ['animal', 'pessoa', 'veiculo', 'nada'].includes(r.viu) ? r.viu : null,
     trechos: (Array.isArray(r.trechos) ? r.trechos : []).filter((x) => Array.isArray(x) && x.length === 2 && x.every(Number.isFinite)) };
 }
 async function abrePasta(dir) {
@@ -305,10 +305,10 @@ function naoGravou(p, motivo) {
   $('#avisoSalvarTexto').textContent = t('Suas marcas não estão sendo salvas na pasta, só neste navegador.') + ' ' + motivo;
   $('#avisoSalvar').hidden = false;
 }
-const mexido = (r) => !!(r.decisao || r.trechos.length || r.sequencia === false || r.semIA);
+const mexido = (r) => !!(r.decisao || r.trechos.length || r.sequencia === false || r.semIA || r.viu);
 const marcado = (r) => mexido(r) || !!r.manter;   // manter: vídeo já editado que a pessoa trouxe de volta
-const marcas = (r) => ({ decisao: r.decisao, trechos: r.trechos, sequencia: r.sequencia !== false, semIA: !!r.semIA, manter: !!r.manter, tam: r.tamanho });
-const retrato = (r) => JSON.stringify([r.decisao, r.trechos, r.sequencia !== false, !!r.semIA]);
+const marcas = (r) => ({ decisao: r.decisao, trechos: r.trechos, sequencia: r.sequencia !== false, semIA: !!r.semIA, manter: !!r.manter, viu: r.viu || null, tam: r.tamanho });   // viu: a pessoa corrigiu o que a IA encontrou
+const retrato = (r) => JSON.stringify([r.decisao, r.trechos, r.sequencia !== false, !!r.semIA, r.viu || null]);
 const chaveFalta = (pasta = S.pasta) => `triagem:falta:${pasta}`, chaveSaida = () => `triagem:saida:${S.pasta}`;
 const assinaturaPasta = (L) => (L[0] ? `${L[0].nome}|${L[0].tamanho}|${L.length}` : '');
 // Grava só os vídeos que mudaram: outra aba aberta na mesma pasta não perde as marcas dela.
@@ -476,7 +476,7 @@ function registra(ids) {
   const g = ids.map((i) => [i, S.foto[i]]).filter(([i, antes]) => retrato(S.regs[i]) !== antes);
   if (g.length) S.desfazer.push(g);
   ids.forEach((i) => { S.foto[i] = retrato(S.regs[i]); });
-  guarda(ids.map((i) => S.regs[i])); ids.forEach((i) => atualiza(i)); redesenha();
+  ids.forEach((i) => IA.oferece(S.regs[i])); guarda(ids.map((i) => S.regs[i])); ids.forEach((i) => atualiza(i)); redesenha();
 }
 function redesenha() {
   desenhaFiltros(); aplicaFiltro(); desenhaRodape(); ligaDesfazer();
@@ -491,7 +491,7 @@ function desfaz() {
   if (S.ini !== null) { S.ini = null; desenhaPlayer(); return; }   // só o início estava marcado: é ele que sai, e a decisão anterior fica
   const u = S.desfazer.pop(); if (!u) return;
   u.forEach(([i, antes]) => {
-    const r = S.regs[i], c = $(`#reg${i} .cortes`); [r.decisao, r.trechos, r.sequencia, r.semIA] = JSON.parse(antes); S.foto[i] = antes; if (c) c.innerHTML = '';
+    const r = S.regs[i], c = $(`#reg${i} .cortes`); [r.decisao, r.trechos, r.sequencia, r.semIA, r.viu] = JSON.parse(antes); S.foto[i] = antes; if (c) c.innerHTML = '';
   });
   const i = u[0][0], ids = u.map(([k]) => k), player = $('#player').classList.contains('on');
   if (confAberta() && !player) { CF.topo = true; registra(ids); CF.topo = false; }
@@ -511,7 +511,14 @@ function confirma(i) {
 }
 const limpaCortes = (i) => { const c = $(`#reg${i} .cortes`); if (c) c.innerHTML = ''; };   // o botão clicado fica com o foco ali e atualiza() não redesenharia
 // "Tem animal": a pessoa viu algo que a IA perdeu. O vídeo volta para os sem decisão, sem nada da IA (o mesmo que Limpar marcas).
-function temBicho(i, sim = true) { limpaCortes(i); S.regs[i].semIA = sim; registra([i]); }
+function temBicho(i, sim = true) { limpaCortes(i); S.regs[i].semIA = sim; S.regs[i].viu = sim ? 'animal' : null; registra([i]); }
+// A pessoa diz o que aparece no vídeo, na janela dele. "Nada" tira o trecho que a IA sugeriu; algo que ela não viu devolve o vídeo aos sem decisão.
+// O que a pessoa já decidiu não muda.
+function corrige(i, x) {
+  const r = S.regs[i], achou = IA.encontrou(r); if (!achou) return;
+  r.viu = x; if (!r.decisao && !r.trechos.length) r.semIA = x !== achou && (x === 'nada' || achou === 'nada');
+  limpaCortes(i); mudou(i);
+}
 function marcaTrecho(r, a, b) {   // trecho único; do começo ao fim = vídeo inteiro, que é só copiado
   r.trechos = a < 0.05 && b > r.dur - 0.05 ? [] : [[a, Math.min(b, r.dur)]]; r.decisao = 'aproveitar'; S.ini = null;
   const c = $(`#reg${r.i} .cortes`); if (c) c.innerHTML = '';
@@ -606,7 +613,7 @@ function abrePlayer(i, comeco = 0) {
   const jaAberto = $('#player').classList.contains('on');
   S.p = i; S.ini = null; S.comeco = comeco; marcaParou(i); IA.frente(i);   // ainda não analisado: a IA olha este antes dos outros
   const v = $('#vv');
-  $('#player').classList.add('on'); mostraAjuda(false);
+  $('#player').classList.add('on'); mostraAjuda(false); mostraViu(false, false);
   v.poster = fotoDe(rp());
   carregaVideo(i); fotosDaTira(rp());
   desenhaPlayer();
@@ -686,16 +693,20 @@ function desenhaPlayer() {
   }
   // no meio: o que está marcado
   const tempos = ([a, b]) => `<span class="t" data-sem-traducao><b>${fmtT(a)} → ${fmtT(b)}</b> &nbsp;${fmtS(b - a)}</span>`, frase = (x) => `<span class="mut">${x}</span>`;
+  // o que a IA viu é um botão: abre a escolha para corrigir. Enquanto o trecho é dela, fica na linha do meio; depois da decisão, ao lado do nome do vídeo
+  const viu = (x) => (x ? `<button class="chip ia viu-b" id="btnViu" aria-haspopup="true" aria-expanded="false" title="${t('Corrigir o que a IA viu')}"><span>${x}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19z"/></svg></button>` : '');
   $('#chips').innerHTML = espera ? `<span class="chip">${t('Seu trecho')}</span> <span class="t" id="dica"><b data-sem-traducao>${fmtT(S.ini)}</b> → ${t('agora marque o fim')}</span>`
     : de === 'fora' ? `<span class="chip err">✕ ${t('Descartado')}</span> ${frase(t('Não vai para os cortes.'))}`
-    : vazio ? `<span class="chip ia">${IA.nome(r)}</span> ${frase(t('Não achou animal, pessoa nem veículo.'))}`
-    : de === 'ia' ? `<span class="chip ia">${IA.nome(r)}</span> ${tempos(L[0])}`
+    : vazio ? `${viu(IA.nome(r))} ${frase(t('Não achou animal, pessoa nem veículo.'))}`
+    : de === 'ia' ? `${viu(IA.nome(r))} ${tempos(L[0])}`
     : L.length > 1 ? `<span class="chip">✓ ${tp(L.length, '{n} trecho', '{n} trechos')}</span> ` + L.map(([a, b], k) => `<span class="chip um"><span data-sem-traducao>${fmtT(a)} → ${fmtT(b)}</span><button data-k="${k}" title="${t('Remover este trecho')}" aria-label="${t('Remover este trecho')}">×</button></span>`).join(' ')
     : L.length ? `<span class="chip">✓ ${todo ? t('Vídeo inteiro') : t('Seu trecho')}</span> ${tempos(L[0])}`
     : ['analisando', 'erro'].includes(ia) ? `<span class="chip ia">${IA.nome(r)}</span>` : frase(t('Nada marcado: vai o vídeo inteiro.'));
+  $('#viuNome').innerHTML = !espera && !vazio && de !== 'ia' ? viu(IA.rotulo(r)) : '';
+  if ($('#btnViu')) $('#btnViu').onclick = () => mostraViu($('#viuM').hidden);
   $$('#chips .chip.um button').forEach((b) => { b.onclick = () => { r.trechos.splice(+b.dataset.k, 1); mudou(r.i); }; });
   // embaixo: o botão da direita faz sempre a mesma coisa (aprova e vai para o próximo); só o nome diz o que ele vai usar
-  $('#btnFim').classList.toggle('vez', espera); $('#btnLimpar').disabled = !espera && !r.trechos.length && !r.decisao && !IA.sugestao(r) && !IA.vazio(r);   // nada para limpar
+  $('#btnFim').classList.toggle('vez', espera); $('#btnLimpar').disabled = !espera && !r.trechos.length && !r.decisao && !r.viu && !IA.sugestao(r) && !IA.vazio(r);   // nada para limpar
   $('#btnDesc').classList.toggle('on', r.decisao === 'descartar'); $('#btnDesc').setAttribute('aria-pressed', r.decisao === 'descartar');
   const u = $('#btnUsar'), azul = !espera && (vazio || de === 'ia'); u.classList.toggle('conf-ia', azul); u.classList.toggle('prim', !azul && !espera); u.classList.toggle('falta', espera); u.setAttribute('aria-disabled', espera);
   $('#usarNome').textContent = espera ? t('Falta marcar o fim') : vazio ? t('Confirmar o descarte') : L.length > 1 ? t('Usar estes trechos') : todo ? t('Usar o vídeo inteiro') : t('Usar este trecho');
@@ -787,6 +798,16 @@ function volta(ja = false) {
   const L = naTira(r)[0], s = v.currentTime; if (!L.length || L.some(([a, b]) => s >= a - 0.1 && s < b - 0.04)) return;
   v.currentTime = (L.find(([a]) => a > s) || L[0])[0];
 }
+function mostraViu(sim, foca = true) {   // "O que aparece neste vídeo?": abre junto do botão, em qualquer largura de janela
+  const m = $('#viuM'), b = $('#btnViu'), r = rp(); if (m.hidden && !sim) return;
+  m.hidden = !sim || !b; b?.setAttribute('aria-expanded', !m.hidden);
+  if (m.hidden) { if (foca) (b || $('#player .caixa')).focus({ preventScroll: true }); return; }
+  const c = $('#player .caixa').getBoundingClientRect(), q = b.getBoundingClientRect(), agora = r.viu || IA.encontrou(r);
+  const noAlto = !!b.closest('#viuNome');   // ao lado do nome, abre para baixo
+  m.style.top = noAlto ? `${q.bottom - c.top + 8}px` : 'auto'; m.style.bottom = noAlto ? 'auto' : `${c.bottom - q.top + 8}px`; m.style.left = `${Math.max(8, Math.min(c.width - m.offsetWidth - 8, q.left + q.width / 2 - c.left - m.offsetWidth / 2))}px`;
+  $$('button', m).forEach((x) => x.setAttribute('aria-pressed', x.dataset.viu === agora));
+  ($('[aria-pressed=true]', m) || $('button', m)).focus({ preventScroll: true });
+}
 function mostraAjuda(sim) { $('#ajudaM').hidden = !sim; $('#btnAjuda').setAttribute('aria-expanded', sim); }
 function proximoPendente(de) {
   const n = S.regs.length;
@@ -849,7 +870,8 @@ function ligaPlayer() {
   $('#btnToca').onclick = tocaPara; $('#btnCheia').onclick = cheia; $('#btnSom').onclick = () => { v.muted = !v.muted; };
   $('#btnRepete').onclick = () => repete(!S.soTrecho); $$('[data-vel]').forEach((b) => { b.onclick = () => velocidade(+b.dataset.vel); });
   $('#btnAjuda').onclick = () => mostraAjuda($('#ajudaM').hidden);
-  $('#player').addEventListener('pointerdown', (e) => { if (!e.target.closest('#ajudaM, #btnAjuda')) mostraAjuda(false); });
+  $('#player').addEventListener('pointerdown', (e) => { if (!e.target.closest('#ajudaM, #btnAjuda')) mostraAjuda(false); if (!e.target.closest('#viuM, #btnViu')) mostraViu(false, false); });
+  $$('#viuM button').forEach((b) => { b.onclick = () => { corrige(S.p, b.dataset.viu); mostraViu(false); }; });
   v.addEventListener('error', naoTocou);
   v.addEventListener('loadedmetadata', () => { if (S.comeco && v.videoWidth) { v.currentTime = S.comeco; S.comeco = 0; } else volta(true); if (!v.videoWidth) naoTocou(); });   // só o som toca (ex.: MOV antigo): tela preta sem aviso
   $('#btnNumeros').onclick = marcaPelosNumeros;
@@ -861,8 +883,8 @@ function ligaPlayer() {
   $('#btnLimpar').onclick = () => {   // volta ao começo: primeiro as marcas e a decisão da pessoa; depois, a sugestão da IA, que não volta (só com Desfazer)
     const r = rp(); if (!r) return;
     if (S.ini !== null) { S.ini = null; desenhaPlayer(); return; }
-    if (IA.sugestao(r) || IA.vazio(r)) r.semIA = true;
-    r.trechos = []; r.decisao = null; mudou(r.i);
+    if ((IA.sugestao(r) || IA.vazio(r)) && !r.viu) r.semIA = true;
+    r.trechos = []; r.decisao = r.viu = null; mudou(r.i);
   };
   // o 2º clique de um clique duplo decidiria o vídeo seguinte sem a pessoa ver
   $('#btnUsar').onclick = (e) => { if (e.detail < 2) usa(); }; $('#btnDesc').onclick = (e) => { if (e.detail < 2) descarta(); };
@@ -875,7 +897,7 @@ function ligaTeclado() {
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z' && (aberto || confAberta() || S.etapa === 2) && !e.target.closest?.('input[type=text],input[type=number]')) { e.preventDefault(); desfaz(); return; }
     if (e.ctrlKey || e.metaKey || e.altKey || !e.target.closest || e.target.closest('input[type=text],input[type=number],select')) return;
     const v = $('#vv'), k = e.key.toLowerCase();
-    if (k === 'escape' && aberto) { if (document.fullscreenElement) return; if ($('#ajudaM').hidden) fechaPlayer(); else mostraAjuda(false); return; }
+    if (k === 'escape' && aberto) { if (document.fullscreenElement) return; if (!$('#viuM').hidden) mostraViu(false); else if ($('#ajudaM').hidden) fechaPlayer(); else mostraAjuda(false); return; }
     if (!aberto && confAberta()) { if (k === 'escape') fechaConf(); return; }
     if (!aberto) { teclaNaGrade(e, k); return; }
     if (k === ' ') {
@@ -1072,7 +1094,7 @@ function desenhaSeparar(nSep, avisos) {
 
 let ronda = 0;   // só a última espera vale: a anterior para sozinha
 function mostraProg() {
-  $('#prog').hidden = false; $('#progErro').hidden = $('#progFim').hidden = $('#progFeita').hidden = $('#economia').hidden = $('#faltaFim').hidden = true; $('#btnAbrirSaida').hidden = $('#conheca').hidden = true; $('#btnCancelar').hidden = false;
+  $('#prog').hidden = false; $('#progErro').hidden = $('#progFim').hidden = $('#progFeita').hidden = $('#economia').hidden = $('#faltaFim').hidden = true; $('#btnAbrirSaida').hidden = $('#btnRelatorio').hidden = $('#conheca').hidden = true; $('#btnCancelar').hidden = false;
   poePct(0); $('#progTexto').textContent = t('Preparando');
 }
 const poePct = (n) => { $('#progBarra').style.width = `${n}%`; $('#progBarra').parentElement.setAttribute('aria-valuenow', n); };
@@ -1083,7 +1105,7 @@ function mostraFim(j) {
   $('#progFim').textContent = '✓ ' + (!x.cortes && !x.sequencia_unica && !x.transicao && !x.separados ? t('Finalizado: só os descartados foram copiados') : j.modo === 'reforcar' ? t('Finalizado com o áudio reforçado') : t('Finalizado com o áudio original, sem reforço'));
   f.textContent = j.feita ? t('A pasta dos vídeos ganhou o arquivo "{n}", para você saber que ela já foi feita.', { n: j.feita }) : t('Não deu para deixar o aviso de pasta feita junto dos vídeos: a pasta não aceita gravação.');
   $('#progFim').hidden = f.hidden = false; S.soOriginal = j.tamanhos && (j.tamanhos.cortes[0] || j.tamanhos.sequencia[0] || j.tamanhos.separados[0]) ? j.tamanhos.so_original[0] : 0;
-  mostraFalta(); mostraEconomia(j.tamanhos);
+  mostraFalta(); mostraEconomia(j.tamanhos, j.resumo); $('#btnRelatorio').hidden = !j.relatorio;
 }
 // Logo abaixo do "Finalizado", antes da economia: o que a pessoa precisa saber antes de apagar os originais. Some quando ela termina de conferir.
 function mostraFalta() {
@@ -1092,8 +1114,27 @@ function mostraFalta() {
     + (q ? linha(tp(q, '{n} vídeo ficou fora desta exportação e não tem corte pronto: guarde o original dele.', '{n} vídeos ficaram fora desta exportação e não têm corte pronto: guarde os originais deles.')) : '');
   $('#btnConferirFim').hidden = !n;
 }
+// O resumo do fim, em três faixas (desenho 4, escolhido pelo usuário): o espaço, os acertos da IA e de onde veio cada corte. As mesmas contas vão para o
+// começo do relatorio.txt (resumo_em_texto, no servidor). As da IA só contam o que a pessoa conferiu; sem a IA, ficam o espaço e os cortes.
+function faixaIA({ ia, fora }) {
+  const L = [['animal', t('Com animal')], ['pessoa', t('Com pessoa')], ['veiculo', t('Com veículo')], ['nada', t('Sem animal')]].map(([k, nome]) => [k, nome, ...ia[k]]).filter(([, , n]) => n);
+  const n = L.reduce((s, x) => s + x[2], 0), certos = L.reduce((s, x) => s + x[3], 0); if (!n) return '';
+  const f = [fora.seu && tp(fora.seu, '{n} com animal que você descartou', '{n} com animal que você descartou'), fora.falta && tp(fora.falta, '{n} sem a sua conferência', '{n} sem a sua conferência'),
+    fora.sem && tp(fora.sem, '{n} sem a análise da IA', '{n} sem a análise da IA')].filter(Boolean);
+  return `<div class="eco-n ia"><b>${porcento(Math.floor(100 * certos / n))}</b><span>${t('de acerto da IA')}</span><small>${tp(n, '{c} de {n} vídeo', '{c} de {n} vídeos', { c: certos })}</small></div>
+    <div class="eco-d"><dl class="eco-l">${L.map(([k, nome, x, c]) => `<div class="eco-r eco-a-${k}"><dt>${nome}</dt><dd class="eco-b partes" aria-hidden="true">${c ? `<i class="certo" style="flex:${c}"></i>` : ''}${x > c ? `<i class="errado" style="flex:${x - c}"></i>` : ''}</dd>
+      <dd class="eco-t">${tp(x, '<b>{c} de {n}</b> certo', '<b>{c} de {n}</b> certos', { c })}</dd></div>`).join('')}</dl>${f.length ? `<p class="eco-fora">${t('Fora desta conta: {l}.', { l: f.join(', ') })}</p>` : ''}</div>`;
+}
+function faixaCortes({ cortes: c, sequencia }) {
+  const n = c.ia + c.ajuste + c.mao + c.inteiros; if (!n) return '';
+  const L = [['ia', c.ia, tp(c.ia, '{n} com o trecho da IA sem mexer', '{n} com o trecho da IA sem mexer')], ['ajuste', c.ajuste, tp(c.ajuste, '{n} ajustado por você', '{n} ajustados por você')],
+    ['mao', c.mao, tp(c.mao, '{n} feito à mão', '{n} feitos à mão')], ['inteiros', c.inteiros, tp(c.inteiros, '{n} inteiro, sem decisão', '{n} inteiros, sem decisão')]].filter(([, x]) => x);
+  return `<div class="eco-n tot"><b>${n}</b><span>${sequencia ? tp(n, 'vídeo na sequência única', 'vídeos na sequência única') : tp(n, 'corte pronto', 'cortes prontos')}</span></div>
+    <div class="eco-d"><div class="eco-b partes alta" aria-hidden="true">${L.map(([k, x]) => `<i class="${k}" style="flex:${x}"></i>`).join('')}</div>
+      <ul class="eco-leg">${L.map(([k, , texto]) => `<li><i class="${k}"></i>${texto}</li>`).join('')}</ul></div>`;
+}
 // Quanto espaço a pessoa economiza: a pasta original ao lado do que ficou nos cortes e do que foi descartado, em barras na mesma escala.
-function mostraEconomia(x) {
+function mostraEconomia(x, y) {
   const el = $('#economia'); el.hidden = !x || !x.original || !x.original[1]; if (el.hidden) return;
   const total = x.original[1], menos = total - x.fica, pct = Math.floor(100 * menos / total), soSeq = !x.cortes[0] && x.sequencia[0], maior = Math.max(total, x.cortes[1], x.sequencia[1], x.anteriores[1], x.separados[1]), sep = x.separados[0];
   const linhas = [['original', t('Pasta original'), x.original], ['cortes', t('Cortes'), x.cortes], ['seq', t('Sequência única'), x.sequencia], ['sep', t('Pessoas e veículos'), x.separados], ['antes', t('Cortes anteriores'), x.anteriores], ['desc', t('Descartados'), x.descartados],
@@ -1110,13 +1151,13 @@ function mostraEconomia(x) {
       : t('Essa é a economia se você guardar só os cortes e apagar o resto. Por enquanto nada foi apagado: os originais continuam no lugar.');
   el.innerHTML = `<div class="eco-n${pct > 0 ? '' : ' zero'}">${titulo}</div>
     <dl class="eco-l">${linhas.map(([k, nome, [n, b]]) => `<div class="eco-r eco-${k}"><dt>${nome}<small>${tp(n, '{n} vídeo', '{n} vídeos')}</small></dt><dd class="eco-b" aria-hidden="true"><i style="width:${Math.max(1, 100 * b / maior).toFixed(1)}%"></i></dd><dd class="eco-t">${fmtMB(b)}</dd></div>`).join('')}</dl>
-    <p class="eco-nota">${nota}</p>`;
+    ${[y && faixaIA(y), y && faixaCortes(y)].filter(Boolean).map((f) => `<hr>${f}`).join('')}<p class="eco-nota">${nota}</p>`;
 }
 async function exporta(modo) {
   S.modo = modo; mostraProg();
   S.exportando = true; IA.trava(true); desenhaEtapas(); desenhaRodape(); desenhaExportar(); vaiAoProg();
   try {
-    await api('/api/exportar', { modo, pasta: S.pasta, opcoes: opcoes(), registros: S.regs.map((r) => ({ i: r.i, decisao: IA.vazio(r) ? 'ia' : r.decisao, trechos: r.trechos, sequencia: r.sequencia !== false, ...(separado(r) ? { separa: separado(r) } : {}) })) });
+    await api('/api/exportar', { modo, pasta: S.pasta, opcoes: opcoes(), registros: S.regs.map((r) => ({ i: r.i, decisao: IA.vazio(r) ? 'ia' : r.decisao, trechos: r.trechos, sequencia: r.sequencia !== false, ...(separado(r) ? { separa: separado(r) } : {}), ...IA.conta(r) })) });
   } catch (e) { $('#progErro').textContent = e.message; $('#progErro').hidden = false; $('#progTexto').textContent = t('Não exportado'); $('#btnCancelar').hidden = true;
     S.exportando = false; S.modo = ''; IA.trava(false); desenhaEtapas(); desenhaRodape(); desenhaExportar(); vaiAoProg(); return; }
   acompanha();
@@ -1240,6 +1281,7 @@ async function inicia() {
   $('#btnReforcar').onclick = () => exporta('reforcar'); $('#btnManter').onclick = () => exporta('manter');
   $('#btnCancelar').onclick = () => api('/api/cancelar', {});
   $('#btnAbrirSaida').onclick = () => api('/api/abrir-saida', {});
+  $('#btnRelatorio').onclick = () => api('/api/abrir-relatorio', {}).catch((e) => toast(e.message, 'err'));
   $('#btnSaida').onclick = mudaSaida; $('#btnSalvarOutra').onclick = mudaSaida;
   $$('.desfazer').forEach((b) => { b.onclick = desfaz; b.disabled = true; });
   const reabre = async () => { const n = S.etapa; await abrePasta(S.pasta); if (S.regs.length) vai(n); };

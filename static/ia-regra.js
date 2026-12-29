@@ -201,10 +201,19 @@ export function daIa(x, tamanho, mod) {
     r[tipo] = [...x[tipo]];
   }
   if (typeof x.mov === 'string' && x.mov.length === 2 * x.n && /^\d*$/.test(x.mov)) r.mov = x.mov;
+  if (x.depois === true) r.depois = true;   // a IA só olhou depois que a pessoa já tinha decidido
   return r;
 }
+// O trecho é o que a IA sugeriu, sem ninguém mexer? Vale com os ajustes de agora e com as margens que já foram o padrão: mudar um ajuste depois não pode
+// transformar em "ajustados pela pessoa" os trechos que ela só confirmou.
+const MARGENS = [[1, 2], [3, 5]], IGUAL = 0.06;
+export function sugerido(r, dur, cfg, [a, b]) {
+  return [cfg.nivel, ...Object.keys(NIVEIS)].some((nivel) => [[cfg.antes, cfg.depois], ...MARGENS].some(([antes, depois]) => {
+    const s = sugere(r, dur, { ...cfg, nivel, antes, depois }); return !!s && Math.abs(s.a - a) < IGUAL && Math.abs(s.b - b) < IGUAL;
+  }));
+}
 export function paraGuardar(ia, tamanho, mod) {
-  const r = { modelo: MODELO, tam: tamanho, mod, n: ia.n }; TIPOS.forEach((x) => { if (ia[x]) r[x] = ia[x]; }); if (ia.mov) r.mov = ia.mov; if (ia.erro) r.erro = true;
+  const r = { modelo: MODELO, tam: tamanho, mod, n: ia.n }; TIPOS.forEach((x) => { if (ia[x]) r[x] = ia[x]; }); if (ia.mov) r.mov = ia.mov; if (ia.erro) r.erro = true; if (ia.depois) r.depois = true;
   return r;
 }
 

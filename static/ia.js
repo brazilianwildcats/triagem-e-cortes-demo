@@ -1,7 +1,7 @@
 // Detecção de animais, pessoas e veículos (opcional): a fila, o painel e os ajustes. A IA sugere um trecho por vídeo e separa como "descartado pela IA" o vídeo em que
 // não achou nada. As duas coisas só valem depois que a pessoa confirma: a IA nunca decide sozinha e nunca muda o que a pessoa marcou. As contas ficam em ia-regra.js e o modelo roda em ia-trabalho.js, tudo neste computador.
 import { t, tp } from './i18n.js';
-import { NIVEIS, PADRAO, RITMO, sugere, daIa, paraGuardar, leuTudo } from './ia-regra.js';
+import { NIVEIS, PADRAO, RITMO, TIPOS, sugere, sugerido, daIa, paraGuardar, leuTudo } from './ia-regra.js';
 
 const $ = (s) => document.querySelector(s);
 export const guardado = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
@@ -27,8 +27,9 @@ export const sugestao = (r) => (r && livre(r) ? achado(r) : null);
 // o instante em que o animal aparece melhor, para a foto do quadro. Continua valendo depois que a pessoa decide: a foto não pode mudar por causa disso
 export const melhorFoto = (r) => achado(r)?.foto ?? null;
 // "pessoa" ou "veiculo": em que pasta separada este vídeo iria. Só quando a IA não viu nenhum animal nele. Continua valendo depois que a pessoa decide; se ela
-// tirou a sugestão deste vídeo (semIA), a IA errou, e ele segue com os outros.
+// tirou a sugestão deste vídeo (semIA), a IA errou, e ele segue com os outros. A correção da pessoa vale mais que a IA.
 export function separa(r) {
+  if (r?.viu) return ['pessoa', 'veiculo'].includes(r.viu) ? r.viu : '';
   const s = r && !r.semIA ? achado(r) : null;
   return !s || s.tipos.includes('animal') ? '' : s.tipos.includes('pessoa') ? 'pessoa' : 'veiculo';
 }
@@ -41,17 +42,41 @@ export const vazio = (r) => E.tem && !!r && !!r.ia && livre(r) && !sugestao(r) &
 export function estado(r) {
   if (!E.tem || !livre(r)) return '';
   if (E.estado === 'rodando' && (r.i === E.atual || r.i === E.frente)) return 'analisando';
-  if (r.ia) return sugestao(r) ? (sugestao(r).tipos.includes('animal') ? 'achou' : 'gente') : vazio(r) ? 'nada' : 'erro';
+  if (r.ia) return sugestao(r) ? (oQueTem(r).includes('animal') ? 'achou' : 'gente') : vazio(r) ? 'nada' : 'erro';
   return ['rodando', 'pausada'].includes(E.estado) ? 'fila' : '';
 }
 // o que apareceu, por extenso: "animal", "pessoa", "animal e pessoa"...
+const oQueTem = (r) => (r.viu ? [r.viu] : achado(r)?.tipos || []);   // r.viu: a pessoa corrigiu a IA
+const nomeDe = (x) => ({ animal: t('animal'), pessoa: t('pessoa'), veiculo: t('veículo'), nada: t('nada') }[x]);
 export function tipos(r) {
-  const nome = { animal: t('animal'), pessoa: t('pessoa'), veiculo: t('veículo') }, L = (sugestao(r)?.tipos || []).map((x) => nome[x]);
+  const L = oQueTem(r).map(nomeDe);
   return L.length > 1 ? t('{a} e {b}', { a: L.slice(0, -1).join(', '), b: L.at(-1) }) : L[0] || '';
 }
 export function nome(r) {   // o texto do selo
   const e = estado(r);
-  return e === 'achou' || e === 'gente' ? t('IA: {o}', { o: tipos(r) }) : { fila: t('IA: na fila'), analisando: t('IA: analisando…'), nada: t('Descartado pela IA'), erro: t('IA: não foi possível analisar') }[e] || '';
+  return e === 'achou' || e === 'gente' ? rotulo(r) : { fila: t('IA: na fila'), analisando: t('IA: analisando…'), nada: t('Descartado pela IA'), erro: t('IA: não foi possível analisar') }[e] || '';
+}
+
+// ------------------------------------------------------------------ a IA acertou? (o resumo do fim da exportação e o botão que corrige)
+// O que ela encontrou: 'animal', 'pessoa', 'veiculo' ou 'nada'. Com animal junto, vale o animal, como nas pastas separadas. '' = não olhou, ou não leu até o fim.
+export function encontrou(r) {
+  const s = achado(r); return s ? TIPOS.find((x) => s.tipos.includes(x)) : r?.ia && leuTudo(r.ia, r.dur) ? 'nada' : '';
+}
+// O texto do botão que corrige. Continua aparecendo depois da decisão, porque é ao rever o vídeo que a pessoa nota o engano.
+export function rotulo(r) {
+  const x = encontrou(r); if (r.viu && r.viu !== x) return t('Corrigido: {o}', { o: nomeDe(r.viu) });
+  return x ? t('IA: {o}', { o: x === 'nada' ? nomeDe(x) : tipos(r) }) : '';
+}
+// O que vai para o resumo. `deu`: certo, errou, seu (tinha animal e a pessoa descartou: não diz nada sobre a IA) ou falta (ninguém conferiu). Sem correção, vale
+// a decisão: ficar com um vídeo em que ela não achou nada é erro dela. `corte`: de onde veio o trecho: ia (sem mexer), ajuste ou mao.
+export function conta(r) {
+  const achou = encontrou(r), depois = !!r.ia?.depois, usa = r.decisao === 'aproveitar' || r.trechos.length > 0, T = r.trechos.length ? r.trechos : [[0, r.dur]];
+  const deu = !achou || (depois && !r.viu) ? '' : r.viu ? (r.viu === achou ? 'certo' : 'errou')
+    : r.decisao === 'descartar' ? (achou === 'animal' ? 'seu' : 'certo') : !usa ? 'falta' : achou === 'nada' ? 'errou' : 'certo';
+  return { ...(deu ? { achou, deu } : {}), corte: !achado(r) || depois || r.semIA ? 'mao' : T.length === 1 && sugerido(r.ia, r.dur, cfg, T[0]) ? 'ia' : 'ajuste' };
+}
+export function oferece(r) {   // a pessoa desfez a decisão que tinha tomado antes da IA: agora ela vê a sugestão, e o vídeo entra na conta
+  if (r.ia?.depois && livre(r)) { delete r.ia.depois; salva([r]); }
 }
 export const faltam = () => (E.tem && ['rodando', 'pausada'].includes(E.estado) ? pendentes().filter(livre).length : 0);
 
@@ -141,7 +166,7 @@ function recebe(d) {
   if (d.tipo === 'rede') { caiu(d.i); return; }
   if (E.atual === d.i) E.atual = -1; else E.frente = -1;
   if (d.tipo === 'resultado') {
-    r.ia = { ...d.ia, erro: false };
+    r.ia = { ...d.ia, erro: false, ...(livre(r) ? {} : { depois: true }) };
     // só parte do vídeo pôde ser lida: sem um achado seguro nela, não dá para dizer que não há animal
     if ((!d.inteiro || !leuTudo(r.ia, r.dur)) && !sugere(r.ia, r.dur, { ...cfg, nivel: 'baixa' })) r.ia.erro = true;
     const ms = d.ms / d.feitos;

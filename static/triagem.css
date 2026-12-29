@@ -55,11 +55,15 @@
 #prog { scroll-margin-bottom: 90px; } /* o rodapé fixo */
 .prog-fim { margin: 12px 0 0; font-size: 19px; font-weight: 700; color: var(--ok); }
 /* quanto espaço a exportação economiza: o número grande e as barras, todas na mesma escala da pasta original */
-.economia { display: grid; grid-template-columns: minmax(190px, 240px) 1fr; gap: 0 28px; align-items: center; margin: 14px 0 4px; padding: 18px 22px 18px 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); }
+.economia { display: grid; grid-template-columns: minmax(190px, 240px) 1fr; gap: 0 28px; align-items: center; margin: 18px 0 4px; }
 .eco-n { align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px 12px; border-radius: var(--radius-s); background: var(--ok-soft); text-align: center; line-height: 1.3; }
 .eco-n b { font: 700 46px/1 var(--font-display); letter-spacing: -.02em; color: var(--ok); font-variant-numeric: tabular-nums; }
 .eco-n span { margin-top: 6px; font-weight: 600; }
 .eco-n small { font-size: 14px; color: var(--muted); }
+.eco-n.ia { background: var(--ia-soft); }
+.eco-n.ia b { color: var(--ia); }
+.eco-n.tot { background: var(--surface-2); }
+.eco-n.tot b { color: var(--text); }
 .eco-n.zero { background: var(--surface-3); }
 .eco-n.zero b { color: var(--muted); }
 /* o que falta conferir, logo abaixo do "Finalizado" e antes da economia: a pessoa precisa ver isto antes de apagar os originais */
@@ -68,8 +72,10 @@
 .falta-fim > div { flex: 1 1 320px; min-width: 0; display: grid; gap: 6px; }
 .falta-fim b { font-size: 17px; font-weight: 700; }
 #prog > #progErro { margin: 12px 0 0; }
+.economia hr { grid-column: 1 / -1; width: 100%; margin: 18px 0; border: 0; border-top: 1px solid var(--line); }
+.eco-d { min-width: 0; }
 .eco-l { margin: 0; display: grid; gap: 12px; min-width: 0; }
-.eco-r { display: grid; grid-template-columns: 158px 1fr 82px; gap: 0 16px; align-items: center; }
+.eco-r { display: grid; grid-template-columns: 158px 1fr 142px; gap: 0 16px; align-items: center; }
 .eco-r dt { font-weight: 600; line-height: 1.25; }
 .eco-r dt small { display: block; font-weight: 400; font-size: 14px; color: var(--muted); }
 .eco-r dd { margin: 0; }
@@ -80,11 +86,26 @@
 .eco-desc i { background: var(--err); }
 .eco-ia i { background: var(--ia); }
 .eco-resto i { background: var(--gold-2); }
+/* barras divididas: certo e errado na faixa da IA; de onde veio cada corte na última */
+.eco-b.partes { display: flex; gap: 2px; background: none; }
+.eco-b.partes i { flex-basis: 0; min-width: 4px; border-radius: 0; }
+.eco-b.alta { height: 20px; }
+.eco-b .certo { background: var(--ok); }
+.eco-b .errado, .economia .ajuste { background: var(--gold-2); }
+.economia i.ia { background: var(--ia); }
+.economia i.mao { background: var(--line-strong); }
+.economia i.inteiros { background: var(--ok); }
+.eco-leg { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 15px; color: var(--muted); }
+.eco-leg i { display: inline-block; width: 11px; height: 11px; margin-right: 8px; border-radius: 3px; }
+.eco-fora { margin: 12px 0 0; font-size: 14px; color: var(--muted); }
 .eco-t { text-align: right; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.eco-t:has(b) { font-weight: 400; color: var(--muted); }
+.eco-t b { color: var(--text); }
 .eco-nota { grid-column: 1 / -1; margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.45; color: var(--muted); }
 .eco-nota b { color: var(--text); font-weight: 600; }
 @media (max-width: 760px) {
-  .economia { grid-template-columns: 1fr; gap: 16px 0; padding: 14px; }
+  .economia { grid-template-columns: 1fr; gap: 16px 0; }
+  .economia hr { margin: 4px 0; }
   .eco-r { grid-template-columns: 1fr auto; gap: 4px 12px; }
   .eco-b { grid-column: 1 / -1; grid-row: 2; }
   .eco-nota { margin: 0; }
@@ -264,6 +285,17 @@ body:not(.com-seq) :is(.so-seq, .reg .linha-ref) { display: none; }
 .acao .kbd, .marcas-m .vez .kbd { color: inherit; border-color: currentColor; background: none; }
 .acao.falta { background: var(--surface-2); border: 1px dashed var(--line-strong); color: var(--muted); cursor: default; }
 .acao.falta svg, .acao.falta .kbd { visibility: hidden; }
+/* "O que aparece neste vídeo?": corrige o que a IA encontrou */
+.viu-b { display: inline-flex; align-items: center; gap: 8px; border: 1px solid transparent; font-family: inherit; font-size: 14px; font-weight: 700; line-height: 1.2; cursor: pointer; white-space: nowrap; }
+.viu-b:hover, .viu-b[aria-expanded="true"] { border-color: var(--ia); }
+.viu-b svg { flex: none; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+#viuNome:empty { display: none; }
+#viuNome .viu-b { min-height: 30px; padding: 2px 12px; border-color: var(--ia); border-radius: 999px; background: none; color: var(--ia); font-weight: 600; }
+.viu-m { position: absolute; z-index: 5; padding: 12px 16px 14px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 14px; box-shadow: var(--shadow); }
+.viu-m[hidden] { display: none; }
+.viu-m > div { display: flex; gap: 8px; margin-top: 9px; }
+.viu-m .btn { min-height: 38px; }
+.viu-m .btn[aria-pressed="true"] { background: var(--ia); border-color: var(--ia); color: var(--ia-texto, #fff); }
 .ajuda-m { position: absolute; right: 28px; bottom: 154px; z-index: 4; width: min(760px, calc(100% - 56px)); max-height: calc(100% - 180px); overflow: auto; padding: 16px 22px 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 34px; font-size: 15px;
   background: var(--surface); border: 1px solid var(--line-strong); border-radius: 14px; box-shadow: var(--shadow); }
 .ajuda-m[hidden] { display: none; }
@@ -277,7 +309,7 @@ body:has(#player.on) .toasts { left: auto; right: 20px; top: 72px; bottom: auto;
 /* janela mais estreita (a conta é da janela do vídeo, não da tela): primeiro saem os enfeites, depois a linha quebra */
 @container player (max-width: 1240px) { #vprog::after { width: 60px; } #vdata, .chips .chip + .mut { display: none; }
   .chips .chip:has(+ #dica), .chips .chip:has(+ .um):not(.um) { display: none; } .chips .chip.um { font-size: 13px; padding: 2px 2px 2px 8px; gap: 0; } .chips .chip.um button { min-width: 24px; } #player .chips { gap: 5px; }   /* a linha do meio cabe em uma linha só: o vídeo não encolhe */ }
-@container player (max-width: 1150px) { #vdesfaz, #vprog::after { display: none; } #player .topo-m { gap: 8px; } #btnRepete .kbd, #btnToca .kbd, .acao svg { display: none; }
+@container player (max-width: 1150px) { #viuNome .viu-b { padding: 2px 8px; } #viuNome .viu-b span { display: none; } #vdesfaz, #vprog::after { display: none; } #player .topo-m { gap: 8px; } #btnRepete .kbd, #btnToca .kbd, .acao svg { display: none; }
   .barra-m { grid-template-columns: minmax(138px, 158px) auto minmax(262px, 268px); gap: 10px; padding: 9px 12px 12px; } .linha-m { padding: 9px 14px 0; gap: 6px 10px; } .tl { margin: 13px 14px 0; }
   .marcas-m { gap: 6px; } .marcas-m .btn { padding: 6px 10px; font-size: 14px; } .acao { padding: 6px 12px; font-size: 17px; } }
 @container player (max-width: 1000px) { .marcas-m .kbd { display: none; } }
@@ -293,7 +325,7 @@ body:has(#player.on) .toasts { left: auto; right: 20px; top: 72px; bottom: auto;
   #player { padding: 0; }
   #player .caixa { width: 100%; height: 100%; max-height: none; border-radius: 0; border: 0; overflow: auto; }
   #player .topo-m { flex-wrap: wrap; padding: 6px 10px; gap: 6px 8px; }
-  #vtitle { order: -2; flex: 1 1 0 !important; } #btnFechar { order: -1; }
+  #vtitle, #viuNome { order: -2; } #vtitle { flex: 1 1 0 !important; } #btnFechar { order: -1; }
   #vprog { margin: 0; flex: 1 0 100% !important; font-size: 13px; }
   #player .volta-m { margin: 0; } #player .nav-m { margin-left: auto; }
   #player .vwrap { flex: none; height: auto; aspect-ratio: 16 / 9; }
