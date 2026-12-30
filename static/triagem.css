@@ -426,6 +426,8 @@ a.btn { text-decoration: none; color: var(--text); }
 .ia-ajustes input[type=number] { width: 72px; }
 .ia-ajustes select { width: auto; min-width: 0; max-width: 100%; min-height: 36px; }
 #iaAjustes p { margin: 6px 0 0; }
+#iaAjustes .ia-pasta { padding-top: 10px; border-top: 1px solid var(--line); gap: 2px 12px; }
+#iaAjustes .ia-pasta p { margin: 0; }
 .so-ia { display: none; }
 .tem-ia .so-ia { display: inline; }
 .selo.ia { color: var(--ia); border-color: var(--ia); background: var(--ia-soft); }

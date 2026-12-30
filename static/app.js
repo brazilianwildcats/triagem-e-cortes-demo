@@ -256,7 +256,7 @@ async function abrePasta(dir) {
     desenhaPastaInfo();
     const soAqui = S.regs.filter((r) => marcado(r) && (falta[r.nome] || !daPasta[r.nome]));
     if (soAqui.length) guarda(soAqui);   // passa o que estava só no navegador para o triagem.json
-    IA.abriu(j.ia);   // não espera: a lista aparece na hora, e a busca (se a pessoa quiser) corre por fora
+    IA.abriu(j.ia, j.ajustes);   // não espera: a lista aparece na hora, e a busca (se a pessoa quiser) corre por fora
   } catch (e) {
     $('#erroPasta').textContent = e.message; $('#erroPasta').hidden = false;
     ((e.dados && e.dados.subpastas) || []).forEach((s) => {
@@ -329,7 +329,7 @@ if (abas) {
   abas.onmessage = ({ data: d }) => {
     if (!S.regs.length || !d) return;
     if (d.abriu) $('#avisoOutra').hidden = d.abriu === S.id;
-    else if (d.id === S.id && d.ia) IA.deOutraAba(d.ia);
+    else if (d.id === S.id && d.ia) IA.deOutraAba(d.ia, d.repete);
     else if (d.id === S.id && d.mudou) {
       S.regs.forEach((r) => {
         if (!d.mudou[r.nome]) return;

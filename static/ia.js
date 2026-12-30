@@ -10,17 +10,17 @@ export const guardaLocal = (k, v) => { try { if (v === null) localStorage.remove
 
 export const cfg = { ...PADRAO };
 const E = { tem: false, pode: false, bytes: 0, estado: '', w: null, abrindo: null, motor: '', placa: null, atual: -1, frente: -1, feitos: 0, tent: {}, falhas: 0, semPlaca: false,
-  sinal: 0, solta: null, trava: false, ritmo: null, lenta: false, versao: 0, motivo: '', separar: false, novos: 0, olhada: 0 };
+  sinal: 0, solta: null, trava: false, ritmo: null, lenta: false, versao: 0, motivo: '', separar: false, novos: 0, olhada: 0, repete: true };   // repete: a regra do lugar repetido, ligada ou desligada em cada pasta
 let P = null;   // o que a página empresta: { S, api, atualiza, foto, redesenha, avisaAbas, toast, fmtDur, fmtMB, reabre, mexendo }
 
-const chavePausa = () => `triagem:iapausa:${P.S.pasta}`, chaveFalta = (pasta) => `triagem:ia:${pasta}`;
+const chavePausa = () => `triagem:iapausa:${P.S.pasta}`, chaveFalta = (pasta) => `triagem:ia:${pasta}`, chaveRepete = (pasta) => `triagem:iarepete:${pasta}`;
 const livre = (r) => !r.decisao && !r.trechos.length && !r.semIA;   // o que a pessoa já decidiu não precisa da IA (semIA: ela tirou a sugestão com Limpar marcas)
 // com "Pessoas e veículos separados" marcado, ela olha também os que a pessoa já aproveitou: só para saber a pasta, sem mudar a decisão
 const pendentes = () => P.S.regs.filter((r) => !r.ia && (livre(r) || (E.separar && r.decisao !== 'descartar' && !r.semIA)));
 
 // ------------------------------------------------------------------ o que a página pergunta
 function achado(r) {
-  if (!r || !r.ia || r.ia.repetido) return null;
+  if (!r || !r.ia || (r.ia.repetido && (E.repete || !livre(r)))) return null;
   if (r.ia.v !== E.versao) { r.ia.v = E.versao; r.ia.s = sugere(r.ia, r.dur, cfg); }
   return r.ia.s;
 }
@@ -86,19 +86,26 @@ export const faltam = () => (E.tem && ['rodando', 'pausada'].includes(E.estado) 
 // O vídeo em que a IA só viu coisas que se repetem no mesmo lugar, em muitos vídeos da pasta, sai das sugestões e vai para os descartados pela IA, à espera da
 // conferência. Só dá para saber olhando a pasta inteira: a conta é refeita ao abrir, a cada 25 vídeos analisados e no fim da busca. Nunca muda um vídeo que a pessoa já
 // decidiu, nem o que ela está vendo agora (senão "Confirmar" viraria descarte debaixo do dedo dela). Em pedaços de 12 ms, para a tela não travar.
+// Em ceva e ponto de água os bichos param sempre no mesmo ponto: lá a pessoa desliga a regra (mudaRepete), só naquela pasta, e as sugestões voltam na hora.
 const CADA = 25, respira = () => new Promise((ok) => { const c = new MessageChannel(); c.port1.onmessage = ok; c.port2.postMessage(0); });   // setTimeout quase para com a aba escondida
 async function olhaLugares() {
-  const id = P.S.id, vez = ++E.olhada, repete = mapa(P.S.regs.filter((r) => r.ia)), mudou = []; let t0 = performance.now(); E.novos = 0;
+  const id = P.S.id, vez = ++E.olhada, repete = E.repete ? mapa(P.S.regs.filter((r) => r.ia)) : null, mudou = []; let t0 = performance.now(); E.novos = 0;
   for (const r of P.S.regs) {
     if (performance.now() - t0 > 12) { await respira(); if (P.S.id !== id || E.olhada !== vez) break; t0 = performance.now(); }
     if (!r.ia || !livre(r) || P.mexendo(r.i)) continue;
-    const novo = leuTudo(r.ia, r.dur) && sugere(r.ia, r.dur, cfg) ? soRepetido(r.ia, r.dur, cfg, repete) : null;
+    const novo = repete && leuTudo(r.ia, r.dur) && sugere(r.ia, r.dur, cfg) ? soRepetido(r.ia, r.dur, cfg, repete) : null;
     if (String(novo) === String(r.ia.repetido || null)) continue;
     if (novo) r.ia.repetido = novo; else delete r.ia.repetido;
     mudou.push(r);
   }
   if (P.S.id !== id || !mudou.length) return;   // outra pasta: os vídeos de lá é que valem
   salva(mudou); mudou.forEach((r) => P.atualiza(r.i, true)); P.redesenha(); desenha();
+}
+function mudaRepete(sim) { E.repete = sim; guardaRepete(); mostraAjustes(); P.redesenha(); desenha(); olhaLugares(); }
+function guardaRepete() {   // no triagem.json, com as marcas: vale em qualquer navegador. Se não der para gravar (cartão protegido), fica neste
+  const pasta = P.S.pasta, repetidos = E.repete, local = () => guardaLocal(chaveRepete(pasta), repetidos);
+  P.avisaAbas({ id: P.S.id, ia: {}, repete: repetidos });
+  return P.api('/api/ia', { pasta, ia: {}, repetidos }).then((j) => { if (j.ok) guardaLocal(chaveRepete(pasta), null); else local(); }).catch(local);
 }
 
 // ------------------------------------------------------------------ motor (o trabalhador fora da tela)
@@ -217,12 +224,13 @@ function falhou(i, erro) {   // a placa reiniciou, faltou memória, o navegador 
 function salva(L) {
   const pasta = P.S.pasta, ia = {}; L.forEach((r) => { ia[r.nome] = paraGuardar(r.ia, r.tamanho, r.mod); });
   if (!L.length) return Promise.resolve();
-  P.avisaAbas({ id: P.S.id, ia });
+  P.avisaAbas({ id: P.S.id, ia, repete: E.repete });
   const local = () => guardaLocal(chaveFalta(pasta), { ...(guardado(chaveFalta(pasta)) || {}), ...ia });   // cartão protegido: fica no navegador, como as marcas
   return P.api('/api/ia', { pasta, ia }).then((j) => { if (!j.ok) local(); else if (guardado(chaveFalta(pasta)) && P.S.pasta === pasta) { if (L.length >= P.S.regs.filter((r) => r.ia).length) guardaLocal(chaveFalta(pasta), null); else return reenvia(); } }).catch(local);
 }
-export const reenvia = () => salva(P.S.regs.filter((r) => r.ia));   // a pessoa mudou a pasta de salvar
-export function deOutraAba(ia) {
+export const reenvia = async () => { if (!E.repete) await guardaRepete(); await salva(P.S.regs.filter((r) => r.ia)); };   // a pessoa mudou a pasta de salvar
+export function deOutraAba(ia, repete) {
+  if (typeof repete === 'boolean' && repete !== E.repete) { E.repete = repete; mostraAjustes(); }
   P.S.regs.forEach((r) => { const x = ia[r.nome] && daIa(ia[r.nome], r.tamanho, r.mod); if (x) { if (r.ia && P.mexendo(r.i)) x.repetido = r.ia.repetido; r.ia = x; P.atualiza(r.i); } });
   if (E.tem && !E.estado) E.estado = 'pronta';
   P.redesenha(); desenha();
@@ -243,9 +251,10 @@ const aprox = (s) => P.fmtDur(s < 60 ? Math.max(5, Math.ceil(s / 5) * 5) : Math.
 async function vePlaca() { if (E.placa === null) { E.placa = await temPlaca(); desenha(); } }
 
 // ------------------------------------------------------------------ a página avisa
-export async function abriu(doDisco) {   // pasta nova na tela
+export async function abriu(doDisco, ajustes) {   // pasta nova na tela
   const S = P.S, id = S.id;
   para(''); E.tent = {}; E.falhas = 0; E.motivo = ''; E.lenta = false;
+  const soAqui = guardado(chaveRepete(S.pasta)); E.repete = typeof soAqui === 'boolean' ? soAqui : ajustes?.repetidos !== false; mostraAjustes();
   const local = guardado(chaveFalta(S.pasta)) || {}, tudo = { ...(doDisco || {}), ...local };
   // antes de perguntar ao programa se a detecção está instalada: assim cada quadro já pede a foto certa, uma vez só
   S.regs.forEach((r) => { r.ia = daIa(Object.hasOwn(tudo, r.nome) ? tudo[r.nome] : null, r.tamanho, r.mod); P.foto(r); });
@@ -254,6 +263,7 @@ export async function abriu(doDisco) {   // pasta nova na tela
   document.body.classList.toggle('tem-ia', E.tem);
   if (!E.tem) { desenha(); return; }
   S.regs.forEach((r) => { if (r.ia) P.atualiza(r.i, true); });   // a tela Registros já podia estar aberta, com os quadros desenhados sem as sugestões
+  if (typeof soAqui === 'boolean') guardaRepete();
   if (Object.keys(local).length) reenvia();
   olhaLugares();
   const ja = S.regs.some((r) => r.ia);
@@ -327,6 +337,12 @@ export function desenha() {
     bot = (n ? b('comeca', t('Procurar agora'), !nada) : '') + (er ? b('refaz', t('Tentar de novo')) : '');
   }
   const sug = E.tem ? S.regs.filter((r) => sugestao(r)).length : 0, da = ['rodando', 'pausada', 'desligada', 'outraAba', 'falha', 'pronta'].includes(E.estado);
+  // o que a regra do lugar repetido fez nesta pasta, com o botão para desligar: numa ceva ou num ponto de água ela esconderia bichos
+  const calados = S.regs.filter(repetido).length;
+  if (feitos && ['pausada', 'pronta'].includes(E.estado) && (calados || !E.repete)) {
+    sub += ' ' + (E.repete ? tp(calados, 'Em {n} vídeo, o que ela viu se repete no mesmo lugar, como folha ou galho. É ceva ou ponto de água? Desligue essa regra.', 'Em {n} vídeos, o que ela viu se repete no mesmo lugar, como folha ou galho. É ceva ou ponto de água? Desligue essa regra.') : t('A regra do lugar repetido está desligada nesta pasta.'));
+    bot += b('repete', E.repete ? t('Desligar lugar repetido') : t('Ligar lugar repetido'));
+  }
   if (nada && da) bot = b('conferir', t('Conferir os descartados'), !sug && E.estado !== 'pausada') + bot;
   if (sug && da) bot = b('conferirSug', t('Conferir as sugestões'), E.estado !== 'pausada') + bot;
   $('#iaTexto').innerHTML = `<b>${tit}</b><p class="mut small" id="iaSub">${sub}</p>`; if (BOTOES !== bot) { BOTOES = bot; $('#iaBotoes').innerHTML = bot; }   // sem redesenhar à toa: o clique não se perde
@@ -338,6 +354,7 @@ export function desenha() {
 async function acao(x) {
   if (x === 'comeca') comeca();
   else if (x === 'pausa') { guardaLocal(chavePausa(), true); para('pausada'); P.redesenha(); P.S.regs.forEach((r) => P.atualiza(r.i)); }
+  else if (x === 'repete') mudaRepete(!E.repete);
   else if (x === 'conferir') P.confere();
   else if (x === 'conferirSug') P.confereSug();
   else if (x === 'reabre') P.reabre();
@@ -356,6 +373,7 @@ function mudaAjuste(k, v) {
 }
 function mostraAjustes() {
   document.querySelectorAll('#iaAjustes [data-ia-cfg]').forEach((x) => { const v = cfg[x.dataset.iaCfg]; if (x.type === 'checkbox') x.checked = !!v; else x.value = v; });
+  $('#iaRepete').checked = E.repete;
 }
 
 export function inicia(pagina) {
@@ -370,7 +388,7 @@ export function inicia(pagina) {
   mostraAjustes();
   const el = $('#ia');
   el.addEventListener('click', (e) => { const x = e.target.closest('[data-ia]'); if (x) acao(x.dataset.ia); });
-  el.addEventListener('change', (e) => { const x = e.target.closest('[data-ia-cfg]'); if (x) mudaAjuste(x.dataset.iaCfg, x.type === 'checkbox' ? x.checked : x.value); });
+  el.addEventListener('change', (e) => { if (e.target.id === 'iaRepete') { mudaRepete(e.target.checked); return; } const x = e.target.closest('[data-ia-cfg]'); if (x) mudaAjuste(x.dataset.iaCfg, x.type === 'checkbox' ? x.checked : x.value); });
   // sem sinal por tempo demais (o navegador adormeceu a aba, a placa travou): liga de novo
   setInterval(() => { if (E.estado === 'rodando' && E.w && !E.trava && (E.atual >= 0 || E.frente >= 0 || !E.motor) && Date.now() - E.sinal > 150e3) falhou(E.atual, 'sem sinal'); }, 15e3);
 }
