@@ -312,6 +312,9 @@ body:not(.com-seq) :is(.so-seq, .reg .linha-ref) { display: none; }
 .ajuda-m p { margin: 0; display: grid; grid-template-columns: 136px 1fr; gap: 12px; align-items: center; min-height: 30px; }
 .ajuda-m p > span:first-child { display: flex; justify-content: flex-end; align-items: center; gap: 4px; }
 /* os avisos rápidos aparecem em cima do vídeo, e não por cima dos botões */
+.toast.fica { pointer-events: auto; display: flex; align-items: center; gap: 8px 12px; border-left-color: var(--ia); max-width: min(720px, 100%); }
+.toast.fica span { flex: 1; } .toast.fica .btn { flex: none; min-height: 36px; } .toast.fica [data-sai] { min-width: 36px; }
+.toasts.no-pe .toast.fica { padding: 4px 8px 4px 14px; }
 body:has(#conf.on) .toasts { left: auto; right: 20px; bottom: 84px; transform: none; }
 body:has(#player.on) .toasts { left: auto; right: 20px; top: 72px; bottom: auto; transform: none; }
 /* janela mais estreita (a conta é da janela do vídeo, não da tela): primeiro saem os enfeites, depois a linha quebra */
@@ -416,11 +419,16 @@ a.btn { text-decoration: none; color: var(--text); }
 
 /* detecção de animais (opcional): tudo o que é da IA fica em azul, para não se confundir com o que a pessoa marcou */
 .painel.ia { border-color: var(--ia); padding: 14px 18px; }
-[data-tela="2"] .painel.ia { padding: 10px 16px; margin-bottom: 14px; }
+[data-tela="2"] .painel.ia { padding: 10px 16px; margin-bottom: 10px; }
 [data-tela="2"] .painel.ia:not(:has(details[open])) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 20px; align-items: center; }
 [data-tela="2"] .painel.ia:not(:has(details[open])) #iaBarraCaixa { grid-column: 1 / -1; }
 [data-tela="2"] .painel.ia:not(:has(details[open])) #iaAjustes { margin: 0; }
 @media (max-width: 760px) { [data-tela="2"] .painel.ia:not(:has(details[open])) { display: block; } }
+/* procurando: os ajustes ao lado da barra, para Aproveitar e Descartar do primeiro vídeo aparecerem num notebook */
+[data-tela="2"] .painel.ia:has(#iaBarraCaixa:not([hidden])):not(:has(details[open])) { display: grid; grid-template-columns: minmax(60px, 1fr) auto; gap: 4px 16px; align-items: center; }
+[data-tela="2"] .painel.ia:has(#iaBarraCaixa:not([hidden])):not(:has(details[open])) .ia-linha { grid-column: 1 / -1; }
+[data-tela="2"] .painel.ia:has(#iaBarraCaixa:not([hidden])):not(:has(details[open])) #iaBarraCaixa { grid-column: auto; margin: 0; }
+[data-tela="2"] .painel.ia:has(#iaBarraCaixa:not([hidden])):not(:has(details[open])) #iaAjustes summary { margin: 0; }
 .ex-ia { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr)); gap: 0 16px; }
 .ia-linha { display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap; }
 #iaTexto { flex: 1 1 340px; min-width: 0; }

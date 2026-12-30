@@ -93,7 +93,7 @@ export const faltam = () => (E.tem && ['rodando', 'pausada'].includes(E.estado) 
 // decidiu, nem o que ela está vendo agora (senão "Confirmar" viraria descarte debaixo do dedo dela). Em pedaços de 12 ms, para a tela não travar.
 // Em ceva e ponto de água os bichos param sempre no mesmo ponto: lá a pessoa desliga a regra (mudaRepete), só naquela pasta, e as sugestões voltam na hora.
 const CADA = 25, respira = () => new Promise((ok) => { const c = new MessageChannel(); c.port1.onmessage = ok; c.port2.postMessage(0); });   // setTimeout quase para com a aba escondida
-async function olhaLugares() {
+async function olhaLugares(sozinha = false) {   // sozinha: no meio da busca, sem a pessoa ter mexido em nada
   const id = P.S.id, vez = ++E.olhada, repete = E.repete ? mapa(P.S.regs.filter((r) => r.ia)) : null, mudou = []; let t0 = performance.now(); E.novos = 0;
   for (const r of P.S.regs) {
     if (performance.now() - t0 > 12) { await respira(); if (P.S.id !== id || E.olhada !== vez) break; t0 = performance.now(); }
@@ -104,7 +104,7 @@ async function olhaLugares() {
     mudou.push(r);
   }
   if (P.S.id !== id || !mudou.length) return;   // outra pasta: os vídeos de lá é que valem
-  salva(mudou); mudou.forEach((r) => P.atualiza(r.i, true)); P.redesenha(); desenha();
+  salva(mudou); mudou.forEach((r) => P.atualiza(r.i, true)); P.redesenha(sozinha); desenha();
 }
 function mudaRepete(sim) { E.repete = sim; guardaRepete(); mostraAjustes(); P.redesenha(); desenha(); olhaLugares(); }
 function guardaRepete() {   // no triagem.json, com as marcas: vale em qualquer navegador. Se não der para gravar (cartão protegido), fica neste
@@ -172,8 +172,8 @@ function proximo() {
 }
 async function termina() {
   desliga(); if (E.solta) E.solta();
-  E.estado = 'pronta'; desenha(); P.redesenha();
-  const id = P.S.id; await olhaLugares(); if (P.S.id !== id || E.estado !== 'pronta') return;
+  E.estado = 'pronta'; desenha(); P.redesenha(true);
+  const id = P.S.id; await olhaLugares(true); if (P.S.id !== id || E.estado !== 'pronta') return;
   const d = P.S.regs.filter((r) => sugestao(r) && duvida(r)).length, n = P.S.regs.filter((r) => sugestao(r)).length - d;
   const k = P.S.regs.filter(vazio).length;
   if (!n && !k && !d) P.toast(t('Busca pronta'), 'ok'); else P.toast(tp(n, 'Busca pronta: {n} sugestão da IA para conferir', 'Busca pronta: {n} sugestões da IA para conferir') + (d ? ' · ' + t('{n} em dúvida', { n: d }) : '') + (k ? ' · ' + tp(k, '{n} descartado pela IA', '{n} descartados pela IA') : ''), 'ok', 6000);
@@ -200,7 +200,7 @@ function recebe(d) {
     if (document.hidden && E.ritmo && ms > 2.5 * E.ritmo.ms) E.lenta = true; else guardaRitmo(ms);
     E.falhas = 0;
   } else r.ia = { n: 0, erro: true };   // um vídeo com defeito não para a fila
-  salva([r]); P.atualiza(d.i); P.redesenha(); if (++E.novos >= CADA) olhaLugares(); proximo();
+  salva([r]); P.atualiza(d.i); P.redesenha(true); if (++E.novos >= CADA) olhaLugares(true); proximo();
 }
 async function caiu(i) {   // a ligação com o programa caiu no meio do vídeo
   larga(i);
@@ -208,7 +208,7 @@ async function caiu(i) {   // a ligação com o programa caiu no meio do vídeo
   if (E.estado !== 'rodando') return;
   if (vivo) {
     E.tent[i] = (E.tent[i] || 0) + 1;
-    if (E.tent[i] > 2) { const r = P.S.regs[i]; r.ia = { n: 0, erro: true }; salva([r]); P.atualiza(i); P.redesenha(); }
+    if (E.tent[i] > 2) { const r = P.S.regs[i]; r.ia = { n: 0, erro: true }; salva([r]); P.atualiza(i); P.redesenha(true); }
     proximo();
   } else {   // o programa foi fechado: espera ele voltar
     larga(); E.estado = 'semPrograma'; desenha();
@@ -238,7 +238,7 @@ export function deOutraAba(ia, repete) {
   if (typeof repete === 'boolean' && repete !== E.repete) { E.repete = repete; mostraAjustes(); }
   P.S.regs.forEach((r) => { const x = ia[r.nome] && daIa(ia[r.nome], r.tamanho, r.mod); if (x) { if (r.ia && P.mexendo(r.i)) x.repetido = r.ia.repetido; r.ia = x; P.atualiza(r.i); } });
   if (E.tem && !E.estado) E.estado = 'pronta';
-  P.redesenha(); desenha();
+  P.redesenha(true); desenha();
 }
 
 // ------------------------------------------------------------------ tempo
@@ -323,10 +323,10 @@ export function desenha() {
     sub = t('A detecção automática é opcional: ela sugere o trecho em que aparece um animal, uma pessoa ou um veículo, e você confere. Tudo roda neste computador.') + ' ' + placa + (E.bytes ? ' ' + t('Download: {n}.', { n: P.fmtMB(E.bytes) }) : '');
     bot = b('instala', t('Instalar a detecção'), 1) + b('dispensa', t('Não, obrigado'));
   } else if (E.estado === 'desligada') {
-    tit = t('A detecção automática (IA) está desligada');
-    sub = [t('Se quiser, ative: ela sugere o trecho em que aparece um animal, uma pessoa ou um veículo e separa os vídeos vazios para você conferir.'), placa,
+    tit = t('Quer ajuda da IA para achar os animais?');
+    sub = [t('A IA está desligada. Se você ativar, ela mostra onde há animal, pessoa ou veículo e separa os vídeos vazios. Quem decide é você.'), placa,
       E.ritmo ? t('Tempo neste computador: cerca de {t}.', { t: aprox(tempo()) }) : ''].filter(Boolean).join(' ');
-    bot = `<label class="chk small"><input type="checkbox" data-ia-cfg="sempre" ${cfg.sempre ? 'checked' : ''}> ${t('Ativar sempre que eu abrir uma pasta')}</label>` + b('comeca', t('Ativar a IA'), 1);
+    bot = b('comeca', t('Ativar a IA'), 1);   // "Ativar sempre" fica só nos Ajustes
   } else if (E.estado === 'rodando') {
     tit = t('Procurando: {a} de {b} vídeos', { a: feitos, b: feitos + n }); bot = b('pausa', t('Pausar'));
   } else if (E.estado === 'pausada') {
@@ -348,8 +348,8 @@ export function desenha() {
   // o que a regra do lugar repetido fez nesta pasta, com o botão para desligar: numa ceva ou num ponto de água ela esconderia bichos
   const calados = S.regs.filter(repetido).length;
   if (S.etapa !== 1 && feitos && ['pausada', 'pronta'].includes(E.estado) && (calados || !E.repete)) {
-    sub += ' ' + (E.repete ? tp(calados, 'Em {n} vídeo, o que ela viu se repete no mesmo lugar, como folha ou galho. É ceva ou ponto de água? Desligue essa regra.', 'Em {n} vídeos, o que ela viu se repete no mesmo lugar, como folha ou galho. É ceva ou ponto de água? Desligue essa regra.') : t('A regra do lugar repetido está desligada nesta pasta.'));
-    bot += b('repete', E.repete ? t('Desligar lugar repetido') : t('Ligar lugar repetido'));
+    sub += ' ' + (E.repete ? tp(calados, 'Em {n} vídeo, ela ignorou o que se repete no mesmo lugar, como folha ou galho. É ceva ou ponto de água? Então não ignore.', 'Em {n} vídeos, ela ignorou o que se repete no mesmo lugar, como folha ou galho. É ceva ou ponto de água? Então não ignore.') : t('Nesta pasta, o que se repete no mesmo lugar não é ignorado.'));
+    bot += b('repete', E.repete ? t('Não ignorar o que se repete (ceva, água)') : t('Ignorar o que se repete'));
   }
   // Na tela 1 a tarefa é escolher a pasta e ligar a IA (reunião de 30/12/2026): conferir é da tela 2. Aqui, só no fim, um botão e os três números.
   if (S.etapa === 1) {
@@ -359,12 +359,14 @@ export function desenha() {
         er ? tp(er, '{n} vídeo não pôde ser analisado.', '{n} vídeos não puderam ser analisados.') : '', n ? tp(n, '{n} vídeo ainda não foi analisado.', '{n} vídeos ainda não foram analisados.') : ''].filter(Boolean).join(' ');
       bot = b('ver', t('Ver o que a IA achou'), 1) + bot;
     }
-  } else {
-  if (nada && da) bot = b('conferir', t('Conferir os descartados'), !sug && E.estado !== 'pausada') + bot;
-  if (duv && da) bot = b('conferirDuv', t('Conferir as dúvidas'), sug === duv && E.estado !== 'pausada') + bot;
-  if (sug > duv && da) bot = b('conferirSug', t('Conferir as sugestões'), E.estado !== 'pausada') + bot;
+  } else if (da) {   // Um botão para o que ela achou (as dúvidas vêm nele, depois das sugestões) e um para os descartados (reunião de 30/12/2026). Sem número: ele mudaria a toda hora
+    if (nada) bot = b('conferir', t('Conferir os descartados pela IA'), !sug && E.estado !== 'pausada') + bot;
+    if (sug) bot = (sug > duv ? b('conferirSug', t('Ver o que a IA achou'), E.estado !== 'pausada') : b('conferirDuv', t('Conferir as dúvidas'), E.estado !== 'pausada')) + bot;
   }
-  $('#iaTexto').innerHTML = `<b>${tit}</b><p class="mut small" id="iaSub">${sub}</p>`; if (BOTOES !== bot) { BOTOES = bot; $('#iaBotoes').innerHTML = bot; }   // sem redesenhar à toa: o clique não se perde
+  $('#iaTexto').innerHTML = `<b>${tit}</b><p class="mut small" id="iaSub">${sub}</p>`; if (BOTOES !== bot) {   // sem redesenhar à toa: o clique não se perde
+    const foco = document.activeElement?.closest?.('#iaBotoes [data-ia]')?.dataset.ia; BOTOES = bot; $('#iaBotoes').innerHTML = bot;
+    if (foco) ($(`#iaBotoes [data-ia=${foco}]`) || $(`#iaBotoes [data-ia=${{ pausa: 'comeca', comeca: 'pausa' }[foco]}]`) || $('#iaBotoes [data-ia]'))?.focus({ preventScroll: true });   // Pausar vira Continuar: o teclado continua no mesmo lugar
+  }
   $('#iaBarraCaixa').hidden = E.estado !== 'rodando'; $('#iaAjustes').hidden = !E.tem;
   $('#iaPlaca').hidden = E.placa === false;   // este PC não tem placa que sirva: a opção só confundiria
   if (E.estado === 'rodando') barra();

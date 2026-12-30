@@ -7,7 +7,7 @@ import { suspeita, instantes } from './ia-regra.js';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const S = { pasta: '', regs: [], etapa: 1, filtro: 'todos', p: -1, ini: null, ignorados: {}, editados: [], ferr: null, exportando: false, id: '', abrindo: false, parou: -1, fixo: -1, lista: new Set(), raiz: null, copias: null,
+const S = { pasta: '', regs: [], etapa: 1, filtro: 'todos', p: -1, ini: null, ignorados: {}, editados: [], ferr: null, exportando: false, id: '', abrindo: false, parou: -1, fixo: -1, lista: new Set(), ficam: new Set(), espera: false, pelaIA: false, raiz: null, copias: null,
   base: '', interrompida: null, desfazer: [], foto: [], ponta: false, soTrecho: false, mais: false };
 
 async function api(url, corpo) {
@@ -46,11 +46,20 @@ function toast(msg, tipo = 'info', ms = 4000) {
   const el = document.createElement('div'); el.className = 'toast ' + tipo; ultimoToast = tipo === 'troca' ? el : null; el.textContent = msg; $('#toasts').append(el); lugarDosAvisos();
   const s = setTimeout(() => el.remove(), ms); if (tipo === 'troca') somes = s;
 }
+// O aviso que não some sozinho, com o botão do que falta fazer (reunião de 30/12/2026): 5 segundos era pouco para quem lê devagar. Um por vez; sai com o ×, ao conferir ou ao trocar de tela.
+function avisoFica(msg, nome, acao) {
+  tiraAviso(); const el = document.createElement('div'); el.className = 'toast info fica'; el.id = 'avisoFica';
+  el.innerHTML = `<span></span><button class="btn peq conf-ia" data-vai></button><button class="btn peq fantasma" data-sai title="${t('Fechar')}" aria-label="${t('Fechar')}">✕</button>`;
+  $('span', el).textContent = msg; $('[data-vai]', el).textContent = nome; $('[data-vai]', el).onclick = () => { tiraAviso(); acao(); };
+  $('[data-sai]', el).onclick = () => { tiraAviso(); ($('#player').classList.contains('on') ? $('#player .caixa') : $(`#reg${S.parou} .foto`))?.focus({ preventScroll: true }); };
+  $('#toasts').append(el); lugarDosAvisos();
+}
+const tiraAviso = () => $('#avisoFica')?.remove();
 // Os avisos rápidos aparecem na linha do rodapé, entre os contadores e o botão da direita, sem cobrir nenhum dos dois. Só o "Feito por" dá lugar enquanto
 // isso (o canal continua no topo). Se não couber (janela estreita), ficam logo acima do rodapé.
 function lugarDosAvisos() {
   const T = $('#toasts'), pe = $('.acoes .in').getBoundingClientRect(), prox = $('#btnProx'), r = document.createRange(); r.selectNodeContents($('#status'));
-  const de = r.getBoundingClientRect().right + 16, ate = (prox.hidden ? pe.right - 24 : prox.getBoundingClientRect().left) - 14, cabe = ate - de >= 330;
+  const de = r.getBoundingClientRect().right + 16, ate = (prox.hidden ? pe.right - 24 : prox.getBoundingClientRect().left) - 14, cabe = ate - de >= ($('#avisoFica') ? 640 : 330);
   T.classList.toggle('no-pe', cabe); T.style.setProperty('--de', `${Math.round(de)}px`); T.style.setProperty('--ate', `${Math.round(innerWidth - ate)}px`); T.style.setProperty('--pe', `${Math.round(innerHeight - pe.top)}px`);
 }
 
@@ -96,7 +105,7 @@ function desenhaRodape() {
 
 function vai(n) {
   const b = bloqueio(n); if (b) { toast(b, 'err'); return; }
-  S.etapa = n;
+  S.etapa = n; tiraAviso();
   $$('.tela').forEach((e) => e.classList.toggle('on', +e.dataset.tela === n));
   desenhaEtapas(); desenhaRodape();
   if (n === 1) { lembraPasta(); desenhaRecentes(); desenhaSubpastas(); }   // com o que já foi decidido e exportado até agora
@@ -322,7 +331,7 @@ async function abrePasta(dir) {
     if (segura.length) { const k = await api('/api/abrir', { dir: S.pasta, manter: segura }); j.arquivos = k.arquivos; j.editados = k.editados; S.id = k.id; }
     S.editados = j.editados || []; S.copias = null;
     S.regs = j.arquivos.map((a) => ({ ...a, decisao: null, trechos: [], sequencia: true, ...soTriagem(salvo[a.nome], a.tamanho) }));
-    S.p = -1; S.ini = null; S.fixo = -1; S.desfazer = []; S.foto = S.regs.map(retrato); $('#avisoOutra').hidden = true;
+    S.p = -1; S.ini = null; S.fixo = -1; S.ficam.clear(); tiraAviso(); S.desfazer = []; S.foto = S.regs.map(retrato); $('#avisoOutra').hidden = true;
     avisaAbas({ abriu: S.id, pasta: S.pasta });
     S.parou = S.regs.findIndex((r) => r.nome === leParou());
     S.danificadas = !j.marcas ? '' : S.regs.some(marcado) ? 'recuperadas' : 'perdidas';
@@ -516,14 +525,14 @@ function atualiza(i) {
 const usaSequencia = () => querSequencia() || S.regs.some((r) => r.sequencia === false);
 const comSequencia = () => document.body.classList.toggle('com-seq', usaSequencia());
 function desenhaFiltros() {
-  const c = contagens(); comSequencia();
+  const c = contagens(); comSequencia();   // os quatro de sempre primeiro: não mudam de lugar quando aparecem os da IA
   const f = [['todos', t('Todos')], ['pendente', t('Sem decisão')], ['aproveitar', t('Aproveitados')], ['descartar', t('Descartados')], ['fora', t('Fora da sequência')]];
-  if (S.regs.some((r) => r.ia)) f.splice(2, 0, ['iabicho', t('IA: animal')], ['iagente', t('IA: pessoa ou veículo')], ['iaduvida', t('IA: dúvida')], ['vazio', t('Descartados pela IA')], ...(c.iaerro ? [['iaerro', t('IA: não analisado')]] : []));
+  if (S.regs.some((r) => r.ia)) f.splice(4, 0, ['iabicho', t('IA: animal')], ['iagente', t('IA: pessoa ou veículo')], ['iaduvida', t('IA: dúvida')], ['vazio', t('Descartados pela IA')], ...(c.iaerro ? [['iaerro', t('IA: não analisado')]] : []));
   if (!f.some(([k]) => k === S.filtro)) S.filtro = 'todos';
   const caixa = $('#filtros'), chaves = f.map(([k]) => k).join();
   if (caixa.dataset.chaves !== chaves) {   // os botões ficam os mesmos e só o texto muda: com a IA trabalhando, um clique no meio não se perde
     caixa.dataset.chaves = chaves; caixa.innerHTML = f.map(([k]) => `<button class="filtro" data-k="${k}"></button>`).join('');
-    $$('.filtro', caixa).forEach((b) => { b.onclick = () => { S.filtro = b.dataset.k; S.fixo = -1; desenhaFiltros(); aplicaFiltro(); }; });
+    $$('.filtro', caixa).forEach((b) => { b.onclick = () => { S.filtro = b.dataset.k; S.fixo = -1; S.ficam.clear(); desenhaFiltros(); aplicaFiltro(); }; });
   }
   f.forEach(([k, nome]) => {
     const b = $(`[data-k=${k}]`, caixa); b.textContent = `${nome} · ${c[k]}`;
@@ -540,8 +549,14 @@ const noFiltro = (r) => (FILTROS[S.filtro] ? FILTROS[S.filtro](r) : r.decisao ==
 const naLista = (r) => S.lista.has(r.i) || noFiltro(r);
 // O que falta decidir. Os descartados pela IA ficam para a conferência, a não ser para quem escolheu o filtro deles.
 const porDecidir = (r) => semDecisao(r) || (S.filtro === 'vazio' && IA.vazio(r));
-function aplicaFiltro() {
-  S.regs.forEach((r) => { const c = $('#reg' + r.i); if (c) c.hidden = !(r.i === S.fixo || noFiltro(r)); });
+// A IA nunca mexe na lista que a pessoa está olhando (reunião de 30/12/2026): os quadros andavam sozinhos, e o clique podia cair no vídeo vizinho. O que deixou de ser do
+// filtro fica no lugar, com o selo novo, até a pessoa decidir ou clicar num filtro; o que entraria antes de outro espera o mouse sair da lista.
+const aVista = (r) => noFiltro(r) || (S.ficam.has(r.i) && !r.decisao);
+function aplicaFiltro(daIa = false) {
+  const L = S.regs.map((r) => [r, $('#reg' + r.i)]).filter(([, c]) => c), olhando = daIa && S.etapa === 2;
+  if (olhando) L.forEach(([r, c]) => { if (!c.hidden && !r.decisao && !noFiltro(r)) S.ficam.add(r.i); });
+  const ult = olhando && $('#registros').matches(':hover') ? L.findLastIndex(([, c]) => !c.hidden) : -1; S.espera = false;
+  L.forEach(([r, c], k) => { const sim = r.i === S.fixo || aVista(r); if (sim && c.hidden && k < ult) S.espera = true; else c.hidden = !sim; });
 }
 
 const tamanhoGuardado = () => { try { const x = localStorage.getItem('tamanhoQuadros'); if (['p', 'm', 'g'].includes(x)) return x; } catch { /* sem storage */ } return 'm'; };
@@ -550,7 +565,7 @@ function usaTamanho(x) {
   $$('#tamanho button').forEach((b) => { b.classList.toggle('on', b.dataset.tam === x); b.setAttribute('aria-pressed', b.dataset.tam === x); });
 }
 function desenhaRegistros() {
-  usaTamanho(tamanhoGuardado());
+  usaTamanho(tamanhoGuardado()); S.ficam.clear();
   $('#registros').innerHTML = S.regs.map(cartao).join('');
   S.regs.forEach((r) => atualiza(r.i));
   desenhaFiltros(); aplicaFiltro();
@@ -566,7 +581,7 @@ function registra(ids) {
   ids.forEach((i) => IA.oferece(S.regs[i])); guarda(ids.map((i) => S.regs[i])); ids.forEach((i) => atualiza(i)); redesenha();
 }
 function redesenha() {
-  desenhaFiltros(); aplicaFiltro(); desenhaRodape(); ligaDesfazer(); desenhaCopias();
+  desenhaFiltros(); aplicaFiltro(); desenhaRodape(); ligaDesfazer(); desenhaCopias(); if (!S.regs.some(IA.vazio)) tiraAviso();
   if ($('#player').classList.contains('on')) desenhaPlayer();
   if (S.etapa === 3) desenhaExportar();
   if (confAberta()) desenhaConf();
@@ -651,6 +666,7 @@ const semSugestao = (r) => { if (document.body.classList.contains('tem-ia')) toa
 function ligaRegistros() {
   $$('#tamanho button').forEach((b) => { b.onclick = () => { try { localStorage.setItem('tamanhoQuadros', b.dataset.tam); } catch { /* sem storage */ } usaTamanho(b.dataset.tam); mostraParou(); }; });
   const R = $('#registros');
+  R.addEventListener('mouseleave', () => { if (S.espera) aplicaFiltro(); });
   R.addEventListener('focusin', (e) => {   // andando com Tab: o quadro destacado é sempre o que está em foco
     const c = e.target.closest('.reg'); if (c && +c.dataset.i !== S.parou && e.target.matches(':focus-visible')) marcaParou(+c.dataset.i);
   });
@@ -698,7 +714,7 @@ const rp = () => S.regs[S.p];
 const travaFundo = (sim) => $$('.topo, main, .acoes, #avisoVersao').forEach((x) => { x.inert = sim; });
 function abrePlayer(i, comeco = 0) {
   const jaAberto = $('#player').classList.contains('on');
-  if (!jaAberto) S.lista = new Set(S.regs.filter(noFiltro).map((r) => r.i).concat(i));
+  if (!jaAberto) { S.lista = new Set(S.regs.filter(aVista).map((r) => r.i).concat(i)); S.pelaIA = ['iabicho', 'iagente', 'iaduvida'].includes(S.filtro) ? 1 : 0; }
   S.p = i; S.ini = null; S.mais = false; S.comeco = comeco; marcaParou(i); IA.frente(i);   // ainda não analisado: a IA olha este antes dos outros
   const v = $('#vv');
   $('#player').classList.add('on'); mostraAjuda(false); mostraViu(false, false);
@@ -863,14 +879,17 @@ function vizinho(passo) {
 // Confirmou ou decidiu: vai sozinho para o próximo vídeo sem decisão; se não falta nenhum, fica neste.
 // Os descartados pela IA ficam para a conferência, que mostra todos juntos. Com um filtro ligado, termina os dele e só então passa para os
 // outros, com aviso e já sem o filtro (as dúvidas por último). Nos filtros do que já foi decidido, para no fim e diz quantos faltam.
+// Quem confere o que a IA achou (S.pelaIA) com a busca ainda no meio vê as dúvidas ANTES dos vídeos que ela não olhou: senão podia parar sem chegar nelas.
 function segue() {
   if (confAberta()) { fechaPlayer(); return; }
   const n = proximoPendente(S.p), k = contagens().vazio, fora = S.regs.filter(semDecisao).length;
   if (n >= 0) {
-    if (!naLista(S.regs[n])) { S.filtro = 'todos'; S.lista = new Set(S.regs.map((r) => r.i)); desenhaFiltros(); aplicaFiltro(); if (IA.duvida(S.regs[S.p]) || !IA.duvida(S.regs[n])) toast(t('Este filtro acabou. Agora, os outros vídeos sem decisão.'), 'info', 5000); }
-    if (IA.duvida(S.regs[n]) && !IA.duvida(S.regs[S.p])) toast(t('Agora só faltam as dúvidas da IA. Olhe com atenção.'), 'info', 5000); vaiRegistro(n); }
+    const r = S.regs[n], duv = IA.duvida(r), novo = S.pelaIA === 1 && !r.ia;   // novo: acabou o que ela achou, e este é o primeiro que ela ainda não olhou
+    if (novo) { S.pelaIA = 2; toast(t('Agora, os vídeos que a IA ainda não olhou.'), 'info', 5000); }
+    if (!naLista(r)) { S.filtro = 'todos'; S.lista = new Set(S.regs.map((x) => x.i)); desenhaFiltros(); aplicaFiltro(); if (!novo && (IA.duvida(S.regs[S.p]) || !duv)) toast(t('Este filtro acabou. Agora, os outros vídeos sem decisão.'), 'info', 5000); }
+    if (duv && !IA.duvida(S.regs[S.p])) toast(S.pelaIA && S.regs.some((x) => semDecisao(x) && !x.ia) ? t('Agora, as dúvidas da IA. Olhe com atenção.') : t('Agora só faltam as dúvidas da IA. Olhe com atenção.'), 'info', 5000); vaiRegistro(n); }
   else if (fora) toast(tp(fora, 'Este filtro acabou. Fora dele, falta decidir {n} vídeo.', 'Este filtro acabou. Fora dele, falta decidir {n} vídeos.'), 'info', 5000);
-  else if (k) toast(tp(k, 'Agora só falta conferir {n} vídeo descartado pela IA.', 'Agora só falta conferir os {n} vídeos descartados pela IA.'), 'info', 5000);
+  else if (k) avisoFica(tp(k, 'Agora só falta conferir {n} vídeo descartado pela IA.', 'Agora só falta conferir os {n} vídeos descartados pela IA.'), t('Conferir agora'), () => { if ($('#player').classList.contains('on')) fechaPlayer(); abreConf(); });
   else toast(t('Todos os vídeos já têm decisão'), 'ok');
 }
 // O botão grande (e as teclas C e A): aprova o que está na tela e vai para o próximo. No vídeo descartado pela IA, C confirma o descarte e A fica com o vídeo.
@@ -919,10 +938,13 @@ function proximoPendente(de) {   // os do filtro ligado e, acabando, os de fora 
   const n = pendenteEm(de, (r) => porDecidir(r) && naLista(r));
   return n >= 0 || ['aproveitar', 'descartar', 'fora'].includes(S.filtro) ? n : pendenteEm(de, semDecisao);
 }
-function pendenteEm(de, serve) {   // primeiro os do mesmo grupo: as dúvidas da IA vêm depois de todos os outros, ou todas juntas para quem começou por elas
-  const n = S.regs.length, grupo = S.regs[de] ? IA.duvida(S.regs[de]) : false; let outro = -1;
-  for (let k = 1; k <= n; k++) { const i = (de + k) % n; if (i !== de && serve(S.regs[i])) { if (IA.duvida(S.regs[i]) === grupo) return i; if (outro < 0) outro = i; } }
-  return outro;
+function pendenteEm(de, serve) {   // primeiro os do mesmo grupo: as dúvidas da IA vêm depois de todos os outros, ou todas juntas para quem começou por elas. Vindo do que a IA achou, os que ela não olhou são os últimos
+  const n = S.regs.length, grupo = S.regs[de] ? IA.duvida(S.regs[de]) : false; let melhor = -1, nota = 3;
+  for (let k = 1; k <= n && nota; k++) {
+    const i = (de + k) % n, r = S.regs[i]; if (i === de || !serve(r)) continue;
+    const x = S.pelaIA && !r.ia ? 2 : IA.duvida(r) === grupo ? 0 : 1; if (x < nota) { melhor = i; nota = x; }
+  }
+  return melhor;
 }
 
 function ligaPlayer() {
@@ -1038,7 +1060,7 @@ function ligaTeclado() {
 const CF = { ids: [], vistos: new Set(), olho: null, atual: -1 };
 const confAberta = () => $('#conf').classList.contains('on');
 function abreConf() {
-  CF.de = document.activeElement; zeraConf(); travaFundo(true); $('#conf').classList.add('on');
+  CF.de = document.activeElement === document.body ? null : document.activeElement; tiraAviso(); zeraConf(); travaFundo(true); $('#conf').classList.add('on');
   CF.olho = new IntersectionObserver((L) => {
     L.forEach((e) => {   // a foto quase inteira à vista (ou, em tela muito baixa, ocupando a lista toda)
       e.target.naTela = e.isIntersecting && (e.intersectionRatio >= 0.9 || e.intersectionRect.height >= 0.9 * e.rootBounds.height); viu(e.target);
@@ -1113,7 +1135,7 @@ function desenhaConf() {
 // As sugestões da IA que faltam conferir: a tela Registros só com elas, já na primeira. As dúvidas vêm por último, ou primeiro para quem pediu por elas.
 function confereSugestoes(duvidas = false) {
   const L = S.regs.filter((x) => IA.sugestao(x)), r = L.find((x) => IA.duvida(x) === duvidas) || L[0]; if (S.etapa !== 2) vai(2); if (!r) return;
-  S.filtro = { achou: 'iabicho', duvida: 'iaduvida' }[IA.estado(r)] || 'iagente'; S.fixo = -1; marcaParou(r.i); desenhaFiltros(); aplicaFiltro(); mostraParou(); abrePlayer(r.i);   // já no vídeo: é nele que se confere
+  S.filtro = { achou: 'iabicho', duvida: 'iaduvida' }[IA.estado(r)] || 'iagente'; S.fixo = -1; S.ficam.clear(); marcaParou(r.i); desenhaFiltros(); aplicaFiltro(); mostraParou(); abrePlayer(r.i);   // já no vídeo: é nele que se confere
 }
 const loteConf = () => CF.ids.filter((i) => CF.vistos.has(i) && IA.vazio(S.regs[i]));
 function peConf() {
@@ -1438,7 +1460,7 @@ async function inicia() {
   // o vídeo aberto, ou o quadro com o mouse ou o foco em cima
   const mexendo = (i) => (i === S.p && $('#player').classList.contains('on')) || !!$(`#reg${i}`)?.matches(':hover, :focus-within');
   IA.inicia({ S, api, mexendo, toast, fmtDur, fmtMB, avisaAbas, reabre, foto: trocaFoto, atualiza: (i, tudo) => { if (tudo) { const c = $(`#reg${i} .cortes`); if (c) c.innerHTML = ''; } atualiza(i); if (i === S.p && $('#player').classList.contains('on')) desenhaPlayer(); },
-    redesenha: () => { desenhaFiltros(); aplicaFiltro(); desenhaRodape(); if (S.etapa === 3) desenhaExportar(); if (confAberta()) desenhaConf(); }, confere: abreConf, confereSug: confereSugestoes, instala: async () => { await api('/api/atualizar', { ia: true }); mostraAtualizando(); } });
+    redesenha: (daIa) => { desenhaFiltros(); aplicaFiltro(daIa === true); desenhaRodape(); if (S.etapa === 3) desenhaExportar(); if (confAberta()) desenhaConf(); }, confere: abreConf, confereSug: confereSugestoes, instala: async () => { await api('/api/atualizar', { ia: true }); mostraAtualizando(); } });
   ligaRegistros(); ligaPlayer(); ligaConf(); ligaTeclado();
   window.addEventListener('resize', () => { if ($('#toasts .toast')) lugarDosAvisos(); });
   window.addEventListener('pagehide', () => { gravaJa(true); });   // fechou ou recarregou logo depois de marcar: não perde a última marca
