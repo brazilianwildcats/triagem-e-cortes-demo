@@ -612,5 +612,11 @@
 "aproveitado": "behalten",
 "aproveitados": "behalten",
 "descartado": "verworfen",
-"descartados": "verworfen"
+"descartados": "verworfen",
+"Você já pode ir para Registros. A busca continua, só não feche esta página.": "Du kannst schon zu „Aufnahmen“ gehen. Die Suche läuft weiter, schließe nur diese Seite nicht.",
+"A IA terminou a busca": "Die KI ist mit der Suche fertig",
+"{n} com sugestão": "{n} mit Vorschlag",
+"{n} em que a IA não achou nada": "{n} ohne Fund der KI",
+"Você confere e decide cada um.": "Du prüfst und entscheidest bei jedem Video.",
+"Ver o que a IA achou": "Ergebnisse der KI ansehen"
 }

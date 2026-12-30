@@ -612,5 +612,11 @@
 "aproveitado": "kept",
 "aproveitados": "kept",
 "descartado": "discarded",
-"descartados": "discarded"
+"descartados": "discarded",
+"Você já pode ir para Registros. A busca continua, só não feche esta página.": "You can already go to Records. The search goes on, just do not close this page.",
+"A IA terminou a busca": "The AI finished the search",
+"{n} com sugestão": "{n} with a suggestion",
+"{n} em que a IA não achou nada": "{n} where the AI found nothing",
+"Você confere e decide cada um.": "You check and decide on each one.",
+"Ver o que a IA achou": "See what the AI found"
 }

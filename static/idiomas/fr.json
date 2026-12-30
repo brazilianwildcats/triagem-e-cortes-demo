@@ -612,5 +612,11 @@
 "aproveitado": "gardé",
 "aproveitados": "gardés",
 "descartado": "écarté",
-"descartados": "écartés"
+"descartados": "écartés",
+"Você já pode ir para Registros. A busca continua, só não feche esta página.": "Vous pouvez déjà aller dans Enregistrements. La recherche continue, ne fermez simplement pas cette page.",
+"A IA terminou a busca": "L'IA a terminé la recherche",
+"{n} com sugestão": "{n} avec suggestion",
+"{n} em que a IA não achou nada": "{n} où l'IA n'a rien trouvé",
+"Você confere e decide cada um.": "Vous vérifiez et décidez pour chacune.",
+"Ver o que a IA achou": "Voir ce que l'IA a trouvé"
 }

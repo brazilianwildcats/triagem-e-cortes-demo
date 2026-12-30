@@ -612,5 +612,11 @@
 "aproveitado": "conservado",
 "aproveitados": "conservados",
 "descartado": "descartado",
-"descartados": "descartados"
+"descartados": "descartados",
+"Você já pode ir para Registros. A busca continua, só não feche esta página.": "Ya puedes ir a Registros. La búsqueda sigue, solo no cierres esta página.",
+"A IA terminou a busca": "La IA terminó la búsqueda",
+"{n} com sugestão": "{n} con sugerencia",
+"{n} em que a IA não achou nada": "{n} en los que la IA no encontró nada",
+"Você confere e decide cada um.": "Tú revisas y decides cada uno.",
+"Ver o que a IA achou": "Ver lo que encontró la IA"
 }

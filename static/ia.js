@@ -304,7 +304,7 @@ function barra() {
   const el = $('#iaSub'); if (E.estado !== 'rodando' || !el) return;
   el.textContent = E.trava ? t('Esperando a exportação terminar.') : !E.motor ? t('Preparando a IA…')
     : [E.ritmo ? t('Faltam cerca de {t}.', { t: aprox(tempo()) }) : '', E.motor === 'webgpu' ? t('Usando a placa de vídeo.') : t('Usando o processador.'),
-      E.lenta ? t('Com esta aba escondida a busca fica bem mais lenta neste PC: deixe-a à vista.') : t('Deixe esta página aberta. Você já pode ir conferindo.')].filter(Boolean).join(' ');
+      E.lenta ? t('Com esta aba escondida a busca fica bem mais lenta neste PC: deixe-a à vista.') : S.etapa === 1 ? t('Você já pode ir para Registros. A busca continua, só não feche esta página.') : t('Deixe esta página aberta. Você já pode ir conferindo.')].filter(Boolean).join(' ');
 }
 export function desenha() {
   if (!P) return;
@@ -316,6 +316,7 @@ export function desenha() {
   const b = (acao, nome, prim) => `<button class="btn peq${prim ? ' prim' : ''}" data-ia="${acao}">${nome}</button>`;
   const placa = t('Recomendamos um computador com placa de vídeo: sem ela, a análise demora bem mais.') + (E.placa === false ? ' ' + t('O navegador não encontrou placa de vídeo neste computador.') : '');
   const sug = E.tem ? S.regs.filter((r) => sugestao(r)).length : 0, duv = E.tem ? S.regs.filter((r) => sugestao(r) && duvida(r)).length : 0;
+  const er = com.filter(livre).length - sug - nada;
   let tit = '', sub = '', bot = '';
   if (oferta) {
     tit = t('Quer que o programa procure os animais para você?');
@@ -335,7 +336,7 @@ export function desenha() {
   } else if (E.estado === 'semPrograma') { tit = t('A busca parou porque o TrailCam Cut foi fechado.'); sub = t('Abra o programa de novo: a busca continua de onde parou.');
   } else if (E.estado === 'falha') { tit = t('A IA não funcionou neste navegador.'); sub = t('Você pode marcar os vídeos à mão, como sempre. Se quiser, atualize o navegador (Chrome ou Edge) e tente de novo.'); bot = b('denovo', t('Tentar de novo'), 1);
   } else {
-    const s = sug, er = com.filter(livre).length - s - nada;
+    const s = sug;
     tit = s > duv ? tp(s - duv, '{n} sugestão da IA para conferir', '{n} sugestões da IA para conferir') : duv ? tp(duv, '{n} vídeo em que a IA ficou em dúvida', '{n} vídeos em que a IA ficou em dúvida') : nada ? tp(nada, '{n} vídeo descartado pela IA para conferir', '{n} vídeos descartados pela IA para conferir') : t('Todas as sugestões da IA foram conferidas');
     sub = [!duv ? '' : s > duv ? tp(duv, 'Em {n} vídeo ela ficou em dúvida: confira com atenção, depois das sugestões.', 'Em {n} vídeos ela ficou em dúvida: confira com atenção, depois das sugestões.') : t('O que ela viu é fraco ou passou rápido demais. Olhe com atenção.'),
       !nada ? '' : s ? tp(nada, 'Em {n} vídeo ela não achou nada: ele já está como descartado, à espera da sua conferência.', 'Em {n} vídeos ela não achou nada: eles já estão como descartados, à espera da sua conferência.')
@@ -346,13 +347,23 @@ export function desenha() {
   const da = ['rodando', 'pausada', 'desligada', 'outraAba', 'falha', 'pronta'].includes(E.estado);
   // o que a regra do lugar repetido fez nesta pasta, com o botão para desligar: numa ceva ou num ponto de água ela esconderia bichos
   const calados = S.regs.filter(repetido).length;
-  if (feitos && ['pausada', 'pronta'].includes(E.estado) && (calados || !E.repete)) {
+  if (S.etapa !== 1 && feitos && ['pausada', 'pronta'].includes(E.estado) && (calados || !E.repete)) {
     sub += ' ' + (E.repete ? tp(calados, 'Em {n} vídeo, o que ela viu se repete no mesmo lugar, como folha ou galho. É ceva ou ponto de água? Desligue essa regra.', 'Em {n} vídeos, o que ela viu se repete no mesmo lugar, como folha ou galho. É ceva ou ponto de água? Desligue essa regra.') : t('A regra do lugar repetido está desligada nesta pasta.'));
     bot += b('repete', E.repete ? t('Desligar lugar repetido') : t('Ligar lugar repetido'));
   }
+  // Na tela 1 a tarefa é escolher a pasta e ligar a IA (reunião de 30/12/2026): conferir é da tela 2. Aqui, só no fim, um botão e os três números.
+  if (S.etapa === 1) {
+    if (E.estado === 'pronta' && (sug || nada)) {
+      if (!n) tit = t('A IA terminou a busca');
+      sub = [[[sug - duv, '{n} com sugestão'], [duv, '{n} em dúvida'], [nada, '{n} em que a IA não achou nada']].filter(([q]) => q).map(([q, x]) => t(x, { n: q })).join(', ') + '.', t('Você confere e decide cada um.'),
+        er ? tp(er, '{n} vídeo não pôde ser analisado.', '{n} vídeos não puderam ser analisados.') : '', n ? tp(n, '{n} vídeo ainda não foi analisado.', '{n} vídeos ainda não foram analisados.') : ''].filter(Boolean).join(' ');
+      bot = b('ver', t('Ver o que a IA achou'), 1) + bot;
+    }
+  } else {
   if (nada && da) bot = b('conferir', t('Conferir os descartados'), !sug && E.estado !== 'pausada') + bot;
   if (duv && da) bot = b('conferirDuv', t('Conferir as dúvidas'), sug === duv && E.estado !== 'pausada') + bot;
   if (sug > duv && da) bot = b('conferirSug', t('Conferir as sugestões'), E.estado !== 'pausada') + bot;
+  }
   $('#iaTexto').innerHTML = `<b>${tit}</b><p class="mut small" id="iaSub">${sub}</p>`; if (BOTOES !== bot) { BOTOES = bot; $('#iaBotoes').innerHTML = bot; }   // sem redesenhar à toa: o clique não se perde
   $('#iaBarraCaixa').hidden = E.estado !== 'rodando'; $('#iaAjustes').hidden = !E.tem;
   $('#iaPlaca').hidden = E.placa === false;   // este PC não tem placa que sirva: a opção só confundiria
@@ -364,6 +375,7 @@ async function acao(x) {
   else if (x === 'pausa') { guardaLocal(chavePausa(), true); para('pausada'); P.redesenha(); P.S.regs.forEach((r) => P.atualiza(r.i)); }
   else if (x === 'repete') mudaRepete(!E.repete);
   else if (x === 'conferir') P.confere();
+  else if (x === 'ver') { const L = P.S.regs.filter((r) => sugestao(r)); if (L.length) P.confereSug(L.every(duvida)); else P.confere(); }   // o primeiro grupo que ainda falta
   else if (x === 'conferirSug' || x === 'conferirDuv') P.confereSug(x === 'conferirDuv');
   else if (x === 'reabre') P.reabre();
   else if (x === 'denovo') { E.falhas = 0; E.semPlaca = false; comeca(); }
