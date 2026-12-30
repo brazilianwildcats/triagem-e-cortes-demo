@@ -290,6 +290,11 @@ function soTriagem(r, tamanho) {   // do que estava salvo entram só as marcas, 
   return { decisao: ['aproveitar', 'descartar'].includes(r.decisao) ? r.decisao : null, sequencia: r.sequencia !== false, semIA: r.semIA === true, manter: r.manter === true, viu: ['animal', 'pessoa', 'veiculo', 'nada'].includes(r.viu) ? r.viu : null,
     trechos: (Array.isArray(r.trechos) ? r.trechos : []).filter((x) => Array.isArray(x) && x.length === 2 && x.every(Number.isFinite)) };
 }
+// O destaque fica no próximo passo: "Abrir" quando o campo já tem uma pasta que ainda não está aberta (a última, ao ligar o programa); senão, "Procurar".
+function destacaPasta() {
+  const d = $('#dir').value.trim(), abrir = !!d && d !== S.pasta && $('#erroPasta').hidden;
+  $('#btnAbrir').classList.toggle('prim', abrir); $('#btnProcurar').classList.toggle('prim', !abrir);
+}
 async function abrePasta(dir) {
   if (S.abrindo) return;   // Enter duas vezes, ou clique no botão com a pasta ainda sendo lida
   $('#erroPasta').hidden = true; $('#btnAbrir').disabled = true; $('#pastaInfo').innerHTML = '';
@@ -337,7 +342,7 @@ async function abrePasta(dir) {
       caixa.appendChild(b);
     });
   }
-  S.abrindo = false; clearInterval(espia); msg.hidden = true; $('#btnAbrir').disabled = false; desenhaRecentes(); comSequencia();
+  S.abrindo = false; clearInterval(espia); msg.hidden = true; $('#btnAbrir').disabled = false; destacaPasta(); desenhaRecentes(); comSequencia();
   desenhaEtapas(); desenhaRodape();
 }
 
@@ -1411,6 +1416,7 @@ async function inicia() {
     catch (e) { $('#erroPasta').textContent = e.message; $('#erroPasta').hidden = false; }
   };
   $('#btnAbrir').onclick = () => abrePasta($('#dir').value);
+  $('#dir').oninput = () => { $('#erroPasta').hidden = true; destacaPasta(); };
   $('#dir').onkeydown = (e) => { if (e.key === 'Enter') abrePasta($('#dir').value); };
   $('#btnVoltar').onclick = () => vai(S.etapa - 1);
   $('#btnProx').onclick = () => vai(S.etapa + 1);
@@ -1448,6 +1454,7 @@ async function inicia() {
   sessionStorage.removeItem('reabrir');
   const ult = re || (() => { try { return localStorage.getItem('ultimaPasta') || ''; } catch { return ''; } })();
   if (ult) $('#dir').value = ult;
+  destacaPasta();
   if (await retomaExportacao()) return;
   if (re) abrePasta(re);
 }
