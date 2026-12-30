@@ -193,7 +193,6 @@
 "Desfaz a última marca ou decisão": "Deshace la última marca o decisión",
 "Desfeito: {n}": "Deshecho: {n}",
 "Este formato não toca no navegador. Preparando uma cópia leve, só para assistir…": "Este formato no se reproduce en el navegador. Preparando una copia ligera, solo para verlo…",
-"Exporte de novo do mesmo jeito para continuar de onde parou.": "Exporta de nuevo de la misma forma para continuar donde se detuvo.",
 "Marcar pelos números": "Marcar con los números",
 "Mudar pasta…": "Cambiar carpeta…",
 "Não foi possível gravar na pasta. Ela pode estar protegida contra gravação ou aberta em outro programa.": "No se pudo guardar en la carpeta. Puede estar protegida contra escritura o abierta en otro programa.",
@@ -303,7 +302,6 @@
 "IA: {o}": "IA: {o}",
 "Procurando: {a} de {b} vídeos": "Buscando: {a} de {b} videos",
 "Procurar agora": "Buscar ahora",
-"Procurar sempre que eu abrir uma pasta": "Buscar siempre que abra una carpeta",
 "Segundos antes": "Segundos antes",
 "Segundos depois": "Segundos después",
 "Sugestão da IA: {o}": "Sugerencia de la IA: {o}",
@@ -606,5 +604,13 @@
 "Descartar as {n} cópias": "Descartar las {n} copias",
 "Já decididas.": "Ya decididas.",
 "{n} cópia descartada. Para voltar, use Desfazer em Registros.": "{n} copia descartada. Para volver, usa Deshacer en Registros.",
-"{n} cópias descartadas. Para voltar, use Desfazer em Registros.": "{n} copias descartadas. Para volver, usa Deshacer en Registros."
+"{n} cópias descartadas. Para voltar, use Desfazer em Registros.": "{n} copias descartadas. Para volver, usa Deshacer en Registros.",
+"Continuar de onde parou": "Continuar donde se detuvo",
+"Continuar usa as mesmas opções e aproveita o que já ficou pronto.": "Continuar usa las mismas opciones y aprovecha lo que ya está listo.",
+"Usar o trecho sugerido pela IA": "Usar el tramo sugerido por la IA",
+"Aproveitados": "Conservados",
+"aproveitado": "conservado",
+"aproveitados": "conservados",
+"descartado": "descartado",
+"descartados": "descartados"
 }

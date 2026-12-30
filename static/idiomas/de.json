@@ -193,7 +193,6 @@
 "Desfaz a última marca ou decisão": "Macht die letzte Markierung oder Entscheidung rückgängig",
 "Desfeito: {n}": "Rückgängig gemacht: {n}",
 "Este formato não toca no navegador. Preparando uma cópia leve, só para assistir…": "Dieses Format läuft nicht im Browser. Eine kleine Kopie nur zum Ansehen wird vorbereitet…",
-"Exporte de novo do mesmo jeito para continuar de onde parou.": "Exportiere noch einmal auf dieselbe Weise, um dort weiterzumachen.",
 "Marcar pelos números": "Mit Zahlen markieren",
 "Mudar pasta…": "Ordner ändern…",
 "Não foi possível gravar na pasta. Ela pode estar protegida contra gravação ou aberta em outro programa.": "In diesem Ordner konnte nicht gespeichert werden. Er ist vielleicht schreibgeschützt oder in einem anderen Programm geöffnet.",
@@ -303,7 +302,6 @@
 "IA: {o}": "KI: {o}",
 "Procurando: {a} de {b} vídeos": "Suche läuft: {a} von {b} Videos",
 "Procurar agora": "Jetzt suchen",
-"Procurar sempre que eu abrir uma pasta": "Bei jedem Öffnen eines Ordners suchen",
 "Segundos antes": "Sekunden davor",
 "Segundos depois": "Sekunden danach",
 "Sugestão da IA: {o}": "KI-Vorschlag: {o}",
@@ -606,5 +604,13 @@
 "Descartar as {n} cópias": "Die {n} Kopien verwerfen",
 "Já decididas.": "Schon entschieden.",
 "{n} cópia descartada. Para voltar, use Desfazer em Registros.": "{n} Kopie verworfen. Zum Zurücknehmen Rückgängig in Aufnahmen verwenden.",
-"{n} cópias descartadas. Para voltar, use Desfazer em Registros.": "{n} Kopien verworfen. Zum Zurücknehmen Rückgängig in Aufnahmen verwenden."
+"{n} cópias descartadas. Para voltar, use Desfazer em Registros.": "{n} Kopien verworfen. Zum Zurücknehmen Rückgängig in Aufnahmen verwenden.",
+"Continuar de onde parou": "Dort weitermachen",
+"Continuar usa as mesmas opções e aproveita o que já ficou pronto.": "Weitermachen nutzt dieselben Optionen und behält, was schon fertig ist.",
+"Usar o trecho sugerido pela IA": "Den von der KI vorgeschlagenen Abschnitt verwenden",
+"Aproveitados": "Behalten",
+"aproveitado": "behalten",
+"aproveitados": "behalten",
+"descartado": "verworfen",
+"descartados": "verworfen"
 }

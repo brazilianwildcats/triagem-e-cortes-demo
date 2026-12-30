@@ -461,8 +461,10 @@ a.btn { text-decoration: none; color: var(--text); }
 .reg.vazio { border: 1px dashed var(--ia); }
 .reg.vazio .foto img { filter: grayscale(.6); }
 .sugestao p { margin: 0 0 6px; font-size: 14px; }
-.registros[data-tam] .vazio .sugestao .trecho-linha { display: flex; flex-wrap: wrap; gap: 8px; }
-.registros[data-tam] .vazio .sugestao .trecho-linha .btn { flex: 1 1 auto; margin: 0; text-align: center; }
+.registros[data-tam] .vazio .sugestao .trecho-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.vazio .sugestao .trecho-linha p { flex: 1 1 130px; margin: 0; }
+.interrompida .ia-linha p { margin: 4px 0 0; }
+.registros[data-tam] .vazio .sugestao .trecho-linha .btn { flex: 0 0 auto; margin: 0 0 0 auto; text-align: center; }
 .ex-ia .painel { margin-bottom: 14px; }
 .ex-ia .ia-linha { height: 100%; flex-wrap: nowrap; }
 .ex-ia .ia-linha > div { flex: 1; min-width: 0; }

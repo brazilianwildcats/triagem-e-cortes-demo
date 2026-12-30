@@ -193,7 +193,6 @@
 "Desfaz a última marca ou decisão": "Annule la dernière marque ou décision",
 "Desfeito: {n}": "Annulé : {n}",
 "Este formato não toca no navegador. Preparando uma cópia leve, só para assistir…": "Ce format ne se lit pas dans le navigateur. Préparation d'une copie légère, seulement pour la regarder…",
-"Exporte de novo do mesmo jeito para continuar de onde parou.": "Exportez de nouveau de la même façon pour reprendre là où il s'est arrêté.",
 "Marcar pelos números": "Marquer avec les chiffres",
 "Mudar pasta…": "Changer de dossier…",
 "Não foi possível gravar na pasta. Ela pode estar protegida contra gravação ou aberta em outro programa.": "Impossible d'écrire dans le dossier. Il est peut-être protégé en écriture ou ouvert dans un autre programme.",
@@ -303,7 +302,6 @@
 "IA: {o}": "IA : {o}",
 "Procurando: {a} de {b} vídeos": "Recherche : {a} sur {b} vidéos",
 "Procurar agora": "Chercher maintenant",
-"Procurar sempre que eu abrir uma pasta": "Chercher chaque fois que j'ouvre un dossier",
 "Segundos antes": "Secondes avant",
 "Segundos depois": "Secondes après",
 "Sugestão da IA: {o}": "Suggestion de l'IA : {o}",
@@ -606,5 +604,13 @@
 "Descartar as {n} cópias": "Écarter les {n} copies",
 "Já decididas.": "Déjà décidées.",
 "{n} cópia descartada. Para voltar, use Desfazer em Registros.": "{n} copie écartée. Pour revenir, utilisez Annuler dans Enregistrements.",
-"{n} cópias descartadas. Para voltar, use Desfazer em Registros.": "{n} copies écartées. Pour revenir, utilisez Annuler dans Enregistrements."
+"{n} cópias descartadas. Para voltar, use Desfazer em Registros.": "{n} copies écartées. Pour revenir, utilisez Annuler dans Enregistrements.",
+"Continuar de onde parou": "Reprendre où il s'est arrêté",
+"Continuar usa as mesmas opções e aproveita o que já ficou pronto.": "Reprendre utilise les mêmes options et garde ce qui est déjà prêt.",
+"Usar o trecho sugerido pela IA": "Utiliser le passage proposé par l'IA",
+"Aproveitados": "Gardés",
+"aproveitado": "gardé",
+"aproveitados": "gardés",
+"descartado": "écarté",
+"descartados": "écartés"
 }

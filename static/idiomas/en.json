@@ -193,7 +193,6 @@
 "Desfaz a última marca ou decisão": "Undoes the last mark or decision",
 "Desfeito: {n}": "Undone: {n}",
 "Este formato não toca no navegador. Preparando uma cópia leve, só para assistir…": "This format does not play in the browser. Preparing a small copy, just for watching…",
-"Exporte de novo do mesmo jeito para continuar de onde parou.": "Export again the same way to continue where it stopped.",
 "Marcar pelos números": "Mark with numbers",
 "Mudar pasta…": "Change folder…",
 "Não foi possível gravar na pasta. Ela pode estar protegida contra gravação ou aberta em outro programa.": "Could not save in the folder. It may be write-protected or open in another program.",
@@ -303,7 +302,6 @@
 "IA: {o}": "AI: {o}",
 "Procurando: {a} de {b} vídeos": "Searching: {a} of {b} videos",
 "Procurar agora": "Search now",
-"Procurar sempre que eu abrir uma pasta": "Search every time I open a folder",
 "Segundos antes": "Seconds before",
 "Segundos depois": "Seconds after",
 "Sugestão da IA: {o}": "AI suggestion: {o}",
@@ -606,5 +604,13 @@
 "Descartar as {n} cópias": "Discard the {n} copies",
 "Já decididas.": "Already decided.",
 "{n} cópia descartada. Para voltar, use Desfazer em Registros.": "{n} copy discarded. To go back, use Undo in Records.",
-"{n} cópias descartadas. Para voltar, use Desfazer em Registros.": "{n} copies discarded. To go back, use Undo in Records."
+"{n} cópias descartadas. Para voltar, use Desfazer em Registros.": "{n} copies discarded. To go back, use Undo in Records.",
+"Continuar de onde parou": "Continue where it stopped",
+"Continuar usa as mesmas opções e aproveita o que já ficou pronto.": "Continuing uses the same options and keeps what is already done.",
+"Usar o trecho sugerido pela IA": "Use the segment suggested by the AI",
+"Aproveitados": "Kept",
+"aproveitado": "kept",
+"aproveitados": "kept",
+"descartado": "discarded",
+"descartados": "discarded"
 }
