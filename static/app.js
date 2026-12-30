@@ -7,7 +7,7 @@ import { suspeita, instantes } from './ia-regra.js';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const S = { pasta: '', regs: [], etapa: 1, filtro: 'todos', p: -1, ini: null, ignorados: {}, editados: [], ferr: null, exportando: false, id: '', abrindo: false, parou: -1, fixo: -1, lista: new Set(),
+const S = { pasta: '', regs: [], etapa: 1, filtro: 'todos', p: -1, ini: null, ignorados: {}, editados: [], ferr: null, exportando: false, id: '', abrindo: false, parou: -1, fixo: -1, lista: new Set(), raiz: null,
   base: '', interrompida: null, desfazer: [], foto: [], ponta: false, soTrecho: false, mais: false };
 
 async function api(url, corpo) {
@@ -190,6 +190,27 @@ function desenhaRecentes() {
   $$('[data-tira]', el).forEach((b) => { b.onclick = () => { guardaLocal(RECENTES, L.filter((_, k) => k !== +b.dataset.tira)); desenhaRecentes(); }; });
 }
 
+// O programa abre uma pasta por vez. As outras com vídeos (dentro desta, ou vizinhas dela no mesmo cartão) aparecem num aviso, para nenhuma ser esquecida.
+// Os nomes ficam fechados, como nas pastas recentes: eles podem dizer onde a câmera está.
+const mesmaPasta = (a, b) => { const x = (p) => String(p || '').trim().replace(/^"|"$/g, '').replace(/\//g, '\\').replace(/\\+$/, '').toLowerCase(); return x(a) === x(b); };
+const jaFeita = (s) => !!s.feita || recentes().some((x) => x.exportada && mesmaPasta(x.pasta, s.caminho));
+async function buscaSubpastas() {
+  const aqui = S.pasta, r = S.raiz, dentro = r && (mesmaPasta(r.pasta, aqui) || r.subpastas.some((s) => mesmaPasta(s.caminho, aqui)));
+  const j = await api('/api/subpastas', { dir: dentro ? r.pasta : aqui }).catch(() => null);
+  if (S.pasta !== aqui || S.abrindo) return;   // já foi para outra
+  S.raiz = j && Array.isArray(j.subpastas) ? j : null; desenhaSubpastas();
+}
+function desenhaSubpastas() {
+  const el = $('#maisPastas'), r = S.raiz, naRaiz = r && mesmaPasta(r.pasta, S.pasta);
+  const L = !r ? [] : [...(r.n && !naRaiz ? [{ nome: r.pasta.split(/[\\/]/).filter(Boolean).at(-1), caminho: r.pasta, n: r.n, feita: r.feita }] : []), ...r.subpastas].filter((s) => !mesmaPasta(s.caminho, S.pasta));
+  el.hidden = !L.length; if (el.hidden) return;
+  const v = tp(L.reduce((s, x) => s + x.n, 0), '{n} vídeo', '{n} vídeos'); el.open = guardado('triagem:subpastasAberta') === true;
+  $('summary', el).innerHTML = `<b>${naRaiz ? tp(L.length, 'Há mais vídeos em {n} subpasta ({v})', 'Há mais vídeos em {n} subpastas ({v})', { v }) : tp(L.length, 'Há vídeos em mais {n} pasta junto desta ({v})', 'Há vídeos em mais {n} pastas junto desta ({v})', { v })}</b>
+    <small class="mut">${t('Eles não entram nesta lista: o programa abre uma pasta por vez. Clique para escolher.')}${r.parcial ? ' ' + t('Pode haver mais: a busca parou depois de 15 segundos.') : ''}</small>`;
+  $('#listaSubpastas').innerHTML = L.map((s, k) => `<li><span><b>${esc(s.nome)}</b><small class="mut">${tp(s.n, '{n} vídeo', '{n} vídeos')}${jaFeita(s) ? ' · ✓ ' + t('já exportada') : ''}</small></span><button class="btn peq" data-sub="${k}" aria-label="${t('Abrir')} · ${esc(s.nome)}">${t('Abrir')}</button></li>`).join('');
+  $$('[data-sub]', el).forEach((b) => { b.onclick = () => { $('#dir').value = L[+b.dataset.sub].caminho; abrePasta($('#dir').value); }; });
+}
+
 function desenhaPastaInfo() {
   const R = S.regs, dur = R.reduce((s, r) => s + r.dur, 0), tam = R.reduce((s, r) => s + r.tamanho, 0);
   const fm = [...new Set(R.map((r) => `${r.w}×${r.h} · ${r.fps} fps`))];
@@ -223,7 +244,7 @@ function soTriagem(r, tamanho) {   // do que estava salvo entram só as marcas, 
 async function abrePasta(dir) {
   if (S.abrindo) return;   // Enter duas vezes, ou clique no botão com a pasta ainda sendo lida
   $('#erroPasta').hidden = true; $('#btnAbrir').disabled = true; $('#pastaInfo').innerHTML = '';
-  const caixa = $('#subpastas'); caixa.innerHTML = '';
+  const caixa = $('#subpastas'); caixa.innerHTML = ''; $('#maisPastas').hidden = true;
   const msg = $('#leitura'); msg.hidden = false; msg.textContent = t('Lendo a pasta…');
   S.abrindo = true; desenhaEtapas(); desenhaRodape();
   await gravaJa();   // as últimas marcas vão para a pasta DELAS antes de trocar
@@ -256,11 +277,13 @@ async function abrePasta(dir) {
     desenhaPastaInfo();
     const soAqui = S.regs.filter((r) => marcado(r) && (falta[r.nome] || !daPasta[r.nome]));
     if (soAqui.length) guarda(soAqui);   // passa o que estava só no navegador para o triagem.json
+    buscaSubpastas();   // não espera: num cartão lento, a lista de vídeos aparece antes
     IA.abriu(j.ia, j.ajustes);   // não espera: a lista aparece na hora, e a busca (se a pessoa quiser) corre por fora
   } catch (e) {
     $('#erroPasta').textContent = e.message; $('#erroPasta').hidden = false;
-    ((e.dados && e.dados.subpastas) || []).forEach((s) => {
-      const b = document.createElement('button'); b.className = 'btn'; b.textContent = `${s.nome} (${s.n})`;
+    const subs = (e.dados && e.dados.subpastas) || []; if (subs.length) S.raiz = { pasta: dir, subpastas: subs };   // a lista continua à mão depois de abrir a primeira
+    subs.forEach((s) => {
+      const b = document.createElement('button'); b.className = 'btn'; b.textContent = `${s.nome} (${s.n})${jaFeita(s) ? ' · ✓ ' + t('já exportada') : ''}`;
       b.onclick = () => { $('#dir').value = s.caminho; abrePasta(s.caminho); };
       caixa.appendChild(b);
     });
@@ -1336,6 +1359,7 @@ async function inicia() {
   ['#opCortes', '#opJuntar', '#opTransicao', '#opDesc'].forEach((s) => { $(s).onchange = desenhaExportar; });
   $('#opSeparar').onchange = () => { IA.separar($('#opSeparar').checked); S.regs.forEach((r) => atualiza(r.i)); desenhaExportar(); };
   $('#btnConferirSug').onclick = () => confereSugestoes(); $('#btnOlhar').onclick = () => { IA.procura(); desenhaExportar(); };
+  $('#maisPastas').ontoggle = () => { if (!$('#maisPastas').hidden) guardaLocal('triagem:subpastasAberta', $('#maisPastas').open); };
   $('#recentes').ontoggle = () => { if (!$('#recentes').hidden) guardaLocal('triagem:recentesAberta', $('#recentes').open); };
   document.addEventListener('click', (e) => { const a = $('.atalhos-reg'); if (a.open && !a.contains(e.target)) a.open = false; });
   $('#btnReforcar').onclick = () => exporta('reforcar'); $('#btnManter').onclick = () => exporta('manter');

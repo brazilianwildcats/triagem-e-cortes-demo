@@ -587,5 +587,11 @@
 "Vistos {n} de {t}": "Vistos: {n} de {t}",
 "Próximo vídeo": "Siguiente video",
 "Espaço, ↓ ou Page Down. Para voltar, ↑ ou Page Up": "Espacio, ↓ o Av Pág. Para volver, ↑ o Re Pág",
-"Todos vistos. Agora é só confirmar no botão de baixo.": "Todos vistos. Ahora solo falta confirmar con el botón de abajo."
+"Todos vistos. Agora é só confirmar no botão de baixo.": "Todos vistos. Ahora solo falta confirmar con el botón de abajo.",
+"Há mais vídeos em {n} subpasta ({v})": "Hay más videos en {n} subcarpeta ({v})",
+"Há mais vídeos em {n} subpastas ({v})": "Hay más videos en {n} subcarpetas ({v})",
+"Há vídeos em mais {n} pasta junto desta ({v})": "Hay videos en {n} carpeta más junto a esta ({v})",
+"Há vídeos em mais {n} pastas junto desta ({v})": "Hay videos en {n} carpetas más junto a esta ({v})",
+"Eles não entram nesta lista: o programa abre uma pasta por vez. Clique para escolher.": "No entran en esta lista: el programa abre una carpeta a la vez. Haz clic para elegir.",
+"Pode haver mais: a busca parou depois de 15 segundos.": "Puede haber más: la búsqueda se detuvo a los 15 segundos."
 }

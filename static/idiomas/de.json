@@ -587,5 +587,11 @@
 "Vistos {n} de {t}": "Gesehen: {n} von {t}",
 "Próximo vídeo": "Nächstes Video",
 "Espaço, ↓ ou Page Down. Para voltar, ↑ ou Page Up": "Leertaste, ↓ oder Bild ab. Zurück mit ↑ oder Bild auf",
-"Todos vistos. Agora é só confirmar no botão de baixo.": "Alle gesehen. Jetzt nur noch mit dem Knopf unten bestätigen."
+"Todos vistos. Agora é só confirmar no botão de baixo.": "Alle gesehen. Jetzt nur noch mit dem Knopf unten bestätigen.",
+"Há mais vídeos em {n} subpasta ({v})": "Weitere Videos in {n} Unterordner ({v})",
+"Há mais vídeos em {n} subpastas ({v})": "Weitere Videos in {n} Unterordnern ({v})",
+"Há vídeos em mais {n} pasta junto desta ({v})": "Neben diesem Ordner hat {n} weiterer Videos ({v})",
+"Há vídeos em mais {n} pastas junto desta ({v})": "Neben diesem Ordner haben {n} weitere Videos ({v})",
+"Eles não entram nesta lista: o programa abre uma pasta por vez. Clique para escolher.": "Sie stehen nicht in dieser Liste: Das Programm öffnet einen Ordner nach dem anderen. Zum Auswählen klicken.",
+"Pode haver mais: a busca parou depois de 15 segundos.": "Es kann mehr geben: Die Suche hat nach 15 Sekunden aufgehört."
 }
