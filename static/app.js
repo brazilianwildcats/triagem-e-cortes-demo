@@ -382,6 +382,7 @@ function selos(r) {
   return s.join('');
 }
 
+const porQueVazio = (r) => (IA.repetido(r) ? t('Só viu algo que se repete no mesmo lugar em muitos vídeos, como folha ou galho.') : t('Não achou animal, pessoa nem veículo.'));
 function linhasTrechos(r) {
   if (r.decisao === 'descartar') return '';
   const sg = IA.sugestao(r);
@@ -391,7 +392,7 @@ function linhasTrechos(r) {
       <input type="number" class="campo" data-f="sb" aria-label="${t('Fim do trecho, em segundos')}" step="0.1" min="0" max="${fx(r.dur)}" value="${fx(sg.b)}"><span>s</span>
       <button class="btn peq conf-ia" data-act="confirma">${t('Confirmar')}</button></div></div>${outroTrecho()}`;
   }
-  if (IA.vazio(r)) return `<div class="sugestao"><b>${t('Descartado pela IA')}</b><p>${t('Não achou animal, pessoa nem veículo.')}</p><div class="trecho-linha">
+  if (IA.vazio(r)) return `<div class="sugestao"><b>${t('Descartado pela IA')}</b><p>${porQueVazio(r)}</p><div class="trecho-linha">
       <button class="btn peq conf-ia" data-act="confirma">${t('Confirmar')}</button><button class="btn peq" data-act="tembicho">${t('Tem animal')}</button></div></div>`;
   if (!r.trechos.length) return `<div class="vazio-trecho">${t('Vídeo inteiro')}</div>`;
   const varios = r.trechos.length > 1;
@@ -701,7 +702,7 @@ function desenhaPlayer() {
   $('#chips').innerHTML = espera ? `<span class="chip">${t('Seu trecho')}</span> <span class="t" id="dica"><b data-sem-traducao>${fmtT(S.ini)}</b> → ${t('agora marque o fim')}</span>`
     : S.mais ? `<span class="chip">✓ ${tp(L.length, '{n} trecho', '{n} trechos')}</span> <span class="t" id="dica">${t('Marque o início do outro trecho')}</span>`
     : de === 'fora' ? `<span class="chip err">✕ ${t('Descartado')}</span> ${frase(t('Não vai para os cortes.'))}`
-    : vazio ? `${viu(IA.nome(r))} ${frase(t('Não achou animal, pessoa nem veículo.'))}`
+    : vazio ? `${viu(IA.nome(r))} ${frase(IA.repetido(r) ? t('lugar repetido') : porQueVazio(r))}`
     : de === 'ia' ? `${viu(IA.nome(r))} ${tempos(L[0])}`
     : L.length > 1 ? `<span class="chip">✓ ${tp(L.length, '{n} trecho', '{n} trechos')}</span> ` + L.map(([a, b], k) => `<span class="chip um"><span data-sem-traducao>${fmtT(a)} → ${fmtT(b)}</span><button data-k="${k}" title="${t('Remover este trecho')}" aria-label="${t('Remover este trecho')}">×</button></span>`).join(' ')
     : L.length ? `<span class="chip">✓ ${todo ? t('Vídeo inteiro') : t('Seu trecho')}</span> ${tempos(L[0])}`
@@ -976,7 +977,7 @@ function desenhaConf() {
   if (CF.topo && novos.length) L.scrollTop = 0;
   CF.ids.forEach((i) => {
     const r = S.regs[i], c = $('#conf' + i), e = $('[data-e]', c), b = $('[data-act]', c), vazio = IA.vazio(r), volta = !vazio && !r.decisao;
-    e.textContent = vazio ? (e.dataset.duvida ? t('A IA ficou em dúvida: olhe bem') : t('Descartado pela IA')) : volta ? t('Volta para os sem decisão') : r.decisao === 'descartar' ? t('Descartado') : t('Aproveitado');
+    e.textContent = vazio ? (e.dataset.duvida ? t('A IA ficou em dúvida: olhe bem') : t('Descartado pela IA') + (IA.repetido(r) ? ' · ' + t('lugar repetido') : '')) : volta ? t('Volta para os sem decisão') : r.decisao === 'descartar' ? t('Descartado') : t('Aproveitado');
     e.classList.toggle('amb', vazio && !!e.dataset.duvida); e.classList.toggle('ok', volta || r.decisao === 'aproveitar');
     c.classList.toggle('fora', !vazio); b.hidden = !vazio && !(volta && r.semIA); b.setAttribute('aria-pressed', volta);
   });
@@ -1298,7 +1299,9 @@ async function inicia() {
   $('#btnSaida').onclick = mudaSaida; $('#btnSalvarOutra').onclick = mudaSaida;
   $$('.desfazer').forEach((b) => { b.onclick = desfaz; b.disabled = true; });
   const reabre = async () => { const n = S.etapa; await abrePasta(S.pasta); if (S.regs.length) vai(n); };
-  IA.inicia({ S, api, toast, fmtDur, fmtMB, avisaAbas, reabre, foto: trocaFoto, atualiza: (i, tudo) => { if (tudo) { const c = $(`#reg${i} .cortes`); if (c) c.innerHTML = ''; } atualiza(i); if (i === S.p && $('#player').classList.contains('on')) desenhaPlayer(); },
+  // o vídeo aberto, ou o quadro com o mouse ou o foco em cima
+  const mexendo = (i) => (i === S.p && $('#player').classList.contains('on')) || !!$(`#reg${i}`)?.matches(':hover, :focus-within');
+  IA.inicia({ S, api, mexendo, toast, fmtDur, fmtMB, avisaAbas, reabre, foto: trocaFoto, atualiza: (i, tudo) => { if (tudo) { const c = $(`#reg${i} .cortes`); if (c) c.innerHTML = ''; } atualiza(i); if (i === S.p && $('#player').classList.contains('on')) desenhaPlayer(); },
     redesenha: () => { desenhaFiltros(); aplicaFiltro(); desenhaRodape(); if (S.etapa === 3) desenhaExportar(); if (confAberta()) desenhaConf(); }, confere: abreConf, confereSug: confereSugestoes, instala: async () => { await api('/api/atualizar', { ia: true }); mostraAtualizando(); } });
   ligaRegistros(); ligaPlayer(); ligaConf(); ligaTeclado();
   window.addEventListener('resize', () => { if ($('#toasts .toast')) lugarDosAvisos(); });

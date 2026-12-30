@@ -1,5 +1,5 @@
 // Detecção de animais, pessoas e veículos: só as contas (sem tela e sem rede), usadas pela página, pelo ia-trabalho.js e pelos testes.
-export const MODELO = 'apa-rtdetr-c-2';   // muda quando o modelo ou a conta mudarem: os resultados antigos são refeitos
+export const MODELO = 'apa-rtdetr-c-3';   // muda quando o modelo ou a conta mudarem: os resultados antigos são refeitos
 export const LADO = 640, RITMO = 4;       // quadro que o modelo pede e quadros por segundo de vídeo
 export const G = 160;                     // o movimento é medido em blocos de 4 x 4 pontos (160 x 160)
 const JANELA = 11;                        // quadros para trás em que o movimento ainda conta (quase 3 s): o animal que acabou de parar
@@ -7,6 +7,10 @@ const MEXEU = 8, PARTE = 0.06;            // um bloco mudou mais que isto; e mud
 export const MINIMA = 0.2;                // abaixo disto a detecção nem é guardada
 const PAUSA = 8, PASSEIO = 0.15;           // a mesma coisa pode sumir por 2 s; e só é um bicho que parou se antes saiu do lugar (15% do tamanho dela)
 const SOZINHO = 80, SEGUIDOS = 8, MEDIA = 30;   // um quadro só, mas muito certo, vale (animal que passa correndo); e certeza baixa vale se durar 2 s seguidos se mexendo (animal pequeno)
+// Lugar repetido: tantos vídeos com algo parado ali, com 24 h ou mais entre o primeiro e o último; quanto as caixas precisam coincidir (mais, se apareceu em menos
+// de 4 quadros); e em que parte dos quadros. Coisa grande (15% da imagem) ou com 85% de certeza nunca é ignorada, e um quadro só com 70% em outro lugar já basta.
+// `duvida`: o vídeo sai dos avisos, mas algo com 50% ou mais apareceu também em outro lugar ("olhe bem" na conferência).
+const REPETE = { videos: 8, periodo: 86400, iguais: 0.45, curta: 4, iguaisCurta: 0.65, parte: 0.7, grande: 0.15, segura: 0.85, sobra: 70, duvida: 50, forma: 0.6 };
 const PARTE_NOME = 0.15;                  // um tipo entra no nome da sugestão se apareceu em pelo menos 15% dos quadros do tipo principal
 
 // Sensibilidade: certeza que basta onde algo se mexeu, certeza exigida onde nada se mexeu (toco, galho, sombra) e quantos quadros próximos.
@@ -66,9 +70,9 @@ const mesma = (a, b) => juntas(a, b) > 0.6;
 
 const dois = (c) => String(Math.min(99, Math.round(c * 100))).padStart(2, '0');
 
-// Segue cada caixa de um quadro para o outro, pelo lugar em que está. Devolve as que andaram pela cena, com a certeza que tinham andando: o animal que anda
+// Segue cada caixa de um quadro para o outro, pelo lugar em que está. `andou` = saiu do lugar, com a certeza que tinha andando: o animal que anda
 // e depois para continua sendo o animal enquanto estiver ali. O toco com uma folha balançando na frente não sai do lugar, e por isso fica de fora.
-function andaram(quadros) {
+function trilhas(quadros) {
   const todas = []; let abertas = [];
   quadros.forEach((L, i) => {
     abertas = abertas.filter((x) => i - x.fim <= PAUSA); const livres = new Set(abertas);
@@ -79,18 +83,19 @@ function andaram(quadros) {
       x.caixas.push([i, c]); x.ultima = c; x.fim = i;
     }
   });
-  return todas.filter((x) => {
+  for (const x of todas) {
     const vivas = x.caixas.map(([, c]) => c).filter((c) => c[6]), lado = (c) => Math.max(0.02, Math.min(c[3] - c[1], c[4] - c[2]));
     x.certeza = vivas.map((c) => c[0]).sort((a, b) => b - a)[1] || 0;   // a segunda maior: um quadro sozinho não basta
     const vao = (a, b) => (Math.max(...vivas.map((c) => c[a] + c[b])) - Math.min(...vivas.map((c) => c[a] + c[b]))) / 2;
-    return x.certeza > 0 && Math.hypot(vao(1, 3), vao(2, 4)) >= PASSEIO * Math.max(...vivas.map(lado));
-  });
+    x.andou = x.certeza > 0 && Math.hypot(vao(1, 3), vao(2, 4)) >= PASSEIO * Math.max(...vivas.map(lado));
+  }
+  return todas;
 }
 // Caixas de cada quadro, [certeza, x0, y0, x1, y1, tipo, algo se mexeu nela?] -> { n: quadros, animal: [m, p], pessoa: [m, p], veiculo: [m, p] }, só com os
 // tipos que apareceram. São 2 algarismos por quadro (certeza de 00 a 99): m = a melhor caixa em que algo se mexeu (ou de um animal que andou e parou),
 // p = a melhor caixa de todas.
-export function notas(quadros) {
-  const r = { n: quadros.length }, seguidas = andaram(quadros);
+export function notas(quadros, todas = trilhas(quadros)) {
+  const r = { n: quadros.length }, seguidas = todas.filter((x) => x.andou);
   TIPOS.forEach((nome, tipo) => {
     const m = quadros.map((L) => Math.max(0, ...L.filter((c) => c[5] === tipo && c[6]).map((c) => c[0]))), p = quadros.map((L) => Math.max(0, ...L.filter((c) => c[5] === tipo).map((c) => c[0])));
     for (const x of seguidas) for (const [i, c] of x.caixas) if (c[5] === tipo) m[i] = Math.max(m[i], Math.min(c[0], x.certeza));
@@ -98,6 +103,64 @@ export function notas(quadros) {
   });
   return r;
 }
+
+// Lugar repetido (30/12/2026, pedido do usuário): folha, galho e lixo boiando enganam o modelo sempre no mesmo lugar da imagem, em muitos vídeos da pasta. Para
+// saber disso é preciso guardar onde cada coisa apareceu. `onde` é uma lista de textos:
+//   [0] os lugares em que algo ficou parado neste vídeo: 12 algarismos cada um (x0, y0, x1, y1, em milésimos da imagem);
+//   [1] por quadro, a melhor certeza do que nunca é ignorado (coisa grande, muito certa, ou fraca e curta demais para valer sozinha);
+//   [2...] uma coisa em cada texto: "primeiro quadro, certezas por quadro, formas que a caixa teve * em quantos quadros". O galho que balança muda de forma.
+const area = (c) => (c[3] - c[1]) * (c[4] - c[2]), mil = (c) => c.slice(1, 5).map((v) => String(Math.min(999, Math.max(0, Math.round(v * 1000)))).padStart(3, '0')).join('');
+const lida = (s, k = 0) => [0, ...[0, 3, 6, 9].map((j) => +s.substr(k + j, 3) / 1000)];
+export function lugares(quadros, todas = trilhas(quadros)) {
+  const resto = new Array(quadros.length).fill(0), outras = []; let paradas = '';
+  for (const x of todas) {
+    const C = x.caixas.map(([, c]) => c), tipica = [0, 1, 2, 3, 4].map((k) => C.map((c) => c[k]).sort((a, b) => a - b)[C.length >> 1]), grande = area(tipica) > REPETE.grande;
+    const vao = (a, b) => (Math.max(...C.map((c) => c[a] + c[b])) - Math.min(...C.map((c) => c[a] + c[b]))) / 2, lado = Math.max(0.02, Math.min(tipica[3] - tipica[1], tipica[4] - tipica[2]));
+    if (C.length >= REPETE.curta && !grande && Math.hypot(vao(1, 3), vao(2, 4)) < lado / 2) paradas += mil(tipica);
+    const m = x.caixas.map(([i, c]) => [i, Math.max(c[6] || c[0] >= REPETE.segura ? c[0] : 0, x.andou ? Math.min(c[0], x.certeza) : 0)]).filter(([, v]) => v > 0), melhor = Math.max(0, ...m.map(([, v]) => v));
+    if (!melhor) continue;   // nada se mexeu ali: não vira sugestão, e só conta como lugar
+    if (grande || C.some((c) => c[0] >= REPETE.segura) || melhor < MINIMA + 0.05 || (melhor < 0.4 && m.length < 4)) { for (const [i, v] of m) resto[i] = Math.max(resto[i], v); continue; }
+    const formas = [], ini = m[0][0], v = new Array(m.at(-1)[0] - ini + 1).fill(0); for (const [i, w] of m) v[i - ini] = w;
+    for (const c of C) {
+      let f = null, q = REPETE.forma; for (const o of formas) { const w = juntas(o.c, c); if (w > q) { q = w; f = o; } }
+      if (f) f.n++; else formas.push({ c, n: 1 });
+    }
+    outras.push(`${ini} ${v.map(dois).join('')} ${formas.map((f) => `${mil(f.c)}*${f.n}`).join(' ')}`);
+  }
+  return [paradas, resto.map(dois).join(''), ...outras];
+}
+// Os lugares em que algo ficou parado em vários vídeos da pasta. L = [{ ia, mod }], mod = data do vídeo em segundos. Devolve (caixa, quanto coincide) => repete ali?
+export function mapa(L) {
+  const T = []; L.forEach(({ ia, mod }, v) => { const s = ia?.onde?.[0] || ''; for (let k = 0; k < s.length; k += 12) T.push([lida(s, k), v, mod]); });
+  const X = (c) => c[1] + c[3], acha = (x) => { let a = 0, b = T.length; while (a < b) { const k = (a + b) >> 1; if (X(T[k][0]) < x) a = k + 1; else b = k; } return a; };
+  T.sort((a, b) => X(a[0]) - X(b[0]));
+  return (c, quanto) => {
+    const alcance = 2 * (c[3] - c[1]), vistos = new Set(); let de = Infinity, ate = -Infinity;   // mais longe que isto, não coincidem
+    for (let k = acha(X(c) - alcance); k < T.length && X(T[k][0]) <= X(c) + alcance; k++) {
+      if (juntas(T[k][0], c) < quanto) continue;
+      vistos.add(T[k][1]); de = Math.min(de, T[k][2]); ate = Math.max(ate, T[k][2]);
+      if (vistos.size >= REPETE.videos && ate - de >= REPETE.periodo) return true;
+    }
+    return false;
+  };
+}
+// Tudo o que chamaria a atenção neste vídeo está em lugar repetido? Olha sempre com a sensibilidade Alta, no mínimo: a Baixa calaria animal de verdade (medido em
+// 30/12/2026). O trecho não muda nunca por causa disto: ou o vídeo fica com a sugestão inteira, ou ela sai inteira.
+// Devolve null (não) ou [quadro, certeza] da coisa mais forte que apareceu fora dos lugares repetidos.
+export function soRepetido(ia, dur, cfg, repete) {
+  if (!ia?.onde) return null;
+  const [, resto, ...outras] = ia.onde, m = Array.from({ length: ia.n }, (_, i) => +resto.substr(2 * i, 2)); let tirou = false;
+  for (const x of outras) {
+    const [ini, v, ...formas] = x.split(' '), F = formas.map((f) => f.split('*')), q = F.reduce((s, f) => s + +f[1], 0), quanto = q < REPETE.curta ? REPETE.iguaisCurta : REPETE.iguais;
+    if (F.reduce((s, [c, n]) => s + (repete(lida(c), quanto) ? +n : 0), 0) >= REPETE.parte * q) { tirou = true; continue; }
+    for (let k = 0; 2 * k < v.length; k++) m[+ini + k] = Math.max(m[+ini + k], +v.substr(2 * k, 2));
+  }
+  const forte = Math.max(0, ...m); if (!tirou || forte >= REPETE.sobra) return null;
+  const s = m.map((v) => String(v).padStart(2, '0')).join('');
+  return sugere({ n: ia.n, animal: [s, s] }, dur, { ...PADRAO, nivel: cfg.nivel === 'maxima' ? 'maxima' : 'alta' }) ? null : [Math.max(0, m.indexOf(forte)), forte];
+}
+const ondeCerto = (x, n) => Array.isArray(x) && x.length >= 2 && x.length <= 2000 && x.every((s) => typeof s === 'string') && /^(\d{12})*$/.test(x[0]) && /^\d*$/.test(x[1]) && x[1].length === 2 * n
+  && x.slice(2).every((s) => /^\d{1,6} (\d\d)+( \d{12}\*\d{1,6})+$/.test(s) && +s.split(' ')[0] + s.split(' ')[1].length / 2 <= n);
 
 // Junta os quadros de um vídeo: `poe` recebe as caixas do quadro; elas só são guardadas um quadro depois, porque o movimento do seguinte também conta.
 // Além das notas, `mov` diz quanto a imagem mudou em cada quadro (2 algarismos): é por ele que a conferência escolhe as fotos.
@@ -115,7 +178,7 @@ export class Vigia {
     if (this.espera) this.quadros.push(this.espera.map((c) => [...c, mexeuNaCaixa(c.slice(1, 5), this.mapas)]));
     this.espera = null;
   }
-  resultado() { this.solta(); const r = notas(this.quadros); return { ...r, mov: this.mov.slice(0, 2 * r.n) }; }
+  resultado() { this.solta(); const T = trilhas(this.quadros), r = notas(this.quadros, T); return { ...r, mov: this.mov.slice(0, 2 * r.n), onde: lugares(this.quadros, T) }; }
 }
 
 // Quadros em que o tipo se mexeu por 2 s seguidos, mesmo com pouca certeza em cada um. Um quadro sem nota no meio não interrompe: sem placa de vídeo, o
@@ -167,7 +230,12 @@ const FOLGA = 1.5 * RITMO;
 export const leuTudo = (r, dur) => !!r && !r.erro && r.n > 0 && r.n >= 0.98 * dur * RITMO - FOLGA;
 // A melhor suspeita num desses vídeos: { t: em que segundo, f: força }. O que se mexeu, mesmo com pouca certeza, vale mais que algo parado. null = nenhuma.
 // Só é dúvida de verdade (`duvida`: "olhe bem") o que se mexeu com 30% de certeza ou mais: avisar em quase todo vídeo faria a pessoa não olhar em nenhum.
+// Vídeo descartado por lugar repetido: a dúvida é o que apareceu fora desses lugares; sem ela, a foto mostra a coisa que se repete, para a pessoa ver o que é.
 export function suspeita(r) {
+  if (r?.repetido) {
+    const [i, m] = r.repetido; if (m >= REPETE.duvida) return { t: i / RITMO, f: 100 + m, duvida: true };
+    const s = sugere(r, r.n / RITMO); if (s) return { t: s.foto, f: 99, duvida: false };
+  }
   let melhor = null;
   for (const tipo of TIPOS) {
     if (!r || !r[tipo]) continue;
@@ -203,6 +271,8 @@ export function daIa(x, tamanho, mod) {
     r[tipo] = [...x[tipo]];
   }
   if (typeof x.mov === 'string' && x.mov.length === 2 * x.n && /^\d*$/.test(x.mov)) r.mov = x.mov;
+  if (ondeCerto(x.onde, x.n)) r.onde = [...x.onde];
+  if (r.onde && Array.isArray(x.repetido) && x.repetido.length === 2 && x.repetido.every((v) => Number.isInteger(v) && v >= 0) && x.repetido[0] < x.n && x.repetido[1] < 100) r.repetido = [...x.repetido];   // só tinha coisas em lugar repetido (soRepetido)
   if (x.depois === true) r.depois = true;   // a IA só olhou depois que a pessoa já tinha decidido
   return r;
 }
@@ -215,7 +285,7 @@ export function sugerido(r, dur, cfg, [a, b]) {
   }));
 }
 export function paraGuardar(ia, tamanho, mod) {
-  const r = { modelo: MODELO, tam: tamanho, mod, n: ia.n }; TIPOS.forEach((x) => { if (ia[x]) r[x] = ia[x]; }); if (ia.mov) r.mov = ia.mov; if (ia.erro) r.erro = true; if (ia.depois) r.depois = true;
+  const r = { modelo: MODELO, tam: tamanho, mod, n: ia.n }; TIPOS.forEach((x) => { if (ia[x]) r[x] = ia[x]; }); if (ia.mov) r.mov = ia.mov; if (ia.onde) r.onde = ia.onde; if (ia.repetido) r.repetido = ia.repetido; if (ia.erro) r.erro = true; if (ia.depois) r.depois = true;
   return r;
 }
 

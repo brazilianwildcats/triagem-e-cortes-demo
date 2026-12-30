@@ -1,7 +1,7 @@
 // Detecção de animais, pessoas e veículos: roda fora da tela (Web Worker), para a página não travar. Recebe os quadros do servidor deste computador, passa no modelo e
 // devolve as notas de cada vídeo. Placa de vídeo (WebGPU) quando houver e funcionar; senão, o processador (WebAssembly).
 import { LADO, Vigia, caixas, figura, figuraCerta } from './ia-regra.js';
-import { NA_FILA, naPlaca } from './ia-placa.js';
+import { NA_FILA, naPlaca, temPlaca } from './ia-placa.js';
 
 const N = LADO * LADO, QUADRO = N * 3;
 let ort = null, sessao = null, motor = '', fila = 1;   // sessao = quem olha um quadro; fila = quantos quadros ela aceita ao mesmo tempo
@@ -30,13 +30,6 @@ async function tenta(qual, modelo, dividido = qual === 'webgpu') {
   const quantos = dividido ? NA_FILA : 1, t0 = performance.now(); await Promise.all(Array.from({ length: quantos }, () => s.olha(x)));
   sessao = s; motor = qual; fila = quantos; passo = qual === 'webgpu' ? 1 : 2;
   return (performance.now() - t0) / quantos;   // tempo por quadro
-}
-
-async function temPlaca() {
-  try {
-    const a = navigator.gpu && await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
-    return !!a && !(a.info?.isFallbackAdapter || a.isFallbackAdapter);   // "placa" imitada por programa é mais lenta que o processador
-  } catch { return false; }
 }
 
 async function abre({ placa, fios }) {
@@ -71,7 +64,7 @@ async function analisa(job) {
     await vez(job);
     const fora = job.fora.signal, ini = performance.now(); let parado = 0, feitos = 0;
     let r;
-    try { r = await fetch(`/api/quadros?i=${job.i}&p=${job.id}${job.n ? '&n=' + job.n : ''}`, { signal: fora }); } catch (e) { if (fora.aborted) return; throw new SemRede(e.message); }
+    try { r = await fetch(`/api/quadros?i=${job.i}&p=${job.id}`, { signal: fora }); } catch (e) { if (fora.aborted) return; throw new SemRede(e.message); }
     if (r.status === 400) { postMessage({ tipo: 'outraPasta', i: job.i }); return; }
     if (!r.ok) throw new SemVideo('' + r.status);
     const leitor = r.body.getReader(), v = new Vigia(), buf = new Uint8Array(QUADRO);
@@ -102,7 +95,7 @@ async function analisa(job) {
     const marca = String.fromCharCode(...buf.subarray(0, tem));
     if (marca !== 'FIM1' && marca !== 'FIM0') throw new SemRede('sem o fim');
     if (!feitos) throw new SemVideo('sem quadros');
-    postMessage({ tipo: job.n ? 'medida' : 'resultado', i: job.i, ia: v.resultado(), feitos, inteiro: marca === 'FIM1', ms: performance.now() - ini - parado });
+    postMessage({ tipo: 'resultado', i: job.i, ia: v.resultado(), feitos, inteiro: marca === 'FIM1', ms: performance.now() - ini - parado });
   } catch (e) {
     if (e instanceof SemRede) postMessage({ tipo: 'rede', i: job.i });
     else if (e instanceof SemVideo) postMessage({ tipo: 'erroVideo', i: job.i });

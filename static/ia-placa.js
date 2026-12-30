@@ -2,6 +2,12 @@
 // lugares da imagem, e isso é feito fora da placa: a cada quadro ela ficava parada esperando. Dividido nesse ponto, a placa já começa o quadro seguinte
 // enquanto a página faz a escolha do anterior: até 3 quadros ao mesmo tempo, em lugares diferentes.
 // A divisão é feita na memória, ao abrir; o arquivo do modelo não muda. Se o modelo for outro ou a placa não aceitar, vale o modelo inteiro (ia-trabalho.js).
+export async function temPlaca() {
+  try {
+    const a = navigator.gpu && await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+    return !!a && !(a.info?.isFallbackAdapter || a.isFallbackAdapter);   // "placa" imitada por programa é mais lenta que o processador
+  } catch { return false; }
+}
 export const NA_FILA = 3;
 const D = '/model/decoder/', IMAGEM = 'images', ESCOLHA = 'escolha', LUGARES = 8400, MELHORES = 300, TIPOS = 3, REAL = 1, INTEIRO = 6;
 const NOTA = D + 'ReduceMax_output_0', NOTAS = D + 'Gather_output_0', CAIXAS = D + 'Gather_1_output_0';
