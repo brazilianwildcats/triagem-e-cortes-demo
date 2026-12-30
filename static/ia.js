@@ -2,7 +2,7 @@
 // não achou nada. Ela vem sempre desligada: só começa quando a pessoa ativa. As duas coisas só valem depois que a pessoa confirma: a IA nunca decide sozinha e nunca muda o que a pessoa marcou. As contas ficam em ia-regra.js e o modelo roda em ia-trabalho.js, tudo neste computador.
 import { t, tp } from './i18n.js';
 import { temPlaca } from './ia-placa.js';
-import { NIVEIS, PADRAO, RITMO, TIPOS, sugere, sugerido, daIa, paraGuardar, leuTudo, mapa, soRepetido } from './ia-regra.js';
+import { NIVEIS, PADRAO, RITMO, TIPOS, sugere, acha, sugerido, daIa, paraGuardar, leuTudo, mapa, soRepetido } from './ia-regra.js';
 
 const $ = (s) => document.querySelector(s);
 export const guardado = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
@@ -20,11 +20,15 @@ const pendentes = () => P.S.regs.filter((r) => !r.ia && (livre(r) || (E.separar 
 
 // ------------------------------------------------------------------ o que a página pergunta
 function achado(r) {
-  if (!r || !r.ia || (r.ia.repetido && (E.repete || !livre(r)))) return null;
-  if (r.ia.v !== E.versao) { r.ia.v = E.versao; r.ia.s = sugere(r.ia, r.dur, cfg); }
+  if (!r || !r.ia) return null;
+  const calado = !!r.ia.repetido && (E.repete || !livre(r)), v = E.versao + (calado ? 'c' : '');
+  if (r.ia.v !== v) { r.ia.v = v; r.ia.s = acha(r.ia, r.dur, cfg, calado); }
   return r.ia.s;
 }
 export const sugestao = (r) => (r && livre(r) ? achado(r) : null);
+// A IA ficou em dúvida: o que ela viu é fraco (quase tudo vento) ou passou num instante só. Fica num grupo separado, para conferir depois das sugestões. Continua valendo
+// depois da decisão: é assim que o próximo vídeo vem do mesmo grupo.
+export const duvida = (r) => !!achado(r)?.duvida;
 // o instante em que o animal aparece melhor, para a foto do quadro. Continua valendo depois que a pessoa decide: a foto não pode mudar por causa disso
 export const melhorFoto = (r) => achado(r)?.foto ?? null;
 // "pessoa" ou "veiculo": em que pasta separada este vídeo iria. Só quando a IA não viu nenhum animal nele. Continua valendo depois que a pessoa decide; se ela
@@ -41,10 +45,11 @@ export const procura = () => acao(E.estado === 'falha' ? 'denovo' : 'comeca');
 // "Descartado pela IA": o vídeo foi lido até o fim e nada apareceu. É só um jeito de mostrar, calculado na hora: não vai para as marcas da pessoa.
 export const vazio = (r) => E.tem && !!r && !!r.ia && livre(r) && !sugestao(r) && leuTudo(r.ia, r.dur);
 export const repetido = (r) => vazio(r) && !!r.ia.repetido;   // o que ela viu está sempre no mesmo lugar, em muitos vídeos: folha, galho
+export const vento = (r) => vazio(r) && !r.ia.repetido && !!r.ia.forca && !!sugere(r.ia, r.dur, cfg);   // viu algo, mas a cena toda se mexia igual
 export function estado(r) {
   if (!E.tem || !livre(r)) return '';
   if (E.estado === 'rodando' && (r.i === E.atual || r.i === E.frente)) return 'analisando';
-  if (r.ia) return sugestao(r) ? (oQueTem(r).includes('animal') ? 'achou' : 'gente') : vazio(r) ? 'nada' : 'erro';
+  if (r.ia) return sugestao(r) ? (duvida(r) ? 'duvida' : oQueTem(r).includes('animal') ? 'achou' : 'gente') : vazio(r) ? 'nada' : 'erro';
   return ['rodando', 'pausada'].includes(E.estado) ? 'fila' : '';
 }
 // o que apareceu, por extenso: "animal", "pessoa", "animal e pessoa"...
@@ -56,7 +61,7 @@ export function tipos(r) {
 }
 export function nome(r) {   // o texto do selo
   const e = estado(r);
-  return e === 'achou' || e === 'gente' ? rotulo(r) : { fila: t('IA: na fila'), analisando: t('IA: analisando…'), nada: t('Descartado pela IA'), erro: t('IA: não foi possível analisar') }[e] || '';
+  return ['achou', 'gente', 'duvida'].includes(e) ? rotulo(r) : { fila: t('IA: na fila'), analisando: t('IA: analisando…'), nada: t('Descartado pela IA'), erro: t('IA: não foi possível analisar') }[e] || '';
 }
 
 // ------------------------------------------------------------------ a IA acertou? (o resumo do fim da exportação e o botão que corrige)
@@ -67,7 +72,7 @@ export function encontrou(r) {
 // O texto do botão que corrige. Continua aparecendo depois da decisão, porque é ao rever o vídeo que a pessoa nota o engano.
 export function rotulo(r) {
   const x = encontrou(r); if (r.viu && r.viu !== x) return t('Corrigido: {o}', { o: nomeDe(r.viu) });
-  return x ? t('IA: {o}', { o: x === 'nada' ? nomeDe(x) : tipos(r) }) : '';
+  return x ? t(duvida(r) ? 'IA em dúvida: {o}' : 'IA: {o}', { o: x === 'nada' ? nomeDe(x) : tipos(r) }) : '';
 }
 // O que vai para o resumo. `deu`: certo, errou, seu (tinha animal e a pessoa descartou: não diz nada sobre a IA) ou falta (ninguém conferiu). Sem correção, vale
 // a decisão: ficar com um vídeo em que ela não achou nada é erro dela. `corte`: de onde veio o trecho: ia (sem mexer), ajuste ou mao.
@@ -169,9 +174,9 @@ async function termina() {
   desliga(); if (E.solta) E.solta();
   E.estado = 'pronta'; desenha(); P.redesenha();
   const id = P.S.id; await olhaLugares(); if (P.S.id !== id || E.estado !== 'pronta') return;
-  const n = P.S.regs.filter((r) => sugestao(r)).length;
+  const d = P.S.regs.filter((r) => sugestao(r) && duvida(r)).length, n = P.S.regs.filter((r) => sugestao(r)).length - d;
   const k = P.S.regs.filter(vazio).length;
-  if (!n && !k) P.toast(t('Busca pronta'), 'ok'); else P.toast(tp(n, 'Busca pronta: {n} sugestão da IA para conferir', 'Busca pronta: {n} sugestões da IA para conferir') + (k ? ' · ' + tp(k, '{n} descartado pela IA', '{n} descartados pela IA') : ''), 'ok', 6000);
+  if (!n && !k && !d) P.toast(t('Busca pronta'), 'ok'); else P.toast(tp(n, 'Busca pronta: {n} sugestão da IA para conferir', 'Busca pronta: {n} sugestões da IA para conferir') + (d ? ' · ' + t('{n} em dúvida', { n: d }) : '') + (k ? ' · ' + tp(k, '{n} descartado pela IA', '{n} descartados pela IA') : ''), 'ok', 6000);
 }
 function para(novo) {   // pausar, trocar de pasta ou desistir: o vídeo do meio volta para a fila
   desliga(); if (E.solta) E.solta();
@@ -190,7 +195,7 @@ function recebe(d) {
   if (d.tipo === 'resultado') {
     r.ia = { ...d.ia, erro: false, ...(livre(r) ? {} : { depois: true }) };
     // só parte do vídeo pôde ser lida: sem um achado seguro nela, não dá para dizer que não há animal
-    if ((!d.inteiro || !leuTudo(r.ia, r.dur)) && !sugere(r.ia, r.dur, { ...cfg, nivel: 'baixa' })) r.ia.erro = true;
+    if ((!d.inteiro || !leuTudo(r.ia, r.dur)) && !acha(r.ia, r.dur, { ...cfg, nivel: 'baixa' })) r.ia.erro = true;
     const ms = d.ms / d.feitos;
     if (document.hidden && E.ritmo && ms > 2.5 * E.ritmo.ms) E.lenta = true; else guardaRitmo(ms);
     E.falhas = 0;
@@ -310,6 +315,7 @@ export function desenha() {
   if (el.hidden) return;
   const b = (acao, nome, prim) => `<button class="btn peq${prim ? ' prim' : ''}" data-ia="${acao}">${nome}</button>`;
   const placa = t('Recomendamos um computador com placa de vídeo: sem ela, a análise demora bem mais.') + (E.placa === false ? ' ' + t('O navegador não encontrou placa de vídeo neste computador.') : '');
+  const sug = E.tem ? S.regs.filter((r) => sugestao(r)).length : 0, duv = E.tem ? S.regs.filter((r) => sugestao(r) && duvida(r)).length : 0;
   let tit = '', sub = '', bot = '';
   if (oferta) {
     tit = t('Quer que o programa procure os animais para você?');
@@ -329,14 +335,15 @@ export function desenha() {
   } else if (E.estado === 'semPrograma') { tit = t('A busca parou porque o TrailCam Cut foi fechado.'); sub = t('Abra o programa de novo: a busca continua de onde parou.');
   } else if (E.estado === 'falha') { tit = t('A IA não funcionou neste navegador.'); sub = t('Você pode marcar os vídeos à mão, como sempre. Se quiser, atualize o navegador (Chrome ou Edge) e tente de novo.'); bot = b('denovo', t('Tentar de novo'), 1);
   } else {
-    const abertos = com.filter(livre), s = abertos.filter((r) => sugestao(r)).length, er = abertos.length - s - nada;
-    tit = s ? tp(s, '{n} sugestão da IA para conferir', '{n} sugestões da IA para conferir') : nada ? tp(nada, '{n} vídeo descartado pela IA para conferir', '{n} vídeos descartados pela IA para conferir') : t('Todas as sugestões da IA foram conferidas');
-    sub = [!nada ? '' : s ? tp(nada, 'Em {n} vídeo ela não achou nada: ele já está como descartado, à espera da sua conferência.', 'Em {n} vídeos ela não achou nada: eles já estão como descartados, à espera da sua conferência.')
+    const s = sug, er = com.filter(livre).length - s - nada;
+    tit = s > duv ? tp(s - duv, '{n} sugestão da IA para conferir', '{n} sugestões da IA para conferir') : duv ? tp(duv, '{n} vídeo em que a IA ficou em dúvida', '{n} vídeos em que a IA ficou em dúvida') : nada ? tp(nada, '{n} vídeo descartado pela IA para conferir', '{n} vídeos descartados pela IA para conferir') : t('Todas as sugestões da IA foram conferidas');
+    sub = [!duv ? '' : s > duv ? tp(duv, 'Em {n} vídeo ela ficou em dúvida: confira com atenção, depois das sugestões.', 'Em {n} vídeos ela ficou em dúvida: confira com atenção, depois das sugestões.') : t('O que ela viu é fraco ou passou rápido demais. Olhe com atenção.'),
+      !nada ? '' : s ? tp(nada, 'Em {n} vídeo ela não achou nada: ele já está como descartado, à espera da sua conferência.', 'Em {n} vídeos ela não achou nada: eles já estão como descartados, à espera da sua conferência.')
       : t('Ela não achou animal, pessoa nem veículo. Olhe as fotos e confirme.'), er ? tp(er, '{n} vídeo não pôde ser analisado.', '{n} vídeos não puderam ser analisados.') : '',
       n ? tp(n, '{n} vídeo ainda não foi analisado.', '{n} vídeos ainda não foram analisados.') : ''].filter(Boolean).join(' ');
     bot = (n ? b('comeca', t('Procurar agora'), !nada) : '') + (er ? b('refaz', t('Tentar de novo')) : '');
   }
-  const sug = E.tem ? S.regs.filter((r) => sugestao(r)).length : 0, da = ['rodando', 'pausada', 'desligada', 'outraAba', 'falha', 'pronta'].includes(E.estado);
+  const da = ['rodando', 'pausada', 'desligada', 'outraAba', 'falha', 'pronta'].includes(E.estado);
   // o que a regra do lugar repetido fez nesta pasta, com o botão para desligar: numa ceva ou num ponto de água ela esconderia bichos
   const calados = S.regs.filter(repetido).length;
   if (feitos && ['pausada', 'pronta'].includes(E.estado) && (calados || !E.repete)) {
@@ -344,7 +351,8 @@ export function desenha() {
     bot += b('repete', E.repete ? t('Desligar lugar repetido') : t('Ligar lugar repetido'));
   }
   if (nada && da) bot = b('conferir', t('Conferir os descartados'), !sug && E.estado !== 'pausada') + bot;
-  if (sug && da) bot = b('conferirSug', t('Conferir as sugestões'), E.estado !== 'pausada') + bot;
+  if (duv && da) bot = b('conferirDuv', t('Conferir as dúvidas'), sug === duv && E.estado !== 'pausada') + bot;
+  if (sug > duv && da) bot = b('conferirSug', t('Conferir as sugestões'), E.estado !== 'pausada') + bot;
   $('#iaTexto').innerHTML = `<b>${tit}</b><p class="mut small" id="iaSub">${sub}</p>`; if (BOTOES !== bot) { BOTOES = bot; $('#iaBotoes').innerHTML = bot; }   // sem redesenhar à toa: o clique não se perde
   $('#iaBarraCaixa').hidden = E.estado !== 'rodando'; $('#iaAjustes').hidden = !E.tem;
   $('#iaPlaca').hidden = E.placa === false;   // este PC não tem placa que sirva: a opção só confundiria
@@ -356,7 +364,7 @@ async function acao(x) {
   else if (x === 'pausa') { guardaLocal(chavePausa(), true); para('pausada'); P.redesenha(); P.S.regs.forEach((r) => P.atualiza(r.i)); }
   else if (x === 'repete') mudaRepete(!E.repete);
   else if (x === 'conferir') P.confere();
-  else if (x === 'conferirSug') P.confereSug();
+  else if (x === 'conferirSug' || x === 'conferirDuv') P.confereSug(x === 'conferirDuv');
   else if (x === 'reabre') P.reabre();
   else if (x === 'denovo') { E.falhas = 0; E.semPlaca = false; comeca(); }
   else if (x === 'refaz') { P.S.regs.forEach((r) => { if (r.ia && estado(r) === 'erro') { r.ia = null; P.atualiza(r.i); } }); E.tent = {}; comeca(); }

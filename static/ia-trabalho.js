@@ -95,7 +95,7 @@ async function analisa(job) {
     const marca = String.fromCharCode(...buf.subarray(0, tem));
     if (marca !== 'FIM1' && marca !== 'FIM0') throw new SemRede('sem o fim');
     if (!feitos) throw new SemVideo('sem quadros');
-    postMessage({ tipo: 'resultado', i: job.i, ia: v.resultado(), feitos, inteiro: marca === 'FIM1', ms: performance.now() - ini - parado });
+    postMessage({ tipo: 'resultado', i: job.i, ia: v.resultado(passo > 1), feitos, inteiro: marca === 'FIM1', ms: performance.now() - ini - parado });
   } catch (e) {
     if (e instanceof SemRede) postMessage({ tipo: 'rede', i: job.i });
     else if (e instanceof SemVideo) postMessage({ tipo: 'erroVideo', i: job.i });

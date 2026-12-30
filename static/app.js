@@ -64,7 +64,7 @@ const foraDaSequencia = (r) => !foraDosCortes(r) && !separado(r) && r.sequencia 
 const contagens = () => ({ aproveitar: S.regs.filter((r) => r.decisao === 'aproveitar').length, descartar: S.regs.filter((r) => r.decisao === 'descartar').length,
   pendente: S.regs.filter(semDecisao).length, vazio: S.regs.filter(IA.vazio).length, todos: S.regs.length,
   fora: S.regs.filter(foraDaSequencia).length,
-  ia: S.regs.filter((r) => IA.sugestao(r)).length, iabicho: S.regs.filter((r) => IA.estado(r) === 'achou').length, iagente: S.regs.filter((r) => IA.estado(r) === 'gente').length, iaerro: S.regs.filter((r) => IA.estado(r) === 'erro').length });
+  ia: S.regs.filter((r) => IA.sugestao(r)).length, iabicho: S.regs.filter((r) => IA.estado(r) === 'achou').length, iagente: S.regs.filter((r) => IA.estado(r) === 'gente').length, iaduvida: S.regs.filter((r) => IA.estado(r) === 'duvida').length, iaerro: S.regs.filter((r) => IA.estado(r) === 'erro').length });
 const bloqueio = (n) => (n < 2 ? '' : S.abrindo ? t('Lendo a pasta…') : !S.regs.length ? (S.editados.length ? t('Todos os vídeos desta pasta parecem já editados.') : t('Abra antes uma pasta com vídeos')) : '');
 
 function desenhaEtapas() {
@@ -382,12 +382,12 @@ function selos(r) {
   return s.join('');
 }
 
-const porQueVazio = (r) => (IA.repetido(r) ? t('Só viu algo que se repete no mesmo lugar em muitos vídeos, como folha ou galho.') : t('Não achou animal, pessoa nem veículo.'));
+const porQueVazio = (r) => (IA.repetido(r) ? t('Só viu algo que se repete no mesmo lugar em muitos vídeos, como folha ou galho.') : IA.vento(r) ? t('O que ela viu se mexe junto com o resto da cena, como folha no vento.') : t('Não achou animal, pessoa nem veículo.'));
 function linhasTrechos(r) {
   if (r.decisao === 'descartar') return '';
   const sg = IA.sugestao(r);
   if (sg) {   // ainda não é decisão da pessoa: confirma com um clique (ou C) ou escreve outro número, e aí vira marca dela
-    return `<div class="sugestao"><b>${t('Sugestão da IA: {o}', { o: IA.tipos(r) })}</b><div class="trecho-linha">
+    return `<div class="sugestao${sg.duvida ? ' duv' : ''}"><b>${t(sg.duvida ? 'IA em dúvida: {o}' : 'Sugestão da IA: {o}', { o: IA.tipos(r) })}</b>${sg.duvida ? `<p>${t('O que ela viu é fraco ou passou rápido demais. Olhe com atenção.')}</p>` : ''}<div class="trecho-linha">
       <input type="number" class="campo" data-f="sa" aria-label="${t('Início do trecho, em segundos')}" step="0.1" min="0" max="${fx(r.dur)}" value="${fx(sg.a)}"><span>→</span>
       <input type="number" class="campo" data-f="sb" aria-label="${t('Fim do trecho, em segundos')}" step="0.1" min="0" max="${fx(r.dur)}" value="${fx(sg.b)}"><span>s</span>
       <button class="btn peq conf-ia" data-act="confirma">${t('Confirmar')}</button></div></div>${outroTrecho()}`;
@@ -420,7 +420,7 @@ function cartao(r) {
 function atualiza(i) {
   const r = S.regs[i], c = $('#reg' + i); trocaFoto(r); if (!c) return;
   const vazio = IA.vazio(r);
-  c.classList.toggle('sug', !!IA.sugestao(r)); c.classList.toggle('vazio', vazio);
+  c.classList.toggle('sug', !!IA.sugestao(r)); c.classList.toggle('duv', !!IA.sugestao(r)?.duvida); c.classList.toggle('vazio', vazio);
   c.classList.toggle('exc', r.decisao === 'descartar');
   c.classList.toggle('falta', !r.decisao && !vazio); c.classList.toggle('apr', r.decisao === 'aproveitar');
   c.classList.toggle('parou', i === S.parou);
@@ -438,7 +438,7 @@ const comSequencia = () => document.body.classList.toggle('com-seq', usaSequenci
 function desenhaFiltros() {
   const c = contagens(); comSequencia();
   const f = [['todos', t('Todos')], ['pendente', t('Sem decisão')], ['aproveitar', t('Aproveitar')], ['descartar', t('Descartar')], ['fora', t('Fora da sequência')]];
-  if (S.regs.some((r) => r.ia)) f.splice(2, 0, ['iabicho', t('IA: animal')], ['iagente', t('IA: pessoa ou veículo')], ['vazio', t('Descartados pela IA')], ...(c.iaerro ? [['iaerro', t('IA: não analisado')]] : []));
+  if (S.regs.some((r) => r.ia)) f.splice(2, 0, ['iabicho', t('IA: animal')], ['iagente', t('IA: pessoa ou veículo')], ['iaduvida', t('IA: dúvida')], ['vazio', t('Descartados pela IA')], ...(c.iaerro ? [['iaerro', t('IA: não analisado')]] : []));
   if (!f.some(([k]) => k === S.filtro)) S.filtro = 'todos';
   const caixa = $('#filtros'), chaves = f.map(([k]) => k).join();
   if (caixa.dataset.chaves !== chaves) {   // os botões ficam os mesmos e só o texto muda: com a IA trabalhando, um clique no meio não se perde
@@ -453,7 +453,7 @@ function desenhaFiltros() {
 }
 const FILTROS = {
   todos: () => true, pendente: semDecisao, vazio: IA.vazio, fora: foraDaSequencia,
-  iabicho: (r) => IA.estado(r) === 'achou', iagente: (r) => IA.estado(r) === 'gente', iaerro: (r) => IA.estado(r) === 'erro',
+  iabicho: (r) => IA.estado(r) === 'achou', iagente: (r) => IA.estado(r) === 'gente', iaduvida: (r) => IA.estado(r) === 'duvida', iaerro: (r) => IA.estado(r) === 'erro',
 };
 const noFiltro = (r) => (FILTROS[S.filtro] ? FILTROS[S.filtro](r) : r.decisao === S.filtro);
 function aplicaFiltro() {
@@ -779,7 +779,7 @@ function vizinho(passo) {
 function segue() {
   if (confAberta()) { fechaPlayer(); return; }
   const n = proximoPendente(S.p), k = contagens().vazio;
-  if (n !== S.p && S.regs[n] && semDecisao(S.regs[n])) vaiRegistro(n);
+  if (n !== S.p && S.regs[n] && semDecisao(S.regs[n])) { if (IA.duvida(S.regs[n]) && !IA.duvida(S.regs[S.p])) toast(t('Agora só faltam as dúvidas da IA. Olhe com atenção.'), 'info', 5000); vaiRegistro(n); }
   else if (k) toast(tp(k, 'Agora só falta conferir {n} vídeo descartado pela IA.', 'Agora só falta conferir os {n} vídeos descartados pela IA.'), 'info', 5000);
   else toast(t('Todos os vídeos já têm decisão'), 'ok');
 }
@@ -822,10 +822,10 @@ function mostraViu(sim, foca = true) {   // "O que aparece neste vídeo?": abre 
   ($('[aria-pressed=true]', m) || $('button', m)).focus({ preventScroll: true });
 }
 function mostraAjuda(sim) { $('#ajudaM').hidden = !sim; $('#btnAjuda').setAttribute('aria-expanded', sim); }
-function proximoPendente(de) {
-  const n = S.regs.length;
-  for (let k = 1; k <= n; k++) { const i = (de + k) % n; if (semDecisao(S.regs[i])) return i; }
-  return Math.min(de + 1, n - 1);
+function proximoPendente(de) {   // primeiro os do mesmo grupo: as dúvidas da IA vêm depois de todos os outros, ou todas juntas para quem começou por elas
+  const n = S.regs.length, grupo = S.regs[de] ? IA.duvida(S.regs[de]) : false; let outro = -1;
+  for (let k = 1; k <= n; k++) { const i = (de + k) % n; if (semDecisao(S.regs[i])) { if (IA.duvida(S.regs[i]) === grupo) return i; if (outro < 0) outro = i; } }
+  return outro < 0 ? Math.min(de + 1, n - 1) : outro;
 }
 
 function ligaPlayer() {
@@ -984,10 +984,10 @@ function desenhaConf() {
   if (!CF.ids.length) L.innerHTML = `<p id="confNada">${IA.faltam() ? t('Tudo conferido até aqui. A IA ainda está olhando os outros vídeos.') : t('Tudo conferido.')}</p>`;
   peConf();
 }
-// As sugestões da IA que faltam conferir: a tela Registros só com elas, já na primeira.
-function confereSugestoes() {
-  const r = S.regs.find((x) => IA.sugestao(x)); if (S.etapa !== 2) vai(2); if (!r) return;
-  S.filtro = IA.estado(r) === 'achou' ? 'iabicho' : 'iagente'; S.fixo = -1; marcaParou(r.i); desenhaFiltros(); aplicaFiltro(); mostraParou(); focaParou();
+// As sugestões da IA que faltam conferir: a tela Registros só com elas, já na primeira. As dúvidas vêm por último, ou primeiro para quem pediu por elas.
+function confereSugestoes(duvidas = false) {
+  const L = S.regs.filter((x) => IA.sugestao(x)), r = L.find((x) => IA.duvida(x) === duvidas) || L[0]; if (S.etapa !== 2) vai(2); if (!r) return;
+  S.filtro = { achou: 'iabicho', duvida: 'iaduvida' }[IA.estado(r)] || 'iagente'; S.fixo = -1; marcaParou(r.i); desenhaFiltros(); aplicaFiltro(); mostraParou(); focaParou();
 }
 const loteConf = () => CF.ids.filter((i) => CF.vistos.has(i) && IA.vazio(S.regs[i]));
 function peConf() {
@@ -1289,7 +1289,7 @@ async function inicia() {
   $('#btnProx').onclick = () => vai(S.etapa + 1);
   ['#opCortes', '#opJuntar', '#opTransicao', '#opDesc'].forEach((s) => { $(s).onchange = desenhaExportar; });
   $('#opSeparar').onchange = () => { IA.separar($('#opSeparar').checked); S.regs.forEach((r) => atualiza(r.i)); desenhaExportar(); };
-  $('#btnConferirSug').onclick = confereSugestoes; $('#btnOlhar').onclick = () => { IA.procura(); desenhaExportar(); };
+  $('#btnConferirSug').onclick = () => confereSugestoes(); $('#btnOlhar').onclick = () => { IA.procura(); desenhaExportar(); };
   $('#recentes').ontoggle = () => { if (!$('#recentes').hidden) guardaLocal('triagem:recentesAberta', $('#recentes').open); };
   document.addEventListener('click', (e) => { const a = $('.atalhos-reg'); if (a.open && !a.contains(e.target)) a.open = false; });
   $('#btnReforcar').onclick = () => exporta('reforcar'); $('#btnManter').onclick = () => exporta('manter');

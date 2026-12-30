@@ -567,5 +567,16 @@
 "Ajustou o trecho da IA": "KI-Abschnitt angepasst",
 "Cortou à mão": "Von Hand geschnitten",
 "Deixou inteiros, sem decidir": "Ganz gelassen, ohne Entscheidung",
-"Corrigiu a IA": "KI korrigiert"
+"Corrigiu a IA": "KI korrigiert",
+"IA em dúvida: {o}": "KI unsicher: {o}",
+"IA: dúvida": "KI: unsicher",
+"O que ela viu é fraco ou passou rápido demais. Olhe com atenção.": "Was sie gesehen hat, ist schwach oder war zu schnell vorbei. Genau hinsehen.",
+"O que ela viu se mexe junto com o resto da cena, como folha no vento.": "Was sie gesehen hat, bewegt sich mit dem Rest der Szene, wie Blätter im Wind.",
+"Conferir as dúvidas": "Unsichere prüfen",
+"{n} vídeo em que a IA ficou em dúvida": "{n} Video, bei dem die KI unsicher war",
+"{n} vídeos em que a IA ficou em dúvida": "{n} Videos, bei denen die KI unsicher war",
+"Em {n} vídeo ela ficou em dúvida: confira com atenção, depois das sugestões.": "Bei {n} Video war sie unsicher: nach den Vorschlägen genau prüfen.",
+"Em {n} vídeos ela ficou em dúvida: confira com atenção, depois das sugestões.": "Bei {n} Videos war sie unsicher: nach den Vorschlägen genau prüfen.",
+"{n} em dúvida": "{n} unsicher",
+"Agora só faltam as dúvidas da IA. Olhe com atenção.": "Jetzt fehlen nur noch die unsicheren Videos der KI. Genau hinsehen."
 }

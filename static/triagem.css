@@ -435,11 +435,14 @@ a.btn { text-decoration: none; color: var(--text); }
 .reg .foto .selo.ia-achou { background: #1d5c94; }
 .reg .foto .selo.ia-gente { background: #6b3f86; border-color: #d3b3e6; }
 .reg .foto .selo.ia-nada, .reg .foto .selo.ia-erro { background: rgba(0, 0, 0, .78); }
+.reg .foto .selo.ia-duvida { color: var(--forest); background: var(--gold); border-color: var(--gold); }
 .reg.sug { border-color: var(--ia); }
+.reg.duv { border-color: var(--gold-2); }
 /* quanto já foi decidido: o fundo enche junto com o número */
 .selo.prog { color: var(--text); font-size: 14px; padding: 2px 10px; border: 1px solid var(--line-strong); background: linear-gradient(90deg, var(--ok-soft) var(--p, 0%), transparent 0); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .selo.prog.tudo { color: var(--ok); border-color: var(--ok); }
 .sugestao { border: 1px dashed var(--ia); border-radius: var(--radius-s); background: var(--ia-soft); padding: 6px 9px 8px; }
+.sugestao.duv { border-color: var(--gold-2); }
 .sugestao > b { display: block; font-size: 14px; color: var(--ia); margin-bottom: 4px; }
 .btn.conf-ia { background: var(--ia); border-color: var(--ia); color: var(--ia-texto); }
 .btn.conf-ia:hover:not(:disabled) { background: var(--ia-2); border-color: var(--ia-2); }   /* sem isto, valia o fundo claro dos outros botões, com a letra branca */

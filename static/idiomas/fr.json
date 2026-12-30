@@ -567,5 +567,16 @@
 "Ajustou o trecho da IA": "Passage de l'IA ajusté",
 "Cortou à mão": "Coupe faite à la main",
 "Deixou inteiros, sem decidir": "Laissées entières, sans décision",
-"Corrigiu a IA": "Erreurs de l'IA corrigées"
+"Corrigiu a IA": "Erreurs de l'IA corrigées",
+"IA em dúvida: {o}": "IA dans le doute : {o}",
+"IA: dúvida": "IA : doute",
+"O que ela viu é fraco ou passou rápido demais. Olhe com atenção.": "Ce qu'elle a vu est faible ou est passé trop vite. Regardez attentivement.",
+"O que ela viu se mexe junto com o resto da cena, como folha no vento.": "Ce qu'elle a vu bouge avec le reste de la scène, comme des feuilles au vent.",
+"Conferir as dúvidas": "Vérifier les doutes",
+"{n} vídeo em que a IA ficou em dúvida": "{n} vidéo où l'IA a un doute",
+"{n} vídeos em que a IA ficou em dúvida": "{n} vidéos où l'IA a un doute",
+"Em {n} vídeo ela ficou em dúvida: confira com atenção, depois das sugestões.": "Dans {n} vidéo, elle a un doute : vérifiez-la attentivement, après les suggestions.",
+"Em {n} vídeos ela ficou em dúvida: confira com atenção, depois das sugestões.": "Dans {n} vidéos, elle a un doute : vérifiez-les attentivement, après les suggestions.",
+"{n} em dúvida": "{n} dans le doute",
+"Agora só faltam as dúvidas da IA. Olhe com atenção.": "Il ne reste que les doutes de l'IA. Regardez attentivement."
 }

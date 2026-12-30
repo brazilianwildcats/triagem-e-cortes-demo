@@ -567,5 +567,16 @@
 "Ajustou o trecho da IA": "Adjusted the AI segment",
 "Cortou à mão": "Cut by hand",
 "Deixou inteiros, sem decidir": "Left whole, undecided",
-"Corrigiu a IA": "Corrected the AI"
+"Corrigiu a IA": "Corrected the AI",
+"IA em dúvida: {o}": "AI unsure: {o}",
+"IA: dúvida": "AI: unsure",
+"O que ela viu é fraco ou passou rápido demais. Olhe com atenção.": "What it saw is faint or went by too fast. Look closely.",
+"O que ela viu se mexe junto com o resto da cena, como folha no vento.": "What it saw moves along with the rest of the scene, like leaves in the wind.",
+"Conferir as dúvidas": "Check the unsure ones",
+"{n} vídeo em que a IA ficou em dúvida": "{n} video the AI was unsure about",
+"{n} vídeos em que a IA ficou em dúvida": "{n} videos the AI was unsure about",
+"Em {n} vídeo ela ficou em dúvida: confira com atenção, depois das sugestões.": "It was unsure about {n} video: check it closely, after the suggestions.",
+"Em {n} vídeos ela ficou em dúvida: confira com atenção, depois das sugestões.": "It was unsure about {n} videos: check them closely, after the suggestions.",
+"{n} em dúvida": "{n} unsure",
+"Agora só faltam as dúvidas da IA. Olhe com atenção.": "Only the ones the AI was unsure about are left. Look closely."
 }

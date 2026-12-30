@@ -567,5 +567,16 @@
 "Ajustou o trecho da IA": "Ajustaste el tramo de la IA",
 "Cortou à mão": "Cortaste a mano",
 "Deixou inteiros, sem decidir": "Dejaste enteros, sin decidir",
-"Corrigiu a IA": "Corregiste a la IA"
+"Corrigiu a IA": "Corregiste a la IA",
+"IA em dúvida: {o}": "IA con dudas: {o}",
+"IA: dúvida": "IA: duda",
+"O que ela viu é fraco ou passou rápido demais. Olhe com atenção.": "Lo que vio es débil o pasó demasiado rápido. Mira con atención.",
+"O que ela viu se mexe junto com o resto da cena, como folha no vento.": "Lo que vio se mueve junto con el resto de la escena, como hojas al viento.",
+"Conferir as dúvidas": "Revisar las dudas",
+"{n} vídeo em que a IA ficou em dúvida": "{n} video en el que la IA tuvo dudas",
+"{n} vídeos em que a IA ficou em dúvida": "{n} videos en los que la IA tuvo dudas",
+"Em {n} vídeo ela ficou em dúvida: confira com atenção, depois das sugestões.": "En {n} video tuvo dudas: revísalo con atención, después de las sugerencias.",
+"Em {n} vídeos ela ficou em dúvida: confira com atenção, depois das sugestões.": "En {n} videos tuvo dudas: revísalos con atención, después de las sugerencias.",
+"{n} em dúvida": "{n} con dudas",
+"Agora só faltam as dúvidas da IA. Olhe com atenção.": "Ahora solo faltan las dudas de la IA. Mira con atención."
 }
