@@ -583,5 +583,9 @@
 "ficar com o vídeo que a IA descartou": "von der KI verworfenes Video behalten",
 "Este filtro acabou. Fora dele, falta decidir {n} vídeo.": "Dieser Filter ist fertig. Außerhalb ist noch {n} Video zu entscheiden.",
 "Este filtro acabou. Fora dele, falta decidir {n} vídeos.": "Dieser Filter ist fertig. Außerhalb sind noch {n} Videos zu entscheiden.",
-"Este filtro acabou. Agora, os outros vídeos sem decisão.": "Dieser Filter ist fertig. Jetzt die anderen offenen Videos."
+"Este filtro acabou. Agora, os outros vídeos sem decisão.": "Dieser Filter ist fertig. Jetzt die anderen offenen Videos.",
+"Vistos {n} de {t}": "Gesehen: {n} von {t}",
+"Próximo vídeo": "Nächstes Video",
+"Espaço, ↓ ou Page Down. Para voltar, ↑ ou Page Up": "Leertaste, ↓ oder Bild ab. Zurück mit ↑ oder Bild auf",
+"Todos vistos. Agora é só confirmar no botão de baixo.": "Alle gesehen. Jetzt nur noch mit dem Knopf unten bestätigen."
 }

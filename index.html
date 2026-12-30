@@ -15,7 +15,7 @@
 <body>
 <header class="topo"><div class="in">
   <div class="marca"><div class="logo"><img src="static/trailcut.png" alt="" width="30" height="30"></div>
-    <div><b data-sem-traducao>TrailCam Cut</b><small data-sem-traducao>v. 0.2.42</small></div></div>
+    <div><b data-sem-traducao>TrailCam Cut</b><small data-sem-traducao>v. 0.2.43</small></div></div>
   <nav class="etapas" id="etapas"></nav>
   <div class="canal"><a href="https://www.youtube.com/@brazilianwildcats" target="_blank" rel="noopener" data-sem-traducao title="YouTube: @brazilianwildcats" aria-label="YouTube: @brazilianwildcats"><b>@brazilianwildcats</b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/></svg></a><a href="https://www.instagram.com/brazilianwildcats/" target="_blank" rel="noopener" data-sem-traducao title="Instagram: @brazilianwildcats" aria-label="Instagram: @brazilianwildcats"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><path d="M16.5 7.5v.01"/></svg></a></div>
   <button class="btn peq prim" id="btnVersao" hidden title="Saiu uma versão nova do programa">⬆ Atualizar</button>
@@ -134,10 +134,10 @@
 
 <!-- conferência dos vídeos descartados pela IA -->
 <div class="modal" id="conf"><div class="caixa" role="dialog" aria-modal="true" aria-labelledby="confTitulo" tabindex="-1">
-  <div class="topo-m"><b id="confTitulo">Descartados pela IA: confira</b><button class="btn peq fantasma" id="btnFecharConf">Fechar <span class="kbd">Esc</span></button></div>
+  <div class="topo-m"><b id="confTitulo">Descartados pela IA: confira</b><span id="confVistos" class="mut" data-sem-traducao></span><button class="btn peq fantasma" id="btnFecharConf">Fechar <span class="kbd">Esc</span></button></div>
   <p class="conf-ajuda">A IA não achou animal, pessoa nem veículo nestes vídeos, mas ela erra. As fotos mostram cada vídeo do começo ao fim. Se vir algum bicho, clique em "Tem animal". Para assistir, clique numa foto.</p>
   <div class="conf-lista" id="confLista"></div>
-  <div class="conf-pe"><button class="btn prim" id="btnConfirmaLote" data-sem-traducao></button><span class="mut" id="confFalta" role="status" data-sem-traducao></span>
+  <div class="conf-pe"><button class="btn prim" id="btnConfirmaLote" data-sem-traducao></button><button class="btn" id="btnProxConf" title="Espaço, ↓ ou Page Down. Para voltar, ↑ ou Page Up">Próximo vídeo <span class="kbd">Espaço</span></button><span class="mut" id="confFalta" role="status" data-sem-traducao></span>
     <button class="btn peq fantasma desfazer" title="Desfaz a última marca ou decisão">↶ Desfazer <span class="kbd">Ctrl Z</span></button></div>
 </div></div>
 

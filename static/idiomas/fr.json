@@ -583,5 +583,9 @@
 "ficar com o vídeo que a IA descartou": "garder la vidéo écartée par l'IA",
 "Este filtro acabou. Fora dele, falta decidir {n} vídeo.": "Ce filtre est terminé. En dehors, il reste {n} vidéo à décider.",
 "Este filtro acabou. Fora dele, falta decidir {n} vídeos.": "Ce filtre est terminé. En dehors, il reste {n} vidéos à décider.",
-"Este filtro acabou. Agora, os outros vídeos sem decisão.": "Ce filtre est terminé. Place aux autres vidéos sans décision."
+"Este filtro acabou. Agora, os outros vídeos sem decisão.": "Ce filtre est terminé. Place aux autres vidéos sans décision.",
+"Vistos {n} de {t}": "Vues : {n} sur {t}",
+"Próximo vídeo": "Vidéo suivante",
+"Espaço, ↓ ou Page Down. Para voltar, ↑ ou Page Up": "Espace, ↓ ou Page suivante. Pour revenir, ↑ ou Page précédente",
+"Todos vistos. Agora é só confirmar no botão de baixo.": "Toutes vues. Il ne reste qu'à confirmer avec le bouton du bas."
 }

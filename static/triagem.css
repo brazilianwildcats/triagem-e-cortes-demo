@@ -471,6 +471,11 @@ a.btn { text-decoration: none; color: var(--text); }
 .conf-v { max-width: max(980px, calc((100cqh - 78px) * 8 / 3)); margin: 0 auto; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .conf-t { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; margin-bottom: 8px; }
 .conf-t .num { font-weight: 700; min-width: 28px; text-align: center; padding: 1px 6px; border-radius: 6px; background: var(--surface-3); }
+/* o vídeo atual, em que o teclado age */
+.conf-v.atual .num { background: var(--ia); color: var(--ia-texto, #fff); }
+.conf-v:not(.atual) .conf-t .kbd { display: none; }
+#confVistos { font-size: 15px; font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) { #conf .conf-t .kbd, #btnProxConf .kbd { display: none; } }
 .conf-nome { min-width: 0; overflow-wrap: anywhere; }
 .conf-t .btn { margin-left: auto; }
 .conf-t .btn[aria-pressed=true] { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }

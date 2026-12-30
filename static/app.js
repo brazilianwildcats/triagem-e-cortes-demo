@@ -668,7 +668,7 @@ function marcaPelosNumeros() {   // último recurso: os campos de início e fim 
 function fechaPlayer() {
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   tira++; $('#player').classList.remove('on'); $('#vv').pause(); S.ini = null; S.mais = false; ligaDesfazer(); $('#conf').inert = false;
-  if (confAberta()) { desenhaConf(); ($(`#conf${S.p} .foto-c`) || $('#conf .caixa')).focus({ preventScroll: true }); return; }   // veio da conferência: volta para ela
+  if (confAberta()) { desenhaConf(); poeAtual(S.p, 'nearest'); ($(`#conf${S.p} .foto-c`) || $('#conf .caixa')).focus({ preventScroll: true }); return; }   // veio da conferência: volta para ela
   travaFundo(false);
   S.fixo = S.parou; aplicaFiltro();   // mesmo com um filtro ligado, o quadro onde a pessoa parou continua à vista (até trocar o filtro)
   mostraParou(); focaParou();
@@ -926,7 +926,7 @@ function ligaTeclado() {
     if (e.ctrlKey || e.metaKey || e.altKey || !e.target.closest || e.target.closest('input[type=text],input[type=number],select')) return;
     const v = $('#vv'), k = e.key.toLowerCase();
     if (k === 'escape' && aberto) { if (document.fullscreenElement) return; if (!$('#viuM').hidden) mostraViu(false); else if ($('#ajudaM').hidden) fechaPlayer(); else mostraAjuda(false); return; }
-    if (!aberto && confAberta()) { if (k === 'escape') fechaConf(); return; }
+    if (!aberto && confAberta()) { teclaNaConf(e, k); return; }
     if (!aberto) { teclaNaGrade(e, k); return; }
     if (k === ' ') {
       if (e.target.closest('button,input')?.matches(':focus-visible')) return;   // chegou nele com Tab: Espaço aciona o botão
@@ -951,7 +951,8 @@ function ligaTeclado() {
 // ------------------------------------------------------------------ conferência dos descartados pela IA
 // Cada vídeo aparece em 6 fotos, os duvidosos primeiro. O botão de baixo confirma vários de uma vez, mas só aqueles em que a pessoa teve todas as fotos
 // na tela, já carregadas: nenhum vídeo é descartado sem ter sido mostrado.
-const CF = { ids: [], vistos: new Set(), olho: null };
+// Pelo teclado: Espaço, ↓ ou Page Down vai ao próximo, ↑ ou Page Up volta e T marca "Tem animal", sempre no vídeo atual (o do número azul).
+const CF = { ids: [], vistos: new Set(), olho: null, atual: -1 };
 const confAberta = () => $('#conf').classList.contains('on');
 function abreConf() {
   CF.de = document.activeElement; zeraConf(); travaFundo(true); $('#conf').classList.add('on');
@@ -961,9 +962,9 @@ function abreConf() {
     });
     peConf();
   }, { root: $('#confLista'), threshold: [0.25, 0.5, 0.75, 0.9, 1] });
-  desenhaConf(); $('#confLista').scrollTop = 0; $('#conf .caixa').focus({ preventScroll: true });
+  desenhaConf(); $('#confLista').scrollTop = 0; $('#conf .caixa').focus({ preventScroll: true }); poeAtual(CF.ids[0]);
 }
-function zeraConf() { CF.olho?.disconnect(); CF.olho = null; CF.ids = []; CF.vistos.clear(); $('#confLista').innerHTML = ''; }
+function zeraConf() { CF.olho?.disconnect(); CF.olho = null; CF.ids = []; CF.atual = -1; CF.vistos.clear(); $('#confLista').innerHTML = ''; }
 function fechaConf() { $('#conf').classList.remove('on'); zeraConf(); travaFundo(false); (CF.de?.isConnected ? CF.de : $('[data-ia=conferir]') || $(`#reg${S.parou} .foto`))?.focus({ preventScroll: true }); }
 // O vídeo vale como visto quando todas as fotos dele já apareceram; se quase nenhuma saiu, não dá para conferir por aqui: só abrindo o vídeo.
 function viu(f) {
@@ -971,9 +972,36 @@ function viu(f) {
   f.vista = true; const F = $$('.foto-c', f.parentElement);
   if (F.every((x) => x.vista) && F.filter((x) => !x.classList.contains('sem')).length >= F.length / 2) CF.vistos.add(+f.parentElement.dataset.i);
 }
+// O vídeo atual. As fotos dos dois seguintes já vêm vindo: quem aperta Espaço não espera por elas.
+function poeAtual(i, rola = '') {
+  if (i === undefined || !$('#conf' + i)) return;
+  $('.conf-v.atual')?.classList.remove('atual'); CF.atual = i; const c = $('#conf' + i), k = CF.ids.indexOf(i); c.classList.add('atual'); if (rola) c.scrollIntoView({ block: rola });
+  CF.ids.slice(k, k + 3).forEach((j) => $$('img[loading=lazy]', $('#conf' + j)).forEach((x) => { x.loading = 'eager'; }));
+}
+function naVista(i) {   // quanto do vídeo está à vista na lista, de 0 a 1
+  const a = $('#conf' + i)?.getBoundingClientRect(), b = $('#confLista').getBoundingClientRect(); if (!a) return 0;
+  return Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)) / Math.min(a.height, b.height);
+}
+function ajustaAtual() {   // a pessoa rolou com o mouse, ou o vídeo saiu da lista: o atual passa a ser o que mais aparece
+  if (!CF.ids.length || naVista(CF.atual) >= 0.5) return;
+  poeAtual(CF.ids.map((i) => [i, naVista(i)]).reduce((x, y) => (y[1] > x[1] ? y : x))[0]);
+}
+function andaConf(passo) {
+  ajustaAtual(); const i = CF.ids[CF.ids.indexOf(CF.atual) + passo]; if (i !== undefined || passo < 0) { poeAtual(i, 'start'); return; }
+  const falta = CF.ids.find((x) => IA.vazio(S.regs[x]) && !CF.vistos.has(x));   // acabou a lista: volta ao primeiro que passou sem as fotos terem chegado
+  if (falta !== undefined) poeAtual(falta, 'start'); else if (loteConf().length) toast(t('Todos vistos. Agora é só confirmar no botão de baixo.'), 'ok', 4000);
+}
+function teclaNaConf(e, k) {
+  if (k === 'escape') { fechaConf(); return; }
+  const passo = { ' ': 1, arrowdown: 1, pagedown: 1, arrowup: -1, pageup: -1 }[k]; if (!passo && k !== 't') return;
+  if (k === ' ' && e.target.closest('button')?.matches(':focus-visible')) return;   // chegou nele com Tab: Espaço aciona o botão
+  e.preventDefault(); if (e.repeat) return;   // tecla presa: um vídeo por toque
+  if (passo) { andaConf(passo); return; }
+  ajustaAtual(); const b = $(`#conf${CF.atual} [data-act=tembicho]`); if (b && !b.hidden) temBicho(CF.atual, b.getAttribute('aria-pressed') !== 'true');
+}
 function linhaConf(r, s) {
   return `<section class="conf-v" id="conf${r.i}" data-i="${r.i}"><div class="conf-t"><span class="num">${r.i + 1}</span><span class="conf-nome"><b data-sem-traducao>${esc(r.nome)}</b> · <span data-sem-traducao>${dataDe(r)} · ${Math.round(r.dur)} s</span></span>
-      <span class="selo ia" data-e data-duvida="${s?.duvida ? 1 : ''}"></span><button class="btn peq" data-act="tembicho" aria-label="${t('Tem animal')} · ${esc(r.nome)}">${t('Tem animal')}</button></div>
+      <span class="selo ia" data-e data-duvida="${s?.duvida ? 1 : ''}"></span><button class="btn peq" data-act="tembicho" aria-label="${t('Tem animal')} · ${esc(r.nome)}">${t('Tem animal')} <span class="kbd">T</span></button></div>
     <div class="tira" data-i="${r.i}">${instantes(r.dur, s, 6, r.ia.mov).map((f, k) => `<button class="foto-c${f.duvida ? ' duvida' : ''}" data-t="${f.t.toFixed(1)}" ${k ? 'tabindex="-1"' : ''}
       title="${t('Assistir a partir daqui')}" aria-label="${t('Assistir a partir daqui')} · ${fmtT(f.t)}"><img loading="lazy" src="media/foto/${r.i}-${Math.min(Math.floor(f.t), Math.floor(r.dur) - 1)}.jpg" alt=""><i>${
       f.duvida ? t('dúvida') + ' · ' : ''}${fmtT(f.t).slice(0, -2)}</i></button>`).join('')}</div></section>`;
@@ -989,7 +1017,7 @@ function desenhaConf() {
       x.onload = chegou; x.onerror = () => { f.classList.add('sem'); chegou(); }; CF.olho.observe(f);
     });
   });
-  if (CF.topo && novos.length) L.scrollTop = 0;
+  if (CF.topo && novos.length) { L.scrollTop = 0; poeAtual(CF.ids[0]); }
   CF.ids.forEach((i) => {
     const r = S.regs[i], c = $('#conf' + i), e = $('[data-e]', c), b = $('[data-act]', c), vazio = IA.vazio(r), volta = !vazio && !r.decisao;
     e.textContent = vazio ? (e.dataset.duvida ? t('A IA ficou em dúvida: olhe bem') : t('Descartado pela IA') + (IA.repetido(r) ? ' · ' + t('lugar repetido') : '')) : volta ? t('Volta para os sem decisão') : r.decisao === 'descartar' ? t('Descartado') : t('Aproveitado');
@@ -1007,6 +1035,7 @@ function confereSugestoes(duvidas = false) {
 const loteConf = () => CF.ids.filter((i) => CF.vistos.has(i) && IA.vazio(S.regs[i]));
 function peConf() {
   const n = loteConf().length, total = CF.ids.filter((i) => IA.vazio(S.regs[i])).length, b = $('#btnConfirmaLote');
+  $('#confVistos').textContent = total ? t('Vistos {n} de {t}', { n, t: total }) : ''; $('#btnProxConf').hidden = !CF.ids.length;
   b.disabled = !n; b.hidden = !total;
   b.textContent = !n ? t('Olhe as fotos para confirmar') : n === total ? tp(n, 'Está certo, descartar {n} vídeo', 'Está certo, descartar os {n} vídeos') : tp(n, 'Está certo, descartar {n} já visto', 'Está certo, descartar os {n} já vistos');
   $('#confFalta').textContent = total > n && n ? tp(total - n, 'Falta ver {n} vídeo: role a lista.', 'Faltam ver {n} vídeos: role a lista.') : '';
@@ -1016,15 +1045,17 @@ function confirmaLote() {
   ids.forEach((i) => { limpaCortes(i); S.regs[i].decisao = 'descartar'; });
   CF.ids.filter((i) => !IA.vazio(S.regs[i])).forEach((i) => { const c = $('#conf' + i); $$('.foto-c', c).forEach((f) => CF.olho.unobserve(f)); c.remove(); CF.vistos.delete(i); });   // saem da lista, e os próximos sobem
   CF.ids = CF.ids.filter((i) => IA.vazio(S.regs[i]));
-  registra(ids); $('#conf .caixa').focus({ preventScroll: true });
+  registra(ids); $('#conf .caixa').focus({ preventScroll: true }); ajustaAtual();
   toast(tp(ids.length, '{n} vídeo descartado. Ctrl Z desfaz.', '{n} vídeos descartados. Ctrl Z desfaz.'), 'ok', 5000);
 }
 function ligaConf() {
   $('#btnFecharConf').onclick = fechaConf; $('#btnConferirEx').onclick = $('#btnConferirFim').onclick = abreConf;
   $('#btnConfirmaLote').onclick = (e) => { if (e.detail < 2) confirmaLote(); };   // o 2º clique de um clique duplo pegaria os que acabaram de subir
   $('#conf').addEventListener('mousedown', (e) => { if (e.target === $('#conf')) fechaConf(); });
+  $('#btnProxConf').onclick = () => andaConf(1);
+  let espera = 0; $('#confLista').addEventListener('scroll', () => { espera ||= requestAnimationFrame(() => { espera = 0; ajustaAtual(); }); }, { passive: true });
   $('#confLista').addEventListener('click', (e) => {
-    const f = e.target.closest('.foto-c'), b = e.target.closest('[data-act=tembicho]'), i = +(e.target.closest('.conf-v')?.dataset.i ?? -1);
+    const f = e.target.closest('.foto-c'), b = e.target.closest('[data-act=tembicho]'), i = +(e.target.closest('.conf-v')?.dataset.i ?? -1); if (i >= 0) poeAtual(i);
     if (f) abrePlayer(i, Math.max(0, +f.dataset.t - 1)); else if (b) temBicho(i, b.getAttribute('aria-pressed') !== 'true');
   });
 }
