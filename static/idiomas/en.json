@@ -578,5 +578,10 @@
 "Em {n} vídeo ela ficou em dúvida: confira com atenção, depois das sugestões.": "It was unsure about {n} video: check it closely, after the suggestions.",
 "Em {n} vídeos ela ficou em dúvida: confira com atenção, depois das sugestões.": "It was unsure about {n} videos: check them closely, after the suggestions.",
 "{n} em dúvida": "{n} unsure",
-"Agora só faltam as dúvidas da IA. Olhe com atenção.": "Only the ones the AI was unsure about are left. Look closely."
+"Agora só faltam as dúvidas da IA. Olhe com atenção.": "Only the ones the AI was unsure about are left. Look closely.",
+"Ficar com o vídeo": "Keep the video",
+"ficar com o vídeo que a IA descartou": "keep a video the AI discarded",
+"Este filtro acabou. Fora dele, falta decidir {n} vídeo.": "This filter is done. Outside it, {n} video still needs a decision.",
+"Este filtro acabou. Fora dele, falta decidir {n} vídeos.": "This filter is done. Outside it, {n} videos still need a decision.",
+"Este filtro acabou. Agora, os outros vídeos sem decisão.": "This filter is done. Now, the other undecided videos."
 }

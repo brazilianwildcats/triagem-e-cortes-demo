@@ -578,5 +578,10 @@
 "Em {n} vídeo ela ficou em dúvida: confira com atenção, depois das sugestões.": "Dans {n} vidéo, elle a un doute : vérifiez-la attentivement, après les suggestions.",
 "Em {n} vídeos ela ficou em dúvida: confira com atenção, depois das sugestões.": "Dans {n} vidéos, elle a un doute : vérifiez-les attentivement, après les suggestions.",
 "{n} em dúvida": "{n} dans le doute",
-"Agora só faltam as dúvidas da IA. Olhe com atenção.": "Il ne reste que les doutes de l'IA. Regardez attentivement."
+"Agora só faltam as dúvidas da IA. Olhe com atenção.": "Il ne reste que les doutes de l'IA. Regardez attentivement.",
+"Ficar com o vídeo": "Garder la vidéo",
+"ficar com o vídeo que a IA descartou": "garder la vidéo écartée par l'IA",
+"Este filtro acabou. Fora dele, falta decidir {n} vídeo.": "Ce filtre est terminé. En dehors, il reste {n} vidéo à décider.",
+"Este filtro acabou. Fora dele, falta decidir {n} vídeos.": "Ce filtre est terminé. En dehors, il reste {n} vidéos à décider.",
+"Este filtro acabou. Agora, os outros vídeos sem decisão.": "Ce filtre est terminé. Place aux autres vidéos sans décision."
 }

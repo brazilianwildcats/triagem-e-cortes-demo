@@ -275,6 +275,9 @@ body:not(.com-seq) :is(.so-seq, .reg .linha-ref) { display: none; }
 /* cinco botões: a letra do atalho fica embaixo do nome, na altura que Descartar e Usar já ocupam. Em janela estreita, o nome quebra em duas linhas */
 .marcas-m .btn { min-height: 58px; font-size: 15px; padding: 4px 11px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; line-height: 1.15; text-align: center; white-space: normal; }
 .marcas-m .btn .kbd { margin: 0; }
+/* "Vídeo inteiro" vira "Ficar com o vídeo" no descartado pela IA: os dois nomes ocupam o mesmo lugar, e o botão não muda de tamanho */
+.nomes { display: grid; align-items: center; } .nomes > span { grid-area: 1 / 1; }
+#btnInteiro:not(.fica) .nomes > :last-child, #btnInteiro.fica .nomes > :first-child { visibility: hidden; }
 .marcas-m .vez { background: var(--botao) border-box; border-color: transparent; color: var(--botao-texto); box-shadow: 0 0 0 4px var(--ok-soft); }
 .marcas-m .vez:hover { background: var(--botao-2) border-box; }
 .acao { min-height: 58px; padding: 6px 16px; border-radius: 12px; font-size: 18px; font-weight: 700; line-height: 1.2; }

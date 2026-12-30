@@ -578,5 +578,10 @@
 "Em {n} vídeo ela ficou em dúvida: confira com atenção, depois das sugestões.": "Bei {n} Video war sie unsicher: nach den Vorschlägen genau prüfen.",
 "Em {n} vídeos ela ficou em dúvida: confira com atenção, depois das sugestões.": "Bei {n} Videos war sie unsicher: nach den Vorschlägen genau prüfen.",
 "{n} em dúvida": "{n} unsicher",
-"Agora só faltam as dúvidas da IA. Olhe com atenção.": "Jetzt fehlen nur noch die unsicheren Videos der KI. Genau hinsehen."
+"Agora só faltam as dúvidas da IA. Olhe com atenção.": "Jetzt fehlen nur noch die unsicheren Videos der KI. Genau hinsehen.",
+"Ficar com o vídeo": "Video behalten",
+"ficar com o vídeo que a IA descartou": "von der KI verworfenes Video behalten",
+"Este filtro acabou. Fora dele, falta decidir {n} vídeo.": "Dieser Filter ist fertig. Außerhalb ist noch {n} Video zu entscheiden.",
+"Este filtro acabou. Fora dele, falta decidir {n} vídeos.": "Dieser Filter ist fertig. Außerhalb sind noch {n} Videos zu entscheiden.",
+"Este filtro acabou. Agora, os outros vídeos sem decisão.": "Dieser Filter ist fertig. Jetzt die anderen offenen Videos."
 }

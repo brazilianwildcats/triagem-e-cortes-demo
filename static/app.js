@@ -7,7 +7,7 @@ import { suspeita, instantes } from './ia-regra.js';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const S = { pasta: '', regs: [], etapa: 1, filtro: 'todos', p: -1, ini: null, ignorados: {}, editados: [], ferr: null, exportando: false, id: '', abrindo: false, parou: -1, fixo: -1,
+const S = { pasta: '', regs: [], etapa: 1, filtro: 'todos', p: -1, ini: null, ignorados: {}, editados: [], ferr: null, exportando: false, id: '', abrindo: false, parou: -1, fixo: -1, lista: new Set(),
   base: '', interrompida: null, desfazer: [], foto: [], ponta: false, soTrecho: false, mais: false };
 
 async function api(url, corpo) {
@@ -237,7 +237,7 @@ async function abrePasta(dir) {
     const lembrada = guardado(chaveSaida());   // a pessoa já tinha escolhido outra pasta para salvar (ex.: cartão protegido)
     if (lembrada && lembrada.base && lembrada.de === assinaturaPasta(j.arquivos) && lembrada.base !== j.base) Object.assign(j, await api('/api/saida', { pasta: j.pasta, base: lembrada.base }).catch(() => ({})));
     S.base = j.base || j.pasta; S.exportacoes = j.exportacoes || []; S.interrompida = j.interrompida || null; S.modo = '';
-    if (outra) opcoesPadrao();   // a mesma pasta aberta de novo mantém o que a pessoa marcou
+    if (outra) { opcoesPadrao(); $('#prog').hidden = $('#progFim').hidden = true; }   // o "Finalizado" e os tamanhos eram da outra pasta: a pessoa podia achar que esta já foi feita e apagar os originais dela. A mesma pasta aberta de novo mantém o que a pessoa marcou
     // vale o triagem.json da pasta (Registros\\triagem.json); sem ele, o que ficou guardado no navegador; por cima, o que não deu para gravar na pasta
     const doNavegador = guardado(chave()) || {}, falta = guardado(chaveFalta()) || {};
     // o arquivo estava danificado: a cópia recuperada pode não ter as últimas marcas, e o navegador completa
@@ -456,6 +456,10 @@ const FILTROS = {
   iabicho: (r) => IA.estado(r) === 'achou', iagente: (r) => IA.estado(r) === 'gente', iaduvida: (r) => IA.estado(r) === 'duvida', iaerro: (r) => IA.estado(r) === 'erro',
 };
 const noFiltro = (r) => (FILTROS[S.filtro] ? FILTROS[S.filtro](r) : r.decisao === S.filtro);
+// Na janela do vídeo: os do filtro na hora em que ela abriu (o que a pessoa decide sai do filtro, mas continua a um ↑ de distância) e os que entraram nele depois.
+const naLista = (r) => S.lista.has(r.i) || noFiltro(r);
+// O que falta decidir. Os descartados pela IA ficam para a conferência, a não ser para quem escolheu o filtro deles.
+const porDecidir = (r) => semDecisao(r) || (S.filtro === 'vazio' && IA.vazio(r));
 function aplicaFiltro() {
   S.regs.forEach((r) => { const c = $('#reg' + r.i); if (c) c.hidden = !(r.i === S.fixo || noFiltro(r)); });
 }
@@ -615,6 +619,7 @@ const rp = () => S.regs[S.p];
 const travaFundo = (sim) => $$('.topo, main, .acoes, #avisoVersao').forEach((x) => { x.inert = sim; });
 function abrePlayer(i, comeco = 0) {
   const jaAberto = $('#player').classList.contains('on');
+  if (!jaAberto) S.lista = new Set(S.regs.filter(noFiltro).map((r) => r.i).concat(i));
   S.p = i; S.ini = null; S.mais = false; S.comeco = comeco; marcaParou(i); IA.frente(i);   // ainda não analisado: a IA olha este antes dos outros
   const v = $('#vv');
   $('#player').classList.add('on'); mostraAjuda(false); mostraViu(false, false);
@@ -647,7 +652,7 @@ async function carregaVideo(i) {
   $('#preparando').hidden = true;
   if (!j.ok) { $('#erroVideo').hidden = false; if (j.erro) toast(j.erro, 'err', 8000); return; }
   v.src = `media/${i}.mp4&leve=1`; v.load(); v.play().catch(() => {});
-  const n = S.regs[i + 1]; if (n && n.leve) api(`/api/leve?i=${n.i}&p=${S.id}`).catch(() => {});   // já deixa a próxima pronta
+  const n = S.regs[vizinho(1)]; if (n && n.leve) api(`/api/leve?i=${n.i}&p=${S.id}`).catch(() => {});   // já deixa a próxima pronta
 }
 function naoTocou() {
   const r = rp(); if (!r || !$('#vv').getAttribute('src')) return;
@@ -716,7 +721,8 @@ function desenhaPlayer() {
   $('#btnDesc').classList.toggle('on', r.decisao === 'descartar'); $('#btnDesc').setAttribute('aria-pressed', r.decisao === 'descartar');
   const u = $('#btnUsar'), azul = !espera && (vazio || de === 'ia'); u.classList.toggle('conf-ia', azul); u.classList.toggle('prim', !azul && !espera); u.classList.toggle('falta', espera); u.setAttribute('aria-disabled', espera);
   $('#usarNome').textContent = espera ? t('Falta marcar o fim') : vazio ? t('Confirmar o descarte') : L.length > 1 ? t('Usar estes trechos') : todo ? t('Usar o vídeo inteiro') : t('Usar este trecho');
-  const n = proximoPendente(S.p); $('#usarDepois').textContent = espera ? '' : confAberta() ? t('e voltar para a conferência') : n !== S.p && semDecisao(S.regs[n]) ? t('e ir para o próximo') : '';
+  $('#usarDepois').textContent = espera ? '' : confAberta() ? t('e voltar para a conferência') : proximoPendente(S.p) >= 0 ? t('e ir para o próximo') : '';
+  $('#btnInteiro').classList.toggle('fica', vazio); $('#btnInteiro .kbd').textContent = vazio ? 'A' : 'V';   // descartado pela IA: quem viu um bicho acha aqui como ficar com ele
   pendente();
 }
 // Mostra na tira só o que está nos trechos; sem trecho nenhum, tudo à vista. Vídeo descartado: tudo escuro.
@@ -769,17 +775,22 @@ function addTrecho(a, b) {
   mudou(r.i);
 }
 function vaiRegistro(i) { if (i >= 0 && i < S.regs.length) abrePlayer(i); }
-// O vídeo antes ou depois deste (-1 = não há). Vindo da conferência, só os que estão nela.
+// O vídeo antes ou depois deste (-1 = não há). Vindo da conferência, só os que estão nela; com um filtro ligado, só os dele.
 function vizinho(passo) {
-  const L = confAberta() ? CF.ids : null, k = L ? L.indexOf(S.p) + passo : S.p + passo;
-  return L ? L[k] ?? -1 : k < S.regs.length ? k : -1;
+  if (confAberta()) return CF.ids[CF.ids.indexOf(S.p) + passo] ?? -1;
+  let k = S.p + passo; while (S.regs[k] && !naLista(S.regs[k])) k += passo;
+  return S.regs[k] ? k : -1;
 }
 // Confirmou ou decidiu: vai sozinho para o próximo vídeo sem decisão; se não falta nenhum, fica neste.
-// Os descartados pela IA ficam para a conferência, que mostra todos juntos.
+// Os descartados pela IA ficam para a conferência, que mostra todos juntos. Com um filtro ligado, termina os dele e só então passa para os
+// outros, com aviso e já sem o filtro (as dúvidas por último). Nos filtros do que já foi decidido, para no fim e diz quantos faltam.
 function segue() {
   if (confAberta()) { fechaPlayer(); return; }
-  const n = proximoPendente(S.p), k = contagens().vazio;
-  if (n !== S.p && S.regs[n] && semDecisao(S.regs[n])) { if (IA.duvida(S.regs[n]) && !IA.duvida(S.regs[S.p])) toast(t('Agora só faltam as dúvidas da IA. Olhe com atenção.'), 'info', 5000); vaiRegistro(n); }
+  const n = proximoPendente(S.p), k = contagens().vazio, fora = S.regs.filter(semDecisao).length;
+  if (n >= 0) {
+    if (!naLista(S.regs[n])) { S.filtro = 'todos'; S.lista = new Set(S.regs.map((r) => r.i)); desenhaFiltros(); aplicaFiltro(); if (IA.duvida(S.regs[S.p]) || !IA.duvida(S.regs[n])) toast(t('Este filtro acabou. Agora, os outros vídeos sem decisão.'), 'info', 5000); }
+    if (IA.duvida(S.regs[n]) && !IA.duvida(S.regs[S.p])) toast(t('Agora só faltam as dúvidas da IA. Olhe com atenção.'), 'info', 5000); vaiRegistro(n); }
+  else if (fora) toast(tp(fora, 'Este filtro acabou. Fora dele, falta decidir {n} vídeo.', 'Este filtro acabou. Fora dele, falta decidir {n} vídeos.'), 'info', 5000);
   else if (k) toast(tp(k, 'Agora só falta conferir {n} vídeo descartado pela IA.', 'Agora só falta conferir os {n} vídeos descartados pela IA.'), 'info', 5000);
   else toast(t('Todos os vídeos já têm decisão'), 'ok');
 }
@@ -822,10 +833,14 @@ function mostraViu(sim, foca = true) {   // "O que aparece neste vídeo?": abre 
   ($('[aria-pressed=true]', m) || $('button', m)).focus({ preventScroll: true });
 }
 function mostraAjuda(sim) { $('#ajudaM').hidden = !sim; $('#btnAjuda').setAttribute('aria-expanded', sim); }
-function proximoPendente(de) {   // primeiro os do mesmo grupo: as dúvidas da IA vêm depois de todos os outros, ou todas juntas para quem começou por elas
+function proximoPendente(de) {   // os do filtro ligado e, acabando, os de fora dele (-1 = não falta nenhum)
+  const n = pendenteEm(de, (r) => porDecidir(r) && naLista(r));
+  return n >= 0 || ['aproveitar', 'descartar', 'fora'].includes(S.filtro) ? n : pendenteEm(de, semDecisao);
+}
+function pendenteEm(de, serve) {   // primeiro os do mesmo grupo: as dúvidas da IA vêm depois de todos os outros, ou todas juntas para quem começou por elas
   const n = S.regs.length, grupo = S.regs[de] ? IA.duvida(S.regs[de]) : false; let outro = -1;
-  for (let k = 1; k <= n; k++) { const i = (de + k) % n; if (semDecisao(S.regs[i])) { if (IA.duvida(S.regs[i]) === grupo) return i; if (outro < 0) outro = i; } }
-  return outro < 0 ? Math.min(de + 1, n - 1) : outro;
+  for (let k = 1; k <= n; k++) { const i = (de + k) % n; if (i !== de && serve(S.regs[i])) { if (IA.duvida(S.regs[i]) === grupo) return i; if (outro < 0) outro = i; } }
+  return outro;
 }
 
 function ligaPlayer() {
@@ -892,7 +907,7 @@ function ligaPlayer() {
   $('#btnAnterior').onclick = () => vaiRegistro(vizinho(-1)); $('#btnSeguinte').onclick = () => vaiRegistro(vizinho(1));
   $('#player').addEventListener('mousedown', (e) => { if (e.target === $('#player')) fechaPlayer(); });
   $('#btnIni').onclick = marcaIni; $('#btnFim').onclick = marcaFim; $('#btnMais').onclick = maisTrecho;
-  $('#btnInteiro').onclick = marcaInteiro;
+  $('#btnInteiro').onclick = (e) => { if (!$('#btnInteiro').matches('.fica')) marcaInteiro(); else if (e.detail < 2) usa(true); };
   $('#btnLimpar').onclick = () => {   // volta ao começo: primeiro as marcas e a decisão da pessoa; depois, a sugestão da IA, que não volta (só com Desfazer)
     const r = rp(); if (!r) return;
     if (S.ini !== null) { S.ini = null; desenhaPlayer(); return; }

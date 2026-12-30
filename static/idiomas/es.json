@@ -578,5 +578,10 @@
 "Em {n} vídeo ela ficou em dúvida: confira com atenção, depois das sugestões.": "En {n} video tuvo dudas: revísalo con atención, después de las sugerencias.",
 "Em {n} vídeos ela ficou em dúvida: confira com atenção, depois das sugestões.": "En {n} videos tuvo dudas: revísalos con atención, después de las sugerencias.",
 "{n} em dúvida": "{n} con dudas",
-"Agora só faltam as dúvidas da IA. Olhe com atenção.": "Ahora solo faltan las dudas de la IA. Mira con atención."
+"Agora só faltam as dúvidas da IA. Olhe com atenção.": "Ahora solo faltan las dudas de la IA. Mira con atención.",
+"Ficar com o vídeo": "Conservar el video",
+"ficar com o vídeo que a IA descartou": "conservar el video que descartó la IA",
+"Este filtro acabou. Fora dele, falta decidir {n} vídeo.": "Este filtro ya está. Fuera de él, falta decidir {n} video.",
+"Este filtro acabou. Fora dele, falta decidir {n} vídeos.": "Este filtro ya está. Fuera de él, falta decidir {n} videos.",
+"Este filtro acabou. Agora, os outros vídeos sem decisão.": "Este filtro ya está. Ahora, los otros videos sin decidir."
 }
