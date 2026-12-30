@@ -7,7 +7,7 @@ import { suspeita, instantes } from './ia-regra.js';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const S = { pasta: '', regs: [], etapa: 1, filtro: 'todos', p: -1, ini: null, ignorados: {}, editados: [], ferr: null, exportando: false, id: '', abrindo: false, parou: -1, fixo: -1, lista: new Set(), raiz: null,
+const S = { pasta: '', regs: [], etapa: 1, filtro: 'todos', p: -1, ini: null, ignorados: {}, editados: [], ferr: null, exportando: false, id: '', abrindo: false, parou: -1, fixo: -1, lista: new Set(), raiz: null, copias: null,
   base: '', interrompida: null, desfazer: [], foto: [], ponta: false, soTrecho: false, mais: false };
 
 async function api(url, corpo) {
@@ -99,6 +99,7 @@ function vai(n) {
   S.etapa = n;
   $$('.tela').forEach((e) => e.classList.toggle('on', +e.dataset.tela === n));
   desenhaEtapas(); desenhaRodape();
+  if (n === 1) { lembraPasta(); desenhaRecentes(); desenhaSubpastas(); }   // com o que já foi decidido e exportado até agora
   if (n === 2) desenhaRegistros();
   if (n === 3) desenhaExportar();
   IA.mostra(n);
@@ -180,14 +181,14 @@ function lembraPasta() {
   guardaLocal(RECENTES, [x, ...recentes().filter((y) => y.pasta !== S.pasta)].slice(0, 8));
 }
 function desenhaRecentes() {
-  const L = recentes(), el = $('#recentes'); el.hidden = !L.length || S.regs.length > 0; if (el.hidden) return;
-  el.open = guardado('triagem:recentesAberta') === true;
+  const T = recentes(), L = T.filter((x) => !S.regs.length || !mesmaPasta(x.pasta, S.pasta)), el = $('#recentes'); el.hidden = !L.length; if (el.hidden) return;   // a que está aberta não precisa aparecer
+  el.open = !S.regs.length && guardado('triagem:recentesAberta') === true;   // com uma pasta aberta, fica à mão, mas fechada
   $('summary', el).textContent = `${t('Pastas abertas recentemente')} (${L.length})`;
   $('#listaRecentes').innerHTML = L.map((x, k) => `<li><span><b>${esc(x.pasta.split(/[\\/]/).filter(Boolean).at(-1) || x.pasta)}</b>
       <small class="mut" title="${esc(x.pasta)}">${[tp(x.n, '{n} registro', '{n} registros'), `${t('Decididos')} ${x.feitos}/${x.n}`, x.exportada ? '✓ ' + t('já exportada') : '', new Date(x.quando).toLocaleDateString(locale(), { dateStyle: 'short' })].filter(Boolean).join(' · ')}</small></span>
       <button class="btn peq" data-abre="${k}" aria-label="${t('Abrir')} · ${esc(x.pasta)}">${t('Abrir')}</button><button class="btn peq fantasma" data-tira="${k}" title="${t('Tirar da lista')}" aria-label="${t('Tirar da lista')} · ${esc(x.pasta)}">✕</button></li>`).join('');
   $$('[data-abre]', el).forEach((b) => { b.onclick = () => { $('#dir').value = L[+b.dataset.abre].pasta; abrePasta($('#dir').value); }; });
-  $$('[data-tira]', el).forEach((b) => { b.onclick = () => { guardaLocal(RECENTES, L.filter((_, k) => k !== +b.dataset.tira)); desenhaRecentes(); }; });
+  $$('[data-tira]', el).forEach((b) => { b.onclick = () => { guardaLocal(RECENTES, T.filter((x) => x !== L[+b.dataset.tira])); desenhaRecentes(); }; });
 }
 
 // O programa abre uma pasta por vez. As outras com vídeos (dentro desta, ou vizinhas dela no mesmo cartão) aparecem num aviso, para nenhuma ser esquecida.
@@ -211,6 +212,42 @@ function desenhaSubpastas() {
   $$('[data-sub]', el).forEach((b) => { b.onclick = () => { $('#dir').value = L[+b.dataset.sub].caminho; abrePasta($('#dir').value); }; });
 }
 
+// Seis fotos espalhadas pela pasta, sempre com a primeira e a última: mostram se é a pasta certa. A grade inteira fica em Registros.
+const amostra = (R) => (R.length <= 6 ? R : [0, 1, 2, 3, 4, 5].map((k) => R[Math.round(k * (R.length - 1) / 5)]));
+function mostraRegistro(i) {   // só leva até o quadro: não muda o "você parou aqui"
+  if (!noFiltro(S.regs[i])) S.filtro = 'todos';
+  vai(2); mostraParou(i); $(`#reg${i} .foto`).focus({ preventScroll: true });
+}
+
+// Cópias iguais (o mesmo arquivo com outro nome): conferir duas vezes é tempo perdido. O programa só avisa; quem descarta é a pessoa.
+// Fica a que ela já aproveitou; senão, uma ainda sem decisão, a de nome mais curto ("IMG_1.MP4", e não "IMG_1 (1).MP4").
+async function buscaCopias() {
+  const id = S.id; S.copias = null;
+  const j = await api('/api/copias', { id }).catch(() => null); if (!j || !Array.isArray(j.grupos) || S.id !== id || S.abrindo) return;
+  S.copias = j; desenhaCopias(); const n = copias().length;
+  if (n && S.etapa !== 1) toast(textoCopias(n) + '. ' + t('Veja na etapa Pasta.'), 'info', 7000);
+}
+function copias() {   // [[a cópia, a que fica]]
+  const peso = (r) => (r.decisao === 'descartar' ? 2 : r.decisao || r.trechos.length ? 0 : 1);   // a descartada nunca é a que fica: senão o botão descartaria também a última
+  return ((S.copias && S.copias.grupos) || []).flatMap((g) => {
+    const [fica, ...resto] = g.map((nome) => S.regs.find((r) => r.nome === nome)).filter(Boolean).sort((a, b) => peso(a) - peso(b) || a.nome.length - b.nome.length || a.i - b.i);
+    return resto.map((r) => [r, fica]);
+  });
+}
+const textoCopias = (n) => tp(n, '{n} vídeo é cópia igual de outro desta pasta', '{n} vídeos são cópias iguais de outros desta pasta');
+function desenhaCopias() {
+  const el = $('#copias'); if (!el) return;
+  const L = copias(), falta = L.filter(([r]) => !r.decisao && !r.trechos.length), aberta = !!$('details[open]', el);
+  el.innerHTML = !L.length ? '' : `<div class="painel editados" role="status"><b>${textoCopias(L.length)}</b>
+    <p class="mut small">${t('O conteúdo é o mesmo, só o nome muda. Não precisa conferir duas vezes: descarte a cópia e fique com o outro. Os arquivos continuam na pasta, intactos.')}${S.copias.parcial ? ' ' + t('Pode haver mais: a busca parou depois de 1 minuto.') : ''}</p>
+    <details${aberta ? ' open' : ''}><summary>${t('Ver a lista')}</summary><ul data-sem-traducao>${L.map(([r, f]) => `<li><span><b>${esc(r.nome)}</b> <span class="mut">= ${esc(f.nome)}</span></span></li>`).join('')}</ul></details>
+    ${falta.length ? `<button class="btn peq" id="btnCopias">${tp(falta.length, 'Descartar a cópia', 'Descartar as {n} cópias')}</button>` : `<p class="small">✓ ${t('Já decididas.')}</p>`}</div>`;
+  if (falta.length) $('#btnCopias').onclick = () => {
+    const ids = falta.map(([r]) => r.i); ids.forEach((i) => { S.regs[i].decisao = 'descartar'; }); registra(ids);
+    toast(tp(ids.length, '{n} cópia descartada. Para voltar, use Desfazer em Registros.', '{n} cópias descartadas. Para voltar, use Desfazer em Registros.'), 'ok', 6000);
+  };
+}
+
 function desenhaPastaInfo() {
   const R = S.regs, dur = R.reduce((s, r) => s + r.dur, 0), tam = R.reduce((s, r) => s + r.tamanho, 0);
   const fm = [...new Set(R.map((r) => `${r.w}×${r.h} · ${r.fps} fps`))];
@@ -227,9 +264,11 @@ function desenhaPastaInfo() {
     </div>
     ${ign.length ? `<div class="painel" style="border-color:var(--err)"><b>${tp(ign.length, '{n} arquivo ficou de fora', '{n} arquivos ficaram de fora')}</b>
       <ul class="checklist">${ign.map(([n, m]) => `<li><span class="ic er">✕</span><span><b data-sem-traducao>${esc(n)}</b> <span class="mut" data-sem-traducao>${esc(m)}</span></span></li>`).join('')}</ul></div>` : ''}
-    ${avisoIncompletos()}${avisoEditados()}
-    <div class="miniaturas">${R.map((r) => `<div class="mini" data-i="${r.i}"><img loading="lazy" src="${fotoDe(r)}" alt="">
-      <div class="b"><span class="n">${r.i + 1}</span> · <span data-sem-traducao>${esc(r.nome)}</span><br><span class="mut" data-sem-traducao>${dataDe(r)} · ${Math.round(r.dur)} s</span></div></div>`).join('')}</div>`;
+    ${avisoIncompletos()}${avisoEditados()}<div id="copias"></div>
+    <div class="fila" data-total="${R.length}">${amostra(R).map((r) => `<button class="mini" data-i="${r.i}" title="${t('Ver este vídeo em Registros')}"><img loading="lazy" src="${fotoDe(r)}" alt="">
+      <span class="b"><span class="n">${r.i + 1}</span> · <span data-sem-traducao>${esc(r.nome)}</span><br><span class="mut" data-sem-traducao>${dataDe(r)} · ${Math.round(r.dur)} s</span></span></button>`).join('')}</div>
+    ${R.length > 6 ? `<p class="mut small">${t('Seis fotos, do começo ao fim da pasta. Todos os vídeos estão em Registros.')}</p>` : ''}`;
+  $$('#pastaInfo .mini').forEach((b) => { b.onclick = () => mostraRegistro(+b.dataset.i); }); desenhaCopias();
   const E = S.editados;
   $$('#pastaInfo [data-volta]').forEach((b) => { b.onclick = () => manterEditados([E[+b.dataset.volta]], true); });
   if ($('#btnVoltaTodos')) $('#btnVoltaTodos').onclick = () => manterEditados(E, true);
@@ -266,7 +305,7 @@ async function abrePasta(dir) {
     // marcas que só este navegador conhece (pasta protegida) também seguram um vídeo já editado na lista
     const segura = (j.editados || []).filter((e) => marcado({ decisao: null, trechos: [], ...soTriagem(salvo[e.nome], e.tamanho) })).map((e) => e.nome);
     if (segura.length) { const k = await api('/api/abrir', { dir: S.pasta, manter: segura }); j.arquivos = k.arquivos; j.editados = k.editados; S.id = k.id; }
-    S.editados = j.editados || [];
+    S.editados = j.editados || []; S.copias = null;
     S.regs = j.arquivos.map((a) => ({ ...a, decisao: null, trechos: [], sequencia: true, ...soTriagem(salvo[a.nome], a.tamanho) }));
     S.p = -1; S.ini = null; S.fixo = -1; S.desfazer = []; S.foto = S.regs.map(retrato); $('#avisoOutra').hidden = true;
     avisaAbas({ abriu: S.id, pasta: S.pasta });
@@ -277,7 +316,7 @@ async function abrePasta(dir) {
     desenhaPastaInfo();
     const soAqui = S.regs.filter((r) => marcado(r) && (falta[r.nome] || !daPasta[r.nome]));
     if (soAqui.length) guarda(soAqui);   // passa o que estava só no navegador para o triagem.json
-    buscaSubpastas();   // não espera: num cartão lento, a lista de vídeos aparece antes
+    buscaCopias(); buscaSubpastas();   // não espera: num cartão lento, a lista de vídeos aparece antes
     IA.abriu(j.ia, j.ajustes);   // não espera: a lista aparece na hora, e a busca (se a pessoa quiser) corre por fora
   } catch (e) {
     $('#erroPasta').textContent = e.message; $('#erroPasta').hidden = false;
@@ -371,8 +410,8 @@ function marcaParou(i) {
   try { localStorage.setItem(chaveParou(), S.regs[i].nome); } catch { /* sem storage */ }
   [antes, i].forEach((k) => { const c = $('#reg' + k); if (c) c.classList.toggle('parou', k === i); });
 }
-function mostraParou() {
-  const c = $('#reg' + S.parou); if (!c || c.hidden) return;
+function mostraParou(i = S.parou) {
+  const c = $('#reg' + i); if (!c || c.hidden) return;
   c.scrollIntoView({ block: 'center' });
   requestAnimationFrame(() => c.scrollIntoView({ block: 'center' }));   // os cartões de cima só ganham a altura certa depois do 1º desenho
 }
@@ -509,7 +548,7 @@ function registra(ids) {
   ids.forEach((i) => IA.oferece(S.regs[i])); guarda(ids.map((i) => S.regs[i])); ids.forEach((i) => atualiza(i)); redesenha();
 }
 function redesenha() {
-  desenhaFiltros(); aplicaFiltro(); desenhaRodape(); ligaDesfazer();
+  desenhaFiltros(); aplicaFiltro(); desenhaRodape(); ligaDesfazer(); desenhaCopias();
   if ($('#player').classList.contains('on')) desenhaPlayer();
   if (S.etapa === 3) desenhaExportar();
   if (confAberta()) desenhaConf();
@@ -1177,7 +1216,7 @@ function desenhaSeparar(nSep, avisos) {
 
 let ronda = 0;   // só a última espera vale: a anterior para sozinha
 function mostraProg() {
-  $('#prog').hidden = false; $('#progErro').hidden = $('#progFim').hidden = $('#progFeita').hidden = $('#economia').hidden = $('#faltaFim').hidden = true; $('#btnAbrirSaida').hidden = $('#btnRelatorio').hidden = $('#conheca').hidden = true; $('#btnCancelar').hidden = false;
+  $('#prog').hidden = false; $('#progErro').hidden = $('#progFim').hidden = $('#progFeita').hidden = $('#economia').hidden = $('#faltaFim').hidden = true; $('#btnAbrirSaida').hidden = $('#btnRelatorio').hidden = $('#btnOutraPasta').hidden = $('#conheca').hidden = true; $('#btnCancelar').hidden = false;
   poePct(0); $('#progTexto').textContent = t('Preparando');
 }
 const poePct = (n) => { $('#progBarra').style.width = `${n}%`; $('#progBarra').parentElement.setAttribute('aria-valuenow', n); };
@@ -1257,9 +1296,9 @@ async function acompanha() {
     if (j.status !== 'rodando') {
       S.exportando = false; IA.trava(false);
       S.interrompida = j.status === 'pronto' || !j.prontos ? null : { modo: j.modo, prontos: j.prontos };
-      if (j.exportacoes) S.exportacoes = j.exportacoes;
+      if (j.exportacoes) { S.exportacoes = j.exportacoes; lembraPasta(); }
       desenhaPastaInfo(); $('#btnCancelar').hidden = true; desenhaEtapas(); desenhaRodape(); desenhaExportar();
-      if (j.status === 'pronto') { mostraFim(j); $('#progTexto').textContent = tp(j.n_gerados, 'Pronto: {n} arquivo gerado na pasta Registros.', 'Pronto: {n} arquivos gerados na pasta Registros.'); $('#btnAbrirSaida').hidden = $('#conheca').hidden = false; toast(t('Exportação pronta'), 'ok');
+      if (j.status === 'pronto') { mostraFim(j); $('#progTexto').textContent = tp(j.n_gerados, 'Pronto: {n} arquivo gerado na pasta Registros.', 'Pronto: {n} arquivos gerados na pasta Registros.'); $('#btnAbrirSaida').hidden = $('#btnOutraPasta').hidden = $('#conheca').hidden = false; toast(t('Exportação pronta'), 'ok');
         if ((j.avisos || []).length) { $('#progErro').innerHTML = esc(t('Atenção: {n} aviso(s) sobre arquivos que não saíram como pedido (veja o relatório):', { n: j.avisos.length })) + `<ul data-sem-traducao>${j.avisos.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>`; $('#progErro').hidden = false; } }
       else {   // parou antes do fim: o que já ficou pronto continua lá
         const ficou = j.prontos ? ' ' + tp(j.prontos, '{n} arquivo já ficou pronto.', '{n} arquivos já ficaram prontos.') + ' ' + t('Exporte de novo do mesmo jeito para continuar de onde parou.') : '';
@@ -1360,12 +1399,13 @@ async function inicia() {
   $('#opSeparar').onchange = () => { IA.separar($('#opSeparar').checked); S.regs.forEach((r) => atualiza(r.i)); desenhaExportar(); };
   $('#btnConferirSug').onclick = () => confereSugestoes(); $('#btnOlhar').onclick = () => { IA.procura(); desenhaExportar(); };
   $('#maisPastas').ontoggle = () => { if (!$('#maisPastas').hidden) guardaLocal('triagem:subpastasAberta', $('#maisPastas').open); };
-  $('#recentes').ontoggle = () => { if (!$('#recentes').hidden) guardaLocal('triagem:recentesAberta', $('#recentes').open); };
+  $('#recentes').ontoggle = () => { if (!$('#recentes').hidden && !S.regs.length) guardaLocal('triagem:recentesAberta', $('#recentes').open); };
   document.addEventListener('click', (e) => { const a = $('.atalhos-reg'); if (a.open && !a.contains(e.target)) a.open = false; });
   $('#btnReforcar').onclick = () => exporta('reforcar'); $('#btnManter').onclick = () => exporta('manter');
   $('#btnCancelar').onclick = () => api('/api/cancelar', {});
   $('#btnAbrirSaida').onclick = () => api('/api/abrir-saida', {});
   $('#btnRelatorio').onclick = () => api('/api/abrir-relatorio', {}).catch((e) => toast(e.message, 'err'));
+  $('#btnOutraPasta').onclick = () => { vai(1); $('#btnProcurar').focus(); };
   $('#btnSaida').onclick = mudaSaida; $('#btnSalvarOutra').onclick = mudaSaida;
   $$('.desfazer').forEach((b) => { b.onclick = desfaz; b.disabled = true; });
   const reabre = async () => { const n = S.etapa; await abrePasta(S.pasta); if (S.regs.length) vai(n); };

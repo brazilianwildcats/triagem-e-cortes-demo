@@ -593,5 +593,18 @@
 "Há vídeos em mais {n} pasta junto desta ({v})": "Neben diesem Ordner hat {n} weiterer Videos ({v})",
 "Há vídeos em mais {n} pastas junto desta ({v})": "Neben diesem Ordner haben {n} weitere Videos ({v})",
 "Eles não entram nesta lista: o programa abre uma pasta por vez. Clique para escolher.": "Sie stehen nicht in dieser Liste: Das Programm öffnet einen Ordner nach dem anderen. Zum Auswählen klicken.",
-"Pode haver mais: a busca parou depois de 15 segundos.": "Es kann mehr geben: Die Suche hat nach 15 Sekunden aufgehört."
+"Pode haver mais: a busca parou depois de 15 segundos.": "Es kann mehr geben: Die Suche hat nach 15 Sekunden aufgehört.",
+"Abrir outra pasta": "Anderen Ordner öffnen",
+"Ver este vídeo em Registros": "Dieses Video in Aufnahmen ansehen",
+"Seis fotos, do começo ao fim da pasta. Todos os vídeos estão em Registros.": "Sechs Fotos, vom Anfang bis zum Ende des Ordners. Alle Videos stehen in Aufnahmen.",
+"Veja na etapa Pasta.": "Siehe Schritt Ordner.",
+"{n} vídeo é cópia igual de outro desta pasta": "{n} Video ist eine genaue Kopie eines anderen in diesem Ordner",
+"{n} vídeos são cópias iguais de outros desta pasta": "{n} Videos sind genaue Kopien von anderen in diesem Ordner",
+"O conteúdo é o mesmo, só o nome muda. Não precisa conferir duas vezes: descarte a cópia e fique com o outro. Os arquivos continuam na pasta, intactos.": "Der Inhalt ist derselbe, nur der Name ist anders. Du musst nicht zweimal prüfen: Verwirf die Kopie und behalte das andere. Die Dateien bleiben unverändert im Ordner.",
+"Pode haver mais: a busca parou depois de 1 minuto.": "Es kann mehr geben: Die Suche hat nach 1 Minute aufgehört.",
+"Descartar a cópia": "Kopie verwerfen",
+"Descartar as {n} cópias": "Die {n} Kopien verwerfen",
+"Já decididas.": "Schon entschieden.",
+"{n} cópia descartada. Para voltar, use Desfazer em Registros.": "{n} Kopie verworfen. Zum Zurücknehmen Rückgängig in Aufnahmen verwenden.",
+"{n} cópias descartadas. Para voltar, use Desfazer em Registros.": "{n} Kopien verworfen. Zum Zurücknehmen Rückgängig in Aufnahmen verwenden."
 }

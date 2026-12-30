@@ -593,5 +593,18 @@
 "Há vídeos em mais {n} pasta junto desta ({v})": "{n} more folder next to this one has videos ({v})",
 "Há vídeos em mais {n} pastas junto desta ({v})": "{n} more folders next to this one have videos ({v})",
 "Eles não entram nesta lista: o programa abre uma pasta por vez. Clique para escolher.": "They are not in this list: the program opens one folder at a time. Click to choose.",
-"Pode haver mais: a busca parou depois de 15 segundos.": "There may be more: the search stopped after 15 seconds."
+"Pode haver mais: a busca parou depois de 15 segundos.": "There may be more: the search stopped after 15 seconds.",
+"Abrir outra pasta": "Open another folder",
+"Ver este vídeo em Registros": "See this video in Records",
+"Seis fotos, do começo ao fim da pasta. Todos os vídeos estão em Registros.": "Six photos, from the start to the end of the folder. All the videos are in Records.",
+"Veja na etapa Pasta.": "See the Folder step.",
+"{n} vídeo é cópia igual de outro desta pasta": "{n} video is an exact copy of another one in this folder",
+"{n} vídeos são cópias iguais de outros desta pasta": "{n} videos are exact copies of others in this folder",
+"O conteúdo é o mesmo, só o nome muda. Não precisa conferir duas vezes: descarte a cópia e fique com o outro. Os arquivos continuam na pasta, intactos.": "The content is the same, only the name changes. No need to check it twice: discard the copy and keep the other. The files stay in the folder, untouched.",
+"Pode haver mais: a busca parou depois de 1 minuto.": "There may be more: the search stopped after 1 minute.",
+"Descartar a cópia": "Discard the copy",
+"Descartar as {n} cópias": "Discard the {n} copies",
+"Já decididas.": "Already decided.",
+"{n} cópia descartada. Para voltar, use Desfazer em Registros.": "{n} copy discarded. To go back, use Undo in Records.",
+"{n} cópias descartadas. Para voltar, use Desfazer em Registros.": "{n} copies discarded. To go back, use Undo in Records."
 }

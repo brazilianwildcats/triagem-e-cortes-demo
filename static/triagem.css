@@ -347,7 +347,11 @@ body:has(#player.on) .toasts { left: auto; right: 20px; top: 72px; bottom: auto;
 /* tela muito baixa: a janela rola, e o vídeo nunca some */
 @media (max-height: 520px) { #player .caixa { overflow: auto; } #player .vwrap { flex: none; height: 190px; } }
 a.btn { text-decoration: none; color: var(--text); }
-#pastaInfo .mini { cursor: default; }
+.fila { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.fila .mini { padding: 0; font: inherit; color: inherit; text-align: left; display: flex; flex-direction: column; }
+.fila .mini:hover { border-color: var(--accent); }
+.fila .mini .b { overflow-wrap: anywhere; }
+@media (max-width: 760px) { .fila { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .fila .mini .b { padding: 6px 8px; } }
 
 .aviso-versao {max-width: 1180px; width: calc(100% - 48px); box-sizing: border-box; margin: 14px auto 0; display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; border-color: var(--accent);}
 .aviso-versao[hidden] {display: none;}

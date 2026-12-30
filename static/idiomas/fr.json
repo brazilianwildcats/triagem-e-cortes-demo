@@ -593,5 +593,18 @@
 "Há vídeos em mais {n} pasta junto desta ({v})": "Il y a des vidéos dans {n} autre dossier à côté de celui-ci ({v})",
 "Há vídeos em mais {n} pastas junto desta ({v})": "Il y a des vidéos dans {n} autres dossiers à côté de celui-ci ({v})",
 "Eles não entram nesta lista: o programa abre uma pasta por vez. Clique para escolher.": "Elles n'entrent pas dans cette liste : le programme ouvre un dossier à la fois. Cliquez pour choisir.",
-"Pode haver mais: a busca parou depois de 15 segundos.": "Il peut y en avoir d'autres : la recherche s'est arrêtée après 15 secondes."
+"Pode haver mais: a busca parou depois de 15 segundos.": "Il peut y en avoir d'autres : la recherche s'est arrêtée après 15 secondes.",
+"Abrir outra pasta": "Ouvrir un autre dossier",
+"Ver este vídeo em Registros": "Voir cette vidéo dans Enregistrements",
+"Seis fotos, do começo ao fim da pasta. Todos os vídeos estão em Registros.": "Six photos, du début à la fin du dossier. Toutes les vidéos sont dans Enregistrements.",
+"Veja na etapa Pasta.": "Voir l'étape Dossier.",
+"{n} vídeo é cópia igual de outro desta pasta": "{n} vidéo est la copie exacte d'une autre de ce dossier",
+"{n} vídeos são cópias iguais de outros desta pasta": "{n} vidéos sont des copies exactes d'autres de ce dossier",
+"O conteúdo é o mesmo, só o nome muda. Não precisa conferir duas vezes: descarte a cópia e fique com o outro. Os arquivos continuam na pasta, intactos.": "Le contenu est le même, seul le nom change. Inutile de vérifier deux fois : écartez la copie et gardez l'autre. Les fichiers restent dans le dossier, intacts.",
+"Pode haver mais: a busca parou depois de 1 minuto.": "Il peut y en avoir d'autres : la recherche s'est arrêtée après 1 minute.",
+"Descartar a cópia": "Écarter la copie",
+"Descartar as {n} cópias": "Écarter les {n} copies",
+"Já decididas.": "Déjà décidées.",
+"{n} cópia descartada. Para voltar, use Desfazer em Registros.": "{n} copie écartée. Pour revenir, utilisez Annuler dans Enregistrements.",
+"{n} cópias descartadas. Para voltar, use Desfazer em Registros.": "{n} copies écartées. Pour revenir, utilisez Annuler dans Enregistrements."
 }

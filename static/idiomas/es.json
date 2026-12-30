@@ -593,5 +593,18 @@
 "Há vídeos em mais {n} pasta junto desta ({v})": "Hay videos en {n} carpeta más junto a esta ({v})",
 "Há vídeos em mais {n} pastas junto desta ({v})": "Hay videos en {n} carpetas más junto a esta ({v})",
 "Eles não entram nesta lista: o programa abre uma pasta por vez. Clique para escolher.": "No entran en esta lista: el programa abre una carpeta a la vez. Haz clic para elegir.",
-"Pode haver mais: a busca parou depois de 15 segundos.": "Puede haber más: la búsqueda se detuvo a los 15 segundos."
+"Pode haver mais: a busca parou depois de 15 segundos.": "Puede haber más: la búsqueda se detuvo a los 15 segundos.",
+"Abrir outra pasta": "Abrir otra carpeta",
+"Ver este vídeo em Registros": "Ver este video en Registros",
+"Seis fotos, do começo ao fim da pasta. Todos os vídeos estão em Registros.": "Seis fotos, del comienzo al final de la carpeta. Todos los videos están en Registros.",
+"Veja na etapa Pasta.": "Míralo en el paso Carpeta.",
+"{n} vídeo é cópia igual de outro desta pasta": "{n} video es copia exacta de otro de esta carpeta",
+"{n} vídeos são cópias iguais de outros desta pasta": "{n} videos son copias exactas de otros de esta carpeta",
+"O conteúdo é o mesmo, só o nome muda. Não precisa conferir duas vezes: descarte a cópia e fique com o outro. Os arquivos continuam na pasta, intactos.": "El contenido es el mismo, solo cambia el nombre. No hace falta revisarlo dos veces: descarta la copia y quédate con el otro. Los archivos siguen en la carpeta, intactos.",
+"Pode haver mais: a busca parou depois de 1 minuto.": "Puede haber más: la búsqueda se detuvo después de 1 minuto.",
+"Descartar a cópia": "Descartar la copia",
+"Descartar as {n} cópias": "Descartar las {n} copias",
+"Já decididas.": "Ya decididas.",
+"{n} cópia descartada. Para voltar, use Desfazer em Registros.": "{n} copia descartada. Para volver, usa Deshacer en Registros.",
+"{n} cópias descartadas. Para voltar, use Desfazer em Registros.": "{n} copias descartadas. Para volver, usa Deshacer en Registros."
 }
