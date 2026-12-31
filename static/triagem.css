@@ -165,6 +165,7 @@ main:has([data-tela="2"].on) { padding-top: 18px; }
 [data-tela="2"] .cab { flex-wrap: nowrap; align-items: center; margin-bottom: 12px; }
 [data-tela="2"] h1 { margin-bottom: 2px; }
 [data-tela="2"] .barra-filtro { margin-bottom: 12px; }
+.sem-video { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 16px; } .sem-video[hidden] { display: none; }
 @media (max-width: 1100px) { [data-tela="2"] .cab { flex-wrap: wrap; } .ferramentas { flex-wrap: wrap; } }
 .atalhos-reg { position: relative; flex: none; }
 .atalhos-reg summary { margin: 0; color: var(--text); font-weight: 600; list-style: none; }

@@ -439,7 +439,7 @@ function mostraParou(i = S.parou) {
   c.scrollIntoView({ block: 'center' });
   requestAnimationFrame(() => c.scrollIntoView({ block: 'center' }));   // os cartões de cima só ganham a altura certa depois do 1º desenho
 }
-const focaParou = () => { const f = $(`#reg${S.parou} .foto`); if (f) f.focus({ preventScroll: true }); };
+const focaParou = () => { const f = $('#semVideo').hidden ? $(`#reg${S.parou} .foto`) : $('#btnVerTodos'); if (f) f.focus({ preventScroll: true }); };
 const durTrechos = (r) => (r.trechos.length ? r.trechos.reduce((s, [a, b]) => s + b - a, 0) : r.dur);
 
 // A foto de cada vídeo na lista: o instante em que a IA viu melhor o animal. Sem a IA, ou se ela não achou nada, um ponto fixo do vídeo.
@@ -555,8 +555,12 @@ const aVista = (r) => noFiltro(r) || (S.ficam.has(r.i) && !r.decisao);
 function aplicaFiltro(daIa = false) {
   const L = S.regs.map((r) => [r, $('#reg' + r.i)]).filter(([, c]) => c), olhando = daIa && S.etapa === 2;
   if (olhando) L.forEach(([r, c]) => { if (!c.hidden && !r.decisao && !noFiltro(r)) S.ficam.add(r.i); });
+  // "Você parou aqui" segura o quadro à vista só enquanto o filtro ainda tem outros vídeos: sozinho e já decidido, parecia que ainda faltava marcar (30/12/2026)
+  if (!daIa && S.regs[S.fixo] && !aVista(S.regs[S.fixo]) && (S.fixo !== S.parou || !S.regs.some(aVista))) S.fixo = -1;
   const ult = olhando && $('#registros').matches(':hover') ? L.findLastIndex(([, c]) => !c.hidden) : -1; S.espera = false;
   L.forEach(([r, c], k) => { const sim = r.i === S.fixo || aVista(r); if (sim && c.hidden && k < ult) S.espera = true; else c.hidden = !sim; });
+  const foco = $('#registros').contains(document.activeElement), nada = !!L.length && L.every(([, c]) => c.hidden);
+  $('#semVideo').hidden = !nada; if (nada && foco) $('#btnVerTodos').focus({ preventScroll: true });   // o teclado não se perde com o quadro que saiu
 }
 
 const tamanhoGuardado = () => { try { const x = localStorage.getItem('tamanhoQuadros'); if (['p', 'm', 'g'].includes(x)) return x; } catch { /* sem storage */ } return 'm'; };
@@ -665,7 +669,7 @@ function teclaNaGrade(e, k) {
 const semSugestao = (r) => { if (document.body.classList.contains('tem-ia')) toast(r.decisao ? t('Este vídeo já tem uma decisão sua.') : t('Não há sugestão da IA para confirmar neste vídeo.'), 'troca', 2500); };
 function ligaRegistros() {
   $$('#tamanho button').forEach((b) => { b.onclick = () => { try { localStorage.setItem('tamanhoQuadros', b.dataset.tam); } catch { /* sem storage */ } usaTamanho(b.dataset.tam); mostraParou(); }; });
-  const R = $('#registros');
+  const R = $('#registros'); $('#btnVerTodos').onclick = () => { const b = $('#filtros [data-k=todos]'); b.click(); b.focus({ preventScroll: true }); mostraParou(); };
   R.addEventListener('mouseleave', () => { if (S.espera) aplicaFiltro(); });
   R.addEventListener('focusin', (e) => {   // andando com Tab: o quadro destacado é sempre o que está em foco
     const c = e.target.closest('.reg'); if (c && +c.dataset.i !== S.parou && e.target.matches(':focus-visible')) marcaParou(+c.dataset.i);
@@ -758,6 +762,7 @@ function marcaPelosNumeros() {   // último recurso: os campos de início e fim 
   const r = rp(); if (!r) return;
   if (!r.trechos.length) addTrecho(0, r.dur);
   fechaPlayer(); if (confAberta()) { fechaConf(); marcaParou(r.i); S.fixo = r.i; if (S.etapa !== 2) vai(2); else aplicaFiltro(); }
+  if ($(`#reg${r.i}`).hidden) { S.filtro = 'todos'; S.ficam.clear(); desenhaFiltros(); aplicaFiltro(); mostraParou(); }   // era o último do filtro: o quadro dele tem de aparecer
   const c = $(`#reg${r.i} [data-f=a]`); if (c) { c.focus(); c.select(); }
 }
 function fechaPlayer() {
@@ -1070,7 +1075,7 @@ function abreConf() {
   desenhaConf(); $('#confLista').scrollTop = 0; $('#conf .caixa').focus({ preventScroll: true }); poeAtual(CF.ids[0]);
 }
 function zeraConf() { CF.olho?.disconnect(); CF.olho = null; CF.ids = []; CF.atual = -1; CF.vistos.clear(); $('#confLista').innerHTML = ''; }
-function fechaConf() { $('#conf').classList.remove('on'); zeraConf(); travaFundo(false); (CF.de?.isConnected ? CF.de : $('[data-ia=conferir]') || $(`#reg${S.parou} .foto`))?.focus({ preventScroll: true }); }
+function fechaConf() { $('#conf').classList.remove('on'); zeraConf(); travaFundo(false); const de = CF.de?.isConnected ? CF.de : $('[data-ia=conferir]'); if (de) de.focus({ preventScroll: true }); else focaParou(); }
 // O vídeo vale como visto quando todas as fotos dele já apareceram; se quase nenhuma saiu, não dá para conferir por aqui: só abrindo o vídeo.
 function viu(f) {
   if (f.vista || !f.naTela || !f.chegou) return;
