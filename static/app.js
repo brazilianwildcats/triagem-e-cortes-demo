@@ -527,7 +527,7 @@ const comSequencia = () => document.body.classList.toggle('com-seq', usaSequenci
 function desenhaFiltros() {
   const c = contagens(); comSequencia();   // os quatro de sempre primeiro: não mudam de lugar quando aparecem os da IA
   const f = [['todos', t('Todos')], ['pendente', t('Sem decisão')], ['aproveitar', t('Aproveitados')], ['descartar', t('Descartados')], ['fora', t('Fora da sequência')]];
-  if (S.regs.some((r) => r.ia)) f.splice(4, 0, ['iabicho', t('IA: animal')], ['iagente', t('IA: pessoa ou veículo')], ['iaduvida', t('IA: dúvida')], ['vazio', t('Descartados pela IA')], ...(c.iaerro ? [['iaerro', t('IA: não analisado')]] : []));
+  if (S.regs.some((r) => r.ia)) f.splice(4, 0, ['ia', t('Achados pela IA')], ['iabicho', t('IA: animal')], ['iagente', t('IA: pessoa ou veículo')], ['iaduvida', t('IA: dúvida')], ['vazio', t('Descartados pela IA')], ...(c.iaerro ? [['iaerro', t('IA: não analisado')]] : []));
   if (!f.some(([k]) => k === S.filtro)) S.filtro = 'todos';
   const caixa = $('#filtros'), chaves = f.map(([k]) => k).join();
   if (caixa.dataset.chaves !== chaves) {   // os botões ficam os mesmos e só o texto muda: com a IA trabalhando, um clique no meio não se perde
@@ -536,13 +536,13 @@ function desenhaFiltros() {
   }
   f.forEach(([k, nome]) => {
     const b = $(`[data-k=${k}]`, caixa); b.textContent = `${nome} · ${c[k]}`;
-    b.hidden = !c[k] && S.filtro !== k && !['todos', 'pendente', 'aproveitar', 'descartar'].includes(k);   // os que não têm nenhum vídeo só ocupariam lugar
+    b.hidden = S.filtro !== k && (k === 'ia' || (!c[k] && !['todos', 'pendente', 'aproveitar', 'descartar'].includes(k)));   // os que não têm nenhum vídeo só ocupariam lugar; "Achados pela IA" só aparece ligado, pelo botão "Ver o que a IA achou"
     b.classList.toggle('on', S.filtro === k); b.setAttribute('aria-pressed', S.filtro === k);
   });
 }
 const FILTROS = {
   todos: () => true, pendente: semDecisao, vazio: IA.vazio, fora: foraDaSequencia,
-  iabicho: (r) => IA.estado(r) === 'achou', iagente: (r) => IA.estado(r) === 'gente', iaduvida: (r) => IA.estado(r) === 'duvida', iaerro: (r) => IA.estado(r) === 'erro',
+  ia: (r) => !!IA.sugestao(r), iabicho: (r) => IA.estado(r) === 'achou', iagente: (r) => IA.estado(r) === 'gente', iaduvida: (r) => IA.estado(r) === 'duvida', iaerro: (r) => IA.estado(r) === 'erro',
 };
 const noFiltro = (r) => (FILTROS[S.filtro] ? FILTROS[S.filtro](r) : r.decisao === S.filtro);
 // Na janela do vídeo: os do filtro na hora em que ela abriu (o que a pessoa decide sai do filtro, mas continua a um ↑ de distância) e os que entraram nele depois.
@@ -718,7 +718,7 @@ const rp = () => S.regs[S.p];
 const travaFundo = (sim) => $$('.topo, main, .acoes, #avisoVersao').forEach((x) => { x.inert = sim; });
 function abrePlayer(i, comeco = 0) {
   const jaAberto = $('#player').classList.contains('on');
-  if (!jaAberto) { S.lista = new Set(S.regs.filter(aVista).map((r) => r.i).concat(i)); S.pelaIA = ['iabicho', 'iagente', 'iaduvida'].includes(S.filtro) ? 1 : 0; }
+  if (!jaAberto) { S.lista = new Set(S.regs.filter(aVista).map((r) => r.i).concat(i)); S.pelaIA = ['ia', 'iabicho', 'iagente', 'iaduvida'].includes(S.filtro) ? 1 : 0; }
   S.p = i; S.ini = null; S.mais = false; S.comeco = comeco; marcaParou(i); IA.frente(i);   // ainda não analisado: a IA olha este antes dos outros
   const v = $('#vv');
   $('#player').classList.add('on'); mostraAjuda(false); mostraViu(false, false);
@@ -803,7 +803,7 @@ function desenhaPlayer() {
   // no meio: o que está marcado
   const tempos = ([a, b]) => `<span class="t" data-sem-traducao><b>${fmtT(a)} → ${fmtT(b)}</b> &nbsp;${fmtS(b - a)}</span>`, frase = (x) => `<span class="mut">${x}</span>`;
   // o que a IA viu é um botão: abre a escolha para corrigir. Enquanto o trecho é dela, fica na linha do meio; depois da decisão, ao lado do nome do vídeo
-  const viu = (x) => (x ? `<button class="chip ia viu-b" id="btnViu" aria-haspopup="true" aria-expanded="false" title="${t('Corrigir o que a IA viu')}"><span>${x}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19z"/></svg></button>` : '');
+  const viu = (x) => (x ? `<button class="chip ia viu-b${ia === 'duvida' ? ' duv' : ''}" id="btnViu" aria-haspopup="true" aria-expanded="false" title="${t('Corrigir o que a IA viu')}"><span>${x}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19z"/></svg></button>` : '');
   $('#chips').innerHTML = espera ? `<span class="chip">${t('Seu trecho')}</span> <span class="t" id="dica"><b data-sem-traducao>${fmtT(S.ini)}</b> → ${t('agora marque o fim')}</span>`
     : S.mais ? `<span class="chip">✓ ${tp(L.length, '{n} trecho', '{n} trechos')}</span> <span class="t" id="dica">${t('Marque o início do outro trecho')}</span>`
     : de === 'fora' ? `<span class="chip err">✕ ${t('Descartado')}</span> ${frase(t('Não vai para os cortes.'))}`
@@ -883,16 +883,15 @@ function vizinho(passo) {
 }
 // Confirmou ou decidiu: vai sozinho para o próximo vídeo sem decisão; se não falta nenhum, fica neste.
 // Os descartados pela IA ficam para a conferência, que mostra todos juntos. Com um filtro ligado, termina os dele e só então passa para os
-// outros, com aviso e já sem o filtro (as dúvidas por último). Nos filtros do que já foi decidido, para no fim e diz quantos faltam.
-// Quem confere o que a IA achou (S.pelaIA) com a busca ainda no meio vê as dúvidas ANTES dos vídeos que ela não olhou: senão podia parar sem chegar nelas.
+// outros, com aviso e já sem o filtro. Nos filtros do que já foi decidido, para no fim e diz quantos faltam.
 function segue() {
   if (confAberta()) { fechaPlayer(); return; }
   const n = proximoPendente(S.p), k = contagens().vazio, fora = S.regs.filter(semDecisao).length;
   if (n >= 0) {
-    const r = S.regs[n], duv = IA.duvida(r), novo = S.pelaIA === 1 && !r.ia;   // novo: acabou o que ela achou, e este é o primeiro que ela ainda não olhou
+    const r = S.regs[n], novo = S.pelaIA === 1 && !olhado(r);   // novo: acabou o que ela achou, e este é o primeiro que ela ainda não olhou
     if (novo) { S.pelaIA = 2; toast(t('Agora, os vídeos que a IA ainda não olhou.'), 'info', 5000); }
-    if (!naLista(r)) { S.filtro = 'todos'; S.lista = new Set(S.regs.map((x) => x.i)); desenhaFiltros(); aplicaFiltro(); if (!novo && (IA.duvida(S.regs[S.p]) || !duv)) toast(t('Este filtro acabou. Agora, os outros vídeos sem decisão.'), 'info', 5000); }
-    if (duv && !IA.duvida(S.regs[S.p])) toast(S.pelaIA && S.regs.some((x) => semDecisao(x) && !x.ia) ? t('Agora, as dúvidas da IA. Olhe com atenção.') : t('Agora só faltam as dúvidas da IA. Olhe com atenção.'), 'info', 5000); vaiRegistro(n); }
+    if (!naLista(r)) { S.filtro = 'todos'; S.lista = new Set(S.regs.map((x) => x.i)); desenhaFiltros(); aplicaFiltro(); if (!novo) toast(t('Este filtro acabou. Agora, os outros vídeos sem decisão.'), 'info', 5000); }
+    vaiRegistro(n); }
   else if (fora) toast(tp(fora, 'Este filtro acabou. Fora dele, falta decidir {n} vídeo.', 'Este filtro acabou. Fora dele, falta decidir {n} vídeos.'), 'info', 5000);
   else if (k) avisoFica(tp(k, 'Agora só falta conferir {n} vídeo descartado pela IA.', 'Agora só falta conferir os {n} vídeos descartados pela IA.'), t('Conferir agora'), () => { if ($('#player').classList.contains('on')) fechaPlayer(); abreConf(); });
   else toast(t('Todos os vídeos já têm decisão'), 'ok');
@@ -939,18 +938,17 @@ function mostraViu(sim, foca = true) {   // "O que aparece neste vídeo?": abre 
   ($('[aria-pressed=true]', m) || $('button', m)).focus({ preventScroll: true });
 }
 function mostraAjuda(sim) { $('#ajudaM').hidden = !sim; $('#btnAjuda').setAttribute('aria-expanded', sim); }
-function proximoPendente(de) {   // os do filtro ligado e, acabando, os de fora dele (-1 = não falta nenhum)
-  const n = pendenteEm(de, (r) => porDecidir(r) && naLista(r));
-  return n >= 0 || ['aproveitar', 'descartar', 'fora'].includes(S.filtro) ? n : pendenteEm(de, semDecisao);
+// Sempre na ordem da gravação (01/01/2027, pedido do usuário: ele aparece no primeiro e no último vídeo, e o programa pulava de um para o outro): animal, pessoa,
+// veículo e dúvida, cada um no seu lugar. Primeiro os do filtro ligado; acabando, os de fora dele, desde o começo. Vindo do que a IA achou (S.pelaIA = 1), os que ela não olhou vêm depois.
+function proximoPendente(de) {   // -1 = não falta nenhum
+  const n = S.regs.length, aqui = (r) => porDecidir(r) && naLista(r);
+  const acha = (ini, f) => { for (let k = 1; k <= n; k++) { const i = (ini + k) % n; if (i !== de && f(S.regs[i])) return i; } return -1; };
+  const passos = S.pelaIA === 1 ? [[de, (r) => aqui(r) && olhado(r)], [-1, (r) => semDecisao(r) && olhado(r)]] : [[de, aqui]];
+  if (!['aproveitar', 'descartar', 'fora'].includes(S.filtro)) passos.push([-1, semDecisao]);
+  for (const [ini, f] of passos) { const i = acha(ini, f); if (i >= 0) return i; }
+  return -1;
 }
-function pendenteEm(de, serve) {   // primeiro os do mesmo grupo: as dúvidas da IA vêm depois de todos os outros, ou todas juntas para quem começou por elas. Vindo do que a IA achou, os que ela não olhou são os últimos
-  const n = S.regs.length, grupo = S.regs[de] ? IA.duvida(S.regs[de]) : false; let melhor = -1, nota = 3;
-  for (let k = 1; k <= n && nota; k++) {
-    const i = (de + k) % n, r = S.regs[i]; if (i === de || !serve(r)) continue;
-    const x = S.pelaIA && !r.ia ? 2 : IA.duvida(r) === grupo ? 0 : 1; if (x < nota) { melhor = i; nota = x; }
-  }
-  return melhor;
-}
+const olhado = (r) => !!r.ia && !r.ia.erro;
 
 function ligaPlayer() {
   const g = guardado(ASSISTIR) || {}; S.soTrecho = g.trecho === true; if ([1, 2, 4].includes(g.vel)) $('#vv').defaultPlaybackRate = $('#vv').playbackRate = g.vel; mostraToca();
@@ -1139,8 +1137,8 @@ function desenhaConf() {
 }
 // As sugestões da IA que faltam conferir: a tela Registros só com elas, já na primeira. As dúvidas vêm por último, ou primeiro para quem pediu por elas.
 function confereSugestoes(duvidas = false) {
-  const L = S.regs.filter((x) => IA.sugestao(x)), r = L.find((x) => IA.duvida(x) === duvidas) || L[0]; if (S.etapa !== 2) vai(2); if (!r) return;
-  S.filtro = { achou: 'iabicho', duvida: 'iaduvida' }[IA.estado(r)] || 'iagente'; S.fixo = -1; S.ficam.clear(); marcaParou(r.i); desenhaFiltros(); aplicaFiltro(); mostraParou(); abrePlayer(r.i);   // já no vídeo: é nele que se confere
+  const L = S.regs.filter((x) => IA.sugestao(x)), so = duvidas || L.every(IA.duvida), r = L.find((x) => !so || IA.duvida(x)); if (S.etapa !== 2) vai(2); if (!r) return;
+  S.filtro = so ? 'iaduvida' : 'ia'; S.fixo = -1; S.ficam.clear(); marcaParou(r.i); desenhaFiltros(); aplicaFiltro(); mostraParou(); abrePlayer(r.i);   // já no vídeo: é nele que se confere
 }
 const loteConf = () => CF.ids.filter((i) => CF.vistos.has(i) && IA.vazio(S.regs[i]));
 function peConf() {

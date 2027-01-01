@@ -297,6 +297,7 @@
 "O navegador não encontrou placa de vídeo neste computador.": "Le navigateur n'a pas trouvé de carte graphique sur cet ordinateur.",
 "Ativar sempre que eu abrir uma pasta": "Activer chaque fois que j'ouvre un dossier",
 "Ativar a IA": "Activer l'IA",
+"Achados pela IA": "Trouvés par l'IA",
 "IA: animal": "IA : animal",
 "IA: pessoa ou veículo": "IA : personne ou véhicule",
 "IA: {o}": "IA : {o}",
@@ -568,7 +569,6 @@
 "Em {n} vídeo ela ficou em dúvida: confira com atenção, depois das sugestões.": "Dans {n} vidéo, elle a un doute : vérifiez-la attentivement, après les suggestions.",
 "Em {n} vídeos ela ficou em dúvida: confira com atenção, depois das sugestões.": "Dans {n} vidéos, elle a un doute : vérifiez-les attentivement, après les suggestions.",
 "{n} em dúvida": "{n} dans le doute",
-"Agora só faltam as dúvidas da IA. Olhe com atenção.": "Il ne reste que les doutes de l'IA. Regardez attentivement.",
 "Ficar com o vídeo": "Garder la vidéo",
 "ficar com o vídeo que a IA descartou": "garder la vidéo écartée par l'IA",
 "Este filtro acabou. Fora dele, falta decidir {n} vídeo.": "Ce filtre est terminé. En dehors, il reste {n} vidéo à décider.",
@@ -619,7 +619,6 @@
 "Não ignorar o que se repete (ceva, água)": "Ne pas ignorer ce qui se répète (appât, eau)",
 "Ignorar o que se repete": "Ignorer ce qui se répète",
 "Conferir os descartados pela IA": "Vérifier ceux écartés par l'IA",
-"Agora, as dúvidas da IA. Olhe com atenção.": "Maintenant, les doutes de l'IA. Regardez attentivement.",
 "Agora, os vídeos que a IA ainda não olhou.": "Maintenant, les vidéos que l'IA n'a pas encore regardées.",
 "Escolha Aproveitar ou Descartar. Clique na imagem para marcar onde o animal aparece: só esse trecho será aproveitado.": "Choisissez Garder ou Écarter. Cliquez sur l'image pour marquer où l'animal apparaît : seul ce passage sera gardé."
 }

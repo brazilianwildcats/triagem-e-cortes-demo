@@ -359,7 +359,7 @@ export function desenha() {
         er ? tp(er, '{n} vídeo não pôde ser analisado.', '{n} vídeos não puderam ser analisados.') : '', n ? tp(n, '{n} vídeo ainda não foi analisado.', '{n} vídeos ainda não foram analisados.') : ''].filter(Boolean).join(' ');
       bot = b('ver', t('Ver o que a IA achou'), 1) + bot;
     }
-  } else if (da) {   // Um botão para o que ela achou (as dúvidas vêm nele, depois das sugestões) e um para os descartados (reunião de 30/12/2026). Sem número: ele mudaria a toda hora
+  } else if (da) {   // Um botão para o que ela achou (as dúvidas vêm nele, na ordem da gravação) e um para os descartados (reunião de 30/12/2026). Sem número: ele mudaria a toda hora
     if (nada) bot = b('conferir', t('Conferir os descartados pela IA'), !sug && E.estado !== 'pausada') + bot;
     if (sug) bot = (sug > duv ? b('conferirSug', t('Ver o que a IA achou'), E.estado !== 'pausada') : b('conferirDuv', t('Conferir as dúvidas'), E.estado !== 'pausada')) + bot;
   }

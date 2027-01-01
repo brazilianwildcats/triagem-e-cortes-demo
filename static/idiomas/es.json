@@ -297,6 +297,7 @@
 "O navegador não encontrou placa de vídeo neste computador.": "El navegador no encontró una tarjeta gráfica en este equipo.",
 "Ativar sempre que eu abrir uma pasta": "Activar siempre que abra una carpeta",
 "Ativar a IA": "Activar la IA",
+"Achados pela IA": "Encontrados por la IA",
 "IA: animal": "IA: animal",
 "IA: pessoa ou veículo": "IA: persona o vehículo",
 "IA: {o}": "IA: {o}",
@@ -568,7 +569,6 @@
 "Em {n} vídeo ela ficou em dúvida: confira com atenção, depois das sugestões.": "En {n} video tuvo dudas: revísalo con atención, después de las sugerencias.",
 "Em {n} vídeos ela ficou em dúvida: confira com atenção, depois das sugestões.": "En {n} videos tuvo dudas: revísalos con atención, después de las sugerencias.",
 "{n} em dúvida": "{n} con dudas",
-"Agora só faltam as dúvidas da IA. Olhe com atenção.": "Ahora solo faltan las dudas de la IA. Mira con atención.",
 "Ficar com o vídeo": "Conservar el video",
 "ficar com o vídeo que a IA descartou": "conservar el video que descartó la IA",
 "Este filtro acabou. Fora dele, falta decidir {n} vídeo.": "Este filtro ya está. Fuera de él, falta decidir {n} video.",
@@ -619,7 +619,6 @@
 "Não ignorar o que se repete (ceva, água)": "No ignorar lo que se repite (cebo, agua)",
 "Ignorar o que se repete": "Ignorar lo que se repite",
 "Conferir os descartados pela IA": "Revisar los descartados por la IA",
-"Agora, as dúvidas da IA. Olhe com atenção.": "Ahora, las dudas de la IA. Mira con atención.",
 "Agora, os vídeos que a IA ainda não olhou.": "Ahora, los videos que la IA todavía no ha mirado.",
 "Escolha Aproveitar ou Descartar. Clique na imagem para marcar onde o animal aparece: só esse trecho será aproveitado.": "Elige Conservar o Descartar. Haz clic en la imagen para marcar dónde aparece el animal: solo se conservará ese tramo."
 }

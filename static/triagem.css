@@ -269,7 +269,7 @@ body:not(.com-seq) :is(.so-seq, .reg .linha-ref) { display: none; }
 .vel-m button:focus-visible { outline-offset: -4px; }
 .chips { min-width: 0; min-height: 34px; justify-content: center; flex-wrap: wrap; }
 .chips .chip { display: inline-flex; align-items: center; gap: 8px; min-height: 30px; padding: 2px 12px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); font-weight: 700; font-size: 14px; }
-.chips .chip.ia { background: var(--ia-soft); color: var(--ia); }
+.chips .chip.ia { background: var(--ia-soft); color: var(--ia); } .chips .chip.ia.duv { background: var(--gold); color: var(--forest); }   /* a dúvida vem no meio das outras: dourada, como na lista */
 .chips .chip.err { background: var(--err-soft); color: var(--err); }
 .chips .chip.um { padding-right: 4px; background: none; border: 1px solid var(--ok); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .chips .chip button { min-width: 28px; min-height: 28px; background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 17px; line-height: 1; }

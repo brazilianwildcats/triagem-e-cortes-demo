@@ -297,6 +297,7 @@
 "O navegador não encontrou placa de vídeo neste computador.": "The browser found no graphics card on this computer.",
 "Ativar sempre que eu abrir uma pasta": "Turn on every time I open a folder",
 "Ativar a IA": "Turn on the AI",
+"Achados pela IA": "Found by the AI",
 "IA: animal": "AI: animal",
 "IA: pessoa ou veículo": "AI: person or vehicle",
 "IA: {o}": "AI: {o}",
@@ -568,7 +569,6 @@
 "Em {n} vídeo ela ficou em dúvida: confira com atenção, depois das sugestões.": "It was unsure about {n} video: check it closely, after the suggestions.",
 "Em {n} vídeos ela ficou em dúvida: confira com atenção, depois das sugestões.": "It was unsure about {n} videos: check them closely, after the suggestions.",
 "{n} em dúvida": "{n} unsure",
-"Agora só faltam as dúvidas da IA. Olhe com atenção.": "Only the ones the AI was unsure about are left. Look closely.",
 "Ficar com o vídeo": "Keep the video",
 "ficar com o vídeo que a IA descartou": "keep a video the AI discarded",
 "Este filtro acabou. Fora dele, falta decidir {n} vídeo.": "This filter is done. Outside it, {n} video still needs a decision.",
@@ -619,7 +619,6 @@
 "Não ignorar o que se repete (ceva, água)": "Don't ignore what repeats (bait, water)",
 "Ignorar o que se repete": "Ignore what repeats",
 "Conferir os descartados pela IA": "Check the ones the AI discarded",
-"Agora, as dúvidas da IA. Olhe com atenção.": "Now the ones the AI was unsure about. Look closely.",
 "Agora, os vídeos que a IA ainda não olhou.": "Now the videos the AI has not looked at yet.",
 "Escolha Aproveitar ou Descartar. Clique na imagem para marcar onde o animal aparece: só esse trecho será aproveitado.": "Choose Keep or Discard. Click the image to mark where the animal appears: only that segment will be kept."
 }
