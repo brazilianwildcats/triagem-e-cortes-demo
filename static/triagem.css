@@ -344,19 +344,6 @@ body:has(#player.on) .toasts { left: auto; right: 20px; top: 72px; bottom: auto;
   .marcas-m { display: grid; grid-template-columns: repeat(6, 1fr); } .marcas-m .btn { grid-column: span 2; padding: 6px 4px; } .marcas-m .btn:nth-child(n+4) { grid-column: span 3; } .ajuda-m { right: 10px; width: calc(100% - 20px); padding: 14px 16px; }
   .barra-m { padding: 8px 10px 10px; grid-template-columns: 2fr 3fr; } .acao { padding: 6px 8px; font-size: 16px; }
 }
-/* conferindo os descartados pela IA (01/01/2027): janela menor, sem a tira de fotos e sem a linha do meio, e dois botões só. A cor em Descartar cresce com o que
-   já passou do vídeo: cheia, ele já vale. Depois de "Tem animal" voltam os botões de sempre, na mesma largura */
-#player.menor { --alt: min(540px, 100dvh - 260px, (100vw - 20px) * .5625); }
-#player.cf { --alt: min(540px, 100dvh - 190px, (100vw - 20px) * .5625); }
-#player.cf .linha-m, #player.cf .marcas-m, #player.cf #tlFotos, #player.cf #tlFora, #player.cf #tlSegs { display: none; }
-#player.cf .tl { height: 10px; margin: 13px 18px 0; cursor: pointer; background: linear-gradient(90deg, var(--ok) var(--t, 0%), var(--outro-tl) 0); }
-#player.cf .tl .ph { top: -5px; bottom: -5px; }
-#player.cf .barra-m { display: flex; padding: 14px 18px 16px; }
-#player.cf .acao { flex: 1 1 0; }
-#player.cf #btnDesc { background: linear-gradient(90deg, var(--err-soft) var(--p, 0%), transparent 0); }
-#player.cf #btnUsar .tx { text-align: center; }
-@media (min-width: 761px) { #player.cf .caixa { width: min(100vw - 20px, max(760px, var(--alt) * 16 / 9)); } #player.cf .kbd { display: inline-block; } }
-@container player (max-width: 870px) { #player.cf .desfazer .kbd, #player.cf #btnFechar .kbd { display: none; } }   /* o nome da tela cabe inteiro, também em alemão */
 /* tela muito baixa: a janela rola, e o vídeo nunca some */
 @media (max-height: 520px) { #player .caixa { overflow: auto; } #player .vwrap { flex: none; height: 190px; } }
 a.btn { text-decoration: none; color: var(--text); }
@@ -477,12 +464,8 @@ a.btn { text-decoration: none; color: var(--text); }
 
 /* descartado pela IA, à espera da conferência: tracejado azul, para não se confundir com o descarte da pessoa */
 .reg.vazio { border: 1px dashed var(--ia); }
-.reg.vazio .foto img { filter: grayscale(.6); }
 .sugestao p { margin: 0 0 6px; font-size: 14px; }
-.registros[data-tam] .vazio .sugestao .trecho-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.vazio .sugestao .trecho-linha p { flex: 1 1 130px; margin: 0; }
 .interrompida .ia-linha p { margin: 4px 0 0; }
-.registros[data-tam] .vazio .sugestao .trecho-linha .btn { flex: 0 0 auto; margin: 0 0 0 auto; text-align: center; }
 .ex-ia .painel { margin-bottom: 14px; }
 .ex-ia .ia-linha { height: 100%; flex-wrap: nowrap; }
 .ex-ia .ia-linha > div { flex: 1; min-width: 0; }

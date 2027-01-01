@@ -9,7 +9,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const S = { pasta: '', regs: [], etapa: 1, filtro: 'todos', p: -1, ini: null, ignorados: {}, editados: [], ferr: null, exportando: false, id: '', abrindo: false, parou: -1, fixo: -1, lista: new Set(), ficam: new Set(), espera: false, pelaIA: false, raiz: null, copias: null,
   base: '', interrompida: null, desfazer: [], foto: [], ponta: false, soTrecho: false, mais: false,
-  conf: 0, cf: false, passou: new Set(), noFim: false, lento: null, velCf: 4, ritmo: null, mudo: false, volta: null };
+  conf: 0, acabou: false, decidiu: 0, volta: null };
 
 async function api(url, corpo) {
   const r = await fetch(url, corpo === undefined ? { headers: { 'X-Idioma': idioma() } }
@@ -106,7 +106,7 @@ function desenhaRodape() {
 
 function vai(n) {
   const b = bloqueio(n); if (b) { toast(b, 'err'); return; }
-  S.etapa = n; tiraAviso();
+  S.etapa = n; S.acabou = false; tiraAviso();
   $$('.tela').forEach((e) => e.classList.toggle('on', +e.dataset.tela === n));
   desenhaEtapas(); desenhaRodape();
   if (n === 1) { lembraPasta(); desenhaRecentes(); desenhaSubpastas(); }   // com o que já foi decidido e exportado até agora
@@ -332,7 +332,7 @@ async function abrePasta(dir) {
     if (segura.length) { const k = await api('/api/abrir', { dir: S.pasta, manter: segura }); j.arquivos = k.arquivos; j.editados = k.editados; S.id = k.id; }
     S.editados = j.editados || []; S.copias = null;
     S.regs = j.arquivos.map((a) => ({ ...a, decisao: null, trechos: [], sequencia: true, ...soTriagem(salvo[a.nome], a.tamanho) }));
-    S.p = -1; S.ini = null; S.fixo = -1; S.ficam.clear(); S.passou.clear(); tiraAviso(); S.desfazer = []; S.foto = S.regs.map(retrato); $('#avisoOutra').hidden = true;
+    S.p = -1; S.ini = null; S.fixo = -1; S.ficam.clear(); tiraAviso(); S.desfazer = []; S.foto = S.regs.map(retrato); $('#avisoOutra').hidden = true;
     avisaAbas({ abriu: S.id, pasta: S.pasta });
     S.parou = S.regs.findIndex((r) => r.nome === leParou());
     S.danificadas = !j.marcas ? '' : S.regs.some(marcado) ? 'recuperadas' : 'perdidas';
@@ -431,7 +431,7 @@ const chaveParou = () => `triagem:parou:${S.pasta}`;
 function leParou() { try { return localStorage.getItem(chaveParou()); } catch { return null; } }
 function marcaParou(i) {
   if (S.conf === 1) return;   // conferir os descartados pela IA não muda o lugar da pessoa na lista: quem ainda não começou começa do primeiro
-  const antes = S.parou; S.parou = i;
+  const antes = S.parou; S.parou = i; S.acabou = false;
   try { localStorage.setItem(chaveParou(), S.regs[i].nome); } catch { /* sem storage */ }
   [antes, i].forEach((k) => { const c = $('#reg' + k); if (c) c.classList.toggle('parou', k === i); });
 }
@@ -440,6 +440,11 @@ function mostraParou(i = S.parou) {
   c.scrollIntoView({ block: 'center' });
   requestAnimationFrame(() => c.scrollIntoView({ block: 'center' }));   // os cartões de cima só ganham a altura certa depois do 1º desenho
 }
+// Onde as teclas da lista valem: no quadro em foco (fechando a conferência no meio, ele não é o "Você parou aqui") ou no destacado.
+const quadroAgora = () => (!S.acabou && document.activeElement?.closest('.reg')) || $('#reg' + S.parou);
+// A conferência acabou e a janela fechou sozinha: a tecla ou o clique a mais, no segundo seguinte, não pode decidir um vídeo da lista nem começar a exportar.
+// Vale a hora em que a pessoa apertou (e.timeStamp): num computador lento, a tecla pode ser atendida bem depois.
+const aMais = (e) => S.acabou && e.timeStamp - S.decidiu < 1000;
 const focaParou = () => { const f = $('#semVideo').hidden ? $(`#reg${S.parou} .foto`) : $('#btnVerTodos'); if (f) f.focus({ preventScroll: true }); };
 const durTrechos = (r) => (r.trechos.length ? r.trechos.reduce((s, [a, b]) => s + b - a, 0) : r.dur);
 
@@ -460,7 +465,7 @@ document.addEventListener('error', (e) => {   // a foto da IA não saiu (arquivo
 
 function selos(r) {
   const s = [], ia = IA.estado(r);   // só o que não aparece em outro lugar do quadro (a duração do vídeo e a decisão já estão embaixo)
-  if (ia) s.push(`<span class="selo ia ia-${ia}">${IA.nome(r)}</span>`);
+  if (ia) s.push(`<span class="selo ia ia-${ia}"${ia === 'nada' ? ` title="${porQueVazio(r)}"` : ''}>${IA.nome(r)}</span>`);
   if (r.trechos.length && !foraDosCortes(r)) s.push(`<span class="selo amb">✂ ${fx(durTrechos(r))} s${r.trechos.length > 1 ? ` · ${tp(r.trechos.length, '{n} trecho', '{n} trechos')}` : ''}</span>`);
   if (foraDaSequencia(r)) s.push(`<span class="selo amb">${t('Fora da sequência')}</span>`);
   const sep = separado(r); if (sep) s.push(`<span class="selo amb">${sep === 'pessoa' ? t('Pasta de pessoas') : t('Pasta de veículos')}</span>`);
@@ -471,7 +476,7 @@ function selos(r) {
 
 const porQueVazio = (r) => (IA.repetido(r) ? t('Só viu algo que se repete no mesmo lugar em muitos vídeos, como folha ou galho.') : IA.vento(r) ? t('O que ela viu se mexe junto com o resto da cena, como folha no vento.') : t('Não achou animal, pessoa nem veículo.'));
 function linhasTrechos(r) {
-  if (r.decisao === 'descartar') return '';
+  if (r.decisao === 'descartar' || IA.vazio(r)) return '';
   const sg = IA.sugestao(r);
   if (sg) {   // ainda não é decisão da pessoa: confirma com um clique (ou C) ou escreve outro número, e aí vira marca dela
     return `<div class="sugestao${sg.duvida ? ' duv' : ''}"><b>${t(sg.duvida ? 'IA em dúvida: {o}' : 'Sugestão da IA: {o}', { o: IA.tipos(r) })}</b>${sg.duvida ? `<p>${t('O que ela viu é fraco ou passou rápido demais. Olhe com atenção.')}</p>` : ''}<div class="trecho-linha">
@@ -479,8 +484,6 @@ function linhasTrechos(r) {
       <input type="number" class="campo" data-f="sb" aria-label="${t('Fim do trecho, em segundos')}" step="0.1" min="0" max="${fx(r.dur)}" value="${fx(sg.b)}"><span>s</span>
       <button class="btn peq fantasma" data-act="mais" title="${t('+ outro trecho deste vídeo')}">${t('+ Trecho')}</button></div></div>`;   // confirmar é o próprio Aproveitar, em azul
   }
-  if (IA.vazio(r)) return `<div class="sugestao"><b>${t('Descartado pela IA')}</b><div class="trecho-linha"><p>${porQueVazio(r)}</p>
-      <button class="btn peq" data-act="tembicho">${t('Tem animal')}</button></div></div>`;
   if (!r.trechos.length) return `<div class="vazio-trecho">${t('Vídeo inteiro')}</div>`;
   const varios = r.trechos.length > 1;
   return r.trechos.map(([a, b], j) => `<div class="trecho-linha"><span class="tn">${varios ? `T${j + 1}` : t('Trecho')}</span>
@@ -533,7 +536,7 @@ function desenhaFiltros() {
   const caixa = $('#filtros'), chaves = f.map(([k]) => k).join();
   if (caixa.dataset.chaves !== chaves) {   // os botões ficam os mesmos e só o texto muda: com a IA trabalhando, um clique no meio não se perde
     caixa.dataset.chaves = chaves; caixa.innerHTML = f.map(([k]) => `<button class="filtro" data-k="${k}"></button>`).join('');
-    $$('.filtro', caixa).forEach((b) => { b.onclick = () => { S.filtro = b.dataset.k; S.fixo = -1; S.ficam.clear(); desenhaFiltros(); aplicaFiltro(); }; });
+    $$('.filtro', caixa).forEach((b) => { b.onclick = () => { S.filtro = b.dataset.k; S.fixo = -1; S.acabou = false; S.ficam.clear(); desenhaFiltros(); aplicaFiltro(); }; });
   }
   f.forEach(([k, nome]) => {
     const b = $(`[data-k=${k}]`, caixa); b.textContent = `${nome} · ${c[k]}`;
@@ -591,11 +594,10 @@ function redesenha() {
   if (S.etapa === 3) desenhaExportar();
   IA.desenha();
 }
-const ligaDesfazer = () => $$('.desfazer').forEach((b) => { b.disabled = !S.desfazer.length && S.ini === null && !S.noFim; });
+const ligaDesfazer = () => $$('.desfazer').forEach((b) => { b.disabled = !S.desfazer.length && S.ini === null; });
 // Desfaz a última mudança (decisão, trecho, Limpar marcas...) e mostra o vídeo em que ela aconteceu. Uma por vez, até a primeira.
 function desfaz() {
   if (S.ini !== null) { S.ini = null; desenhaPlayer(); return; }   // só o início estava marcado: é ele que sai, e a decisão anterior fica
-  if (S.noFim) { S.noFim = false; desenhaPlayer(); return; }   // só o descarte marcado para o fim do vídeo
   const u = S.desfazer.pop(); if (!u) return;
   u.forEach(([i, antes]) => {
     const r = S.regs[i], c = $(`#reg${i} .cortes`); [r.decisao, r.trechos, r.sequencia, r.semIA, r.viu] = JSON.parse(antes); S.foto[i] = antes; if (c) c.innerHTML = '';
@@ -614,8 +616,6 @@ function confirma(i) {
   marcaTrecho(r, s.a, s.b); return true;
 }
 const limpaCortes = (i) => { const c = $(`#reg${i} .cortes`); if (c) c.innerHTML = ''; };   // o botão clicado fica com o foco ali e atualiza() não redesenharia
-// "Tem animal": a pessoa viu algo que a IA perdeu. O vídeo volta para os sem decisão, sem nada da IA (o mesmo que Limpar marcas).
-function temBicho(i, sim = true) { limpaCortes(i); S.regs[i].semIA = sim; S.regs[i].viu = sim ? 'animal' : null; registra([i]); }
 // A pessoa diz o que aparece no vídeo, na janela dele. "Nada" tira o trecho que a IA sugeriu; algo que ela não viu devolve o vídeo aos sem decisão.
 // O que a pessoa já decidiu não muda.
 function corrige(i, x) {
@@ -647,17 +647,18 @@ function alterna(i, d) {
 // Teclado na grade: muda o quadro destacado, sem abrir o vídeo.
 function moveDestaque(passo) {
   const ids = S.regs.map((r) => r.i).filter((i) => { const c = $('#reg' + i); return c && !c.hidden; }); if (!ids.length) return;
-  const k = ids.indexOf(S.parou), i = k < 0 ? ids[0] : ids[Math.min(ids.length - 1, Math.max(0, k + passo))];
+  const c = quadroAgora(), k = c ? ids.indexOf(+c.dataset.i) : -1, i = k < 0 ? ids[0] : ids[Math.min(ids.length - 1, Math.max(0, k + passo))];
   marcaParou(i); S.fixo = i; aplicaFiltro();
   mostraParou(); focaParou();
 }
 function teclaNaGrade(e, k) {
   if (S.etapa !== 2) return;
   if (k === 'arrowleft' || k === 'arrowright') { e.preventDefault(); moveDestaque(k === 'arrowleft' ? -1 : 1); return; }
-  const c = $('#reg' + S.parou), r = c && !c.hidden ? S.regs[S.parou] : null;
+  const c = quadroAgora(), r = c && !c.hidden && !S.acabou ? S.regs[+c.dataset.i] : null;
   if (k === ' ' && e.target.matches('.foto')) k = 'enter';   // a foto é um botão: Espaço também abre
   if (!['a', 'd', 's', 'c', 'enter'].includes(k) || (k === 'enter' && e.target.closest('button,a,input'))) return;
-  if (!r) { moveDestaque(0); return; }   // nada destacado ainda: a 1ª tecla só mostra onde está, sem decidir nada
+  if (aMais(e)) return;
+  if (!r) { moveDestaque(0); return; }   // nada destacado ainda, ou a conferência acabou de fechar: a 1ª tecla só mostra onde está, sem decidir nada
   e.preventDefault(); S.fixo = r.i;   // com filtro ligado, o quadro não some logo depois da decisão
   if (k === 'enter') abrePlayer(r.i);
   else if (k === 'c') { if (IA.vazio(r)) aproveita(r.i); else if (!confirma(r.i)) semSugestao(r); }
@@ -679,7 +680,6 @@ function ligaRegistros() {
     else if (b.dataset.act === 'mais') { abrePlayer(i); maisTrecho(); }
     else if (b.dataset.act === 'aprov') alterna(i, 'aproveitar');
     else if (b.dataset.act === 'desc') alterna(i, 'descartar');
-    else if (b.dataset.act === 'tembicho') { marcaParou(i); temBicho(i); }
     else if (b.dataset.act === 'apaga') {
       r.trechos.splice(j, 1);
       b.blur();   // o botão clicado fica com o foco dentro de .cortes e atualiza() não redesenharia a lista
@@ -717,26 +717,34 @@ const travaFundo = (sim) => $$('.topo, main, .acoes, #avisoVersao').forEach((x) 
 function abrePlayer(i, comeco = 0) {
   const jaAberto = $('#player').classList.contains('on');
   if (!jaAberto) { if (!S.conf && S.etapa === 2 && S.filtro === 'vazio' && IA.vazio(S.regs[i])) S.conf = 2; S.lista = new Set(S.regs.filter(S.conf ? IA.vazio : aVista).map((r) => r.i).concat(i)); S.pelaIA = ['ia', 'iabicho', 'iagente', 'iaduvida'].includes(S.filtro) ? 1 : 0; }
-  S.p = i; S.ini = null; S.mais = S.noFim = false; S.ritmo = null; S.comeco = comeco; $('#btnDesc').style.setProperty('--p', '0%'); marcaParou(i); IA.frente(i);   // ainda não analisado: a IA olha este antes dos outros
+  S.p = i; S.ini = null; S.mais = false; S.comeco = comeco; marcaParou(i); IA.frente(i);   // ainda não analisado: a IA olha este antes dos outros
   const v = $('#vv');
   $('#player').classList.add('on'); mostraAjuda(false); mostraViu(false, false);
   v.poster = fotoDe(rp());
-  carregaVideo(i); tira++; S.tiraDe = -1;
+  carregaVideo(i); fotosDaTira(rp());
   desenhaPlayer();
   if (!jaAberto) { travaFundo(true); $('#player .caixa').focus({ preventScroll: true }); }
 }
-// As fotos da tira: duas de cada vez, para o vídeo não esperar por elas. Enquanto não chegam (ou se não chegarem), a tira é escura e funciona igual.
+// As fotos da tira: duas de cada vez, para o vídeo não esperar por elas. Enquanto não chegam (ou se não chegarem), a tira é escura e funciona igual. Uma por pedaço
+// do vídeo: onde a IA mais desconfiou de um animal ou onde a imagem mais mudou; sem a IA, no meio do pedaço (77 vídeos reais com bicho: sem nenhuma foto dele, de 7 para 0).
 let tira = 0;
+const fotosDe = (r) => instantes(r.dur, suspeita(r.ia), innerWidth < 760 ? 6 : 12, r.ia?.mov).map((f) => `media/foto/${r.i}-${Math.min(Math.floor(f.t), Math.floor(r.dur) - 1)}.jpg`);
 function fotosDaTira(r) {
-  const vez = ++tira, el = $('#tlFotos'), F = instantes(r.dur, null, innerWidth < 760 ? 6 : 12); let k = 0;
+  const vez = ++tira, el = $('#tlFotos'), F = fotosDe(r); let k = 0;
   $$('img', el).forEach((x) => { x.onload = x.onerror = null; x.removeAttribute('src'); });   // as que faltavam do vídeo anterior não atrasam as deste
   el.innerHTML = F.map(() => '<img alt="" draggable="false">').join('');
   const I = $$('img', el), proxima = () => {
-    if (vez !== tira || k >= F.length) return;
+    if (vez !== tira) return;
+    if (k >= F.length) { if (k++ === F.length) preparaFotos(S.regs[proximoPendente(S.p)]); return; }
     const f = F[k], x = I[k++]; x.onload = () => { x.classList.add('ok'); proxima(); }; x.onerror = proxima;
-    x.src = `media/foto/${r.i}-${Math.min(Math.floor(f.t), Math.floor(r.dur) - 1)}.jpg`;
+    x.src = f;
   };
   setTimeout(() => { proxima(); proxima(); }, 250);   // quem passa depressa pelos vídeos não faz o PC tirar fotos à toa
+}
+// Prontas as deste vídeo, tira as do próximo, uma de cada vez: a tira dele aparece cheia em menos de meio segundo (era 1,4 s).
+function preparaFotos(r) {
+  const vez = tira, F = r ? fotosDe(r) : [], uma = () => { if (vez !== tira || !F.length) return; const x = new Image(); x.onload = x.onerror = uma; x.src = F.shift(); };
+  uma();
 }
 // O navegador não toca AVI, MTS e alguns MOV: o programa prepara uma cópia leve, só para assistir (os cortes saem sempre do original).
 async function carregaVideo(i) {
@@ -765,7 +773,7 @@ function marcaPelosNumeros() {   // último recurso: os campos de início e fim 
 }
 function fechaPlayer() {
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  tira++; $('#player').classList.remove('on'); $('#vv').pause(); S.ini = null; S.mais = false; const doBotao = S.conf === 1; S.conf = 0; modoCf(null); ligaDesfazer();
+  tira++; $('#player').classList.remove('on'); $('#vv').pause(); S.ini = null; S.mais = false; const doBotao = S.conf === 1; S.conf = 0; ligaDesfazer();
   travaFundo(false);
   if (S.etapa !== 2) { if (S.volta?.offsetParent) S.volta.focus({ preventScroll: true }); return; }
   if (doBotao) { S.fixo = -1; aplicaFiltro(); mostraParou(S.p); focaSemMarcar(S.p); return; }   // a lista mostra onde a conferência parou, sem dizer que a pessoa parou ali
@@ -789,9 +797,8 @@ const fmtS = (x) => `${virgula(fx(x)).replace(/[.,]0$/, '')} s`;
 function desenhaPlayer() {
   const r = rp(); if (!r) return;
   const [L, de] = naTira(r), vazio = IA.vazio(r) && S.ini === null, todo = inteiro(r, L), espera = S.ini !== null, ia = espera ? '' : IA.estado(r);
-  modoCf(vazio ? r : null); if (!vazio && S.tiraDe !== r.i) { S.tiraDe = r.i; fotosDaTira(r); }   // no modo de dois botões a tira não aparece: o PC não tira fotos à toa
-  $('#vtitle').textContent = vazio ? (S.conf ? t('Descartados pela IA') : `${r.i + 1} · ${t('Descartado pela IA')}`) : `${r.i + 1} · ${r.nome}`; $('#vdata').innerHTML = dataDe(r);
-  $('#vtitle').title = `${vazio ? `${r.i + 1} · ${r.nome} · ` : ''}${r.w}×${r.h} · ${r.fps} fps · ${r.vcodec.toUpperCase()}${r.audio ? '' : ' · ' + t('sem áudio')}`;
+  $('#vtitle').textContent = `${r.i + 1} · ${r.nome}`; $('#vdata').innerHTML = dataDe(r);
+  $('#vtitle').title = `${r.w}×${r.h} · ${r.fps} fps · ${r.vcodec.toUpperCase()}${r.audio ? '' : ' · ' + t('sem áudio')}`;
   $('#tTotal').textContent = fmtT(r.dur); if (S.conf) progressoConf($('#vprog')); else mostraProgresso($('#vprog')); ligaDesfazer(); $('#vdesfaz').textContent = oQueDesfaz();
   $('#btnAnterior').disabled = vizinho(-1) < 0; $('#btnSeguinte').disabled = vizinho(1) < 0; $('#btnSom').disabled = !r.audio; mostraToca();
   // a tira: o que fica de fora do trecho escurece
@@ -803,11 +810,11 @@ function desenhaPlayer() {
   // no meio: o que está marcado
   const tempos = ([a, b]) => `<span class="t" data-sem-traducao><b>${fmtT(a)} → ${fmtT(b)}</b> &nbsp;${fmtS(b - a)}</span>`, frase = (x) => `<span class="mut">${x}</span>`;
   // o que a IA viu é um botão: abre a escolha para corrigir. Enquanto o trecho é dela, fica na linha do meio; depois da decisão, ao lado do nome do vídeo
-  const viu = (x) => (x ? `<button class="chip ia viu-b${ia === 'duvida' ? ' duv' : ''}" id="btnViu" aria-haspopup="true" aria-expanded="false" title="${t('Corrigir o que a IA viu')}"><span>${x}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19z"/></svg></button>` : '');
+  const viu = (x, porQue = '') => (x ? `<button class="chip ia viu-b${ia === 'duvida' ? ' duv' : ''}" id="btnViu" aria-haspopup="true" aria-expanded="false" title="${porQue}${t('Corrigir o que a IA viu')}"><span>${x}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19z"/></svg></button>` : '');
   $('#chips').innerHTML = espera ? `<span class="chip">${t('Seu trecho')}</span> <span class="t" id="dica"><b data-sem-traducao>${fmtT(S.ini)}</b> → ${t('agora marque o fim')}</span>`
     : S.mais ? `<span class="chip">✓ ${tp(L.length, '{n} trecho', '{n} trechos')}</span> <span class="t" id="dica">${t('Marque o início do outro trecho')}</span>`
     : de === 'fora' ? `<span class="chip err">✕ ${t('Descartado')}</span> ${frase(t('Não vai para os cortes.'))}`
-    : vazio ? ''   // no modo de dois botões esta linha não aparece
+    : vazio ? viu(IA.nome(r), porQueVazio(r) + '\n')
     : de === 'ia' ? `${viu(IA.nome(r))} ${tempos(L[0])}`
     : L.length > 1 ? `<span class="chip">✓ ${tp(L.length, '{n} trecho', '{n} trechos')}</span> ` + L.map(([a, b], k) => `<span class="chip um"><span data-sem-traducao>${fmtT(a)} → ${fmtT(b)}</span><button data-k="${k}" title="${t('Remover este trecho')}" aria-label="${t('Remover este trecho')}">×</button></span>`).join(' ')
     : L.length ? `<span class="chip">✓ ${todo ? t('Vídeo inteiro') : t('Seu trecho')}</span> ${tempos(L[0])}`
@@ -819,14 +826,13 @@ function desenhaPlayer() {
   $('#btnFim').classList.toggle('vez', espera); $('#btnIni').classList.toggle('vez', S.mais); $('#btnMais').disabled = espera || S.mais || vazio || de === 'fora' || todo;
   $('#btnLimpar').disabled = !espera && !r.trechos.length && !r.decisao && !r.viu && !IA.sugestao(r) && !IA.vazio(r);   // nada para limpar
   $('#btnDesc').classList.toggle('on', r.decisao === 'descartar'); $('#btnDesc').setAttribute('aria-pressed', r.decisao === 'descartar');
-  $('#btnDesc span').textContent = S.noFim ? t('Descarta ao terminar') : t('Descartar'); $('#btnDesc').title = vazio && !S.passou.has(r.i) ? t('Vale depois que o vídeo passar inteiro') : '';
-  const u = $('#btnUsar'), azul = !espera && (vazio || de === 'ia'); u.classList.toggle('conf-ia', azul); u.classList.toggle('prim', !azul && !espera); u.classList.toggle('falta', espera); u.setAttribute('aria-disabled', espera);
-  $('#usarNome').textContent = espera ? t('Falta marcar o fim') : vazio ? t('Tem animal') : L.length > 1 ? t('Usar estes trechos') : todo ? t('Usar o vídeo inteiro') : t('Usar este trecho');
-  $('#usarDepois').textContent = espera || vazio ? '' : proximoPendente(S.p) >= 0 ? t('e ir para o próximo') : '';
+  const u = $('#btnUsar'), azul = !espera && de === 'ia'; u.classList.toggle('conf-ia', azul); u.classList.toggle('prim', !azul && !espera); u.classList.toggle('falta', espera); u.setAttribute('aria-disabled', espera);
+  $('#usarNome').textContent = espera ? t('Falta marcar o fim') : L.length > 1 ? t('Usar estes trechos') : todo ? t('Usar o vídeo inteiro') : t('Usar este trecho');
+  $('#usarDepois').textContent = espera ? '' : proximoPendente(S.p) >= 0 ? t('e ir para o próximo') : '';
   pendente();
 }
-function progressoConf(el) {   // os da conferência: os que estavam nela ao abrir e os que a IA achou depois
-  const L = S.regs.filter((r) => S.lista.has(r.i) || IA.vazio(r)), n = L.filter((r) => !IA.vazio(r)).length;
+function progressoConf(el) {   // todos em que a IA não achou nada, conferidos ou não: fechar e abrir de novo não recomeça a conta
+  const L = S.regs.filter((r) => IA.vazio(r) || (IA.encontrou(r) === 'nada' && !r.ia.depois)), n = L.filter((r) => !IA.vazio(r)).length;
   el.textContent = t('Conferidos {n} de {t}', { n, t: L.length }); el.title = ''; el.style.setProperty('--p', `${Math.floor(100 * n / (L.length || 1))}%`); el.classList.toggle('tudo', n === L.length);
 }
 // Mostra na tira só o que está nos trechos; sem trecho nenhum, tudo à vista. Vídeo descartado: tudo escuro.
@@ -888,6 +894,7 @@ function vizinho(passo) {
 // Os descartados pela IA ficam para a conferência, que mostra todos juntos. Com um filtro ligado, termina os dele e só então passa para os
 // outros, com aviso e já sem o filtro. Nos filtros do que já foi decidido, para no fim e diz quantos faltam.
 function segue() {
+  S.decidiu = performance.now();
   if (S.conf) { const n = proximoPendente(S.p); if (n >= 0) vaiRegistro(n); else fimConf(); return; }
   const n = proximoPendente(S.p), k = contagens().vazio, fora = S.regs.filter(semDecisao).length;
   if (n >= 0) {
@@ -899,23 +906,13 @@ function segue() {
   else if (k) avisoFica(tp(k, 'Agora só falta conferir {n} vídeo descartado pela IA.', 'Agora só falta conferir os {n} vídeos descartados pela IA.'), t('Conferir agora'), () => { if ($('#player').classList.contains('on')) fechaPlayer(); abreConf(); });
   else toast(t('Todos os vídeos já têm decisão'), 'ok');
 }
-// O botão grande (e as teclas C e A): aprova o que está na tela e vai para o próximo. No vídeo descartado pela IA é "Tem animal": guarda o vídeo e fica nele.
+// O botão grande (e as teclas C e A): aprova o que está na tela e vai para o próximo. Nunca descarta, nem no vídeo que a IA descartou (pedido do usuário, 01/01/2027).
 function usa() {
   const r = rp(); if (!r) return;
   if (S.ini !== null) { toast(t('Início em {t}. Agora marque o fim.', { t: fmtT(S.ini) }), 'troca', 2500); return; }
-  if (IA.vazio(r)) { temAnimal(r); return; }
   aproveita(r.i); segue();
 }
-// O vídeo que a IA descartou só sai depois de passar inteiro: apertado antes, o descarte fica marcado e acontece quando o vídeo termina ("Tem animal" cancela).
-function descarta() {
-  const r = rp(), v = $('#vv'); if (!r) return;
-  S.ini = null;
-  if (IA.vazio(r) && !S.passou.has(r.i)) {
-    if (!$('#erroVideo').hidden) { toast(t('Este vídeo não tocou, e a janela só descarta o que foi mostrado. Para descartar assim mesmo, use o botão no quadro dele, em Registros.'), 'err', 8000); return; }
-    S.noFim = true; desenhaPlayer(); if (v.paused) v.play().catch(() => {}); return;
-  }
-  S.noFim = false; decide(r.i, 'descartar'); segue();
-}
+function descarta() { S.ini = null; decide(S.p, 'descartar'); segue(); }
 
 // ---- assistir
 const vaiPara = (s) => {   // a pessoa foi para outro ponto: se for fora do trecho, "Só o trecho" se desliga
@@ -928,7 +925,7 @@ function mostraToca() {
   const v = $('#vv'); $('#btnToca').classList.toggle('tocando', !v.paused); $('#btnSom').classList.toggle('mudo', v.muted);
   $('#btnRepete').setAttribute('aria-pressed', S.soTrecho); $$('[data-vel]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.vel === v.playbackRate));
 }
-function velocidade(x) { const v = $('#vv'); if (S.cf) { S.velCf = x; return; } v.defaultPlaybackRate = v.playbackRate = x; mostraToca(); lembraAssistir({ vel: x }); }   // vale também para os próximos vídeos
+function velocidade(x) { const v = $('#vv'); v.defaultPlaybackRate = v.playbackRate = x; mostraToca(); lembraAssistir({ vel: x }); }   // vale também para os próximos vídeos
 // A velocidade e o "Só o trecho" que a pessoa escolheu valem também depois de fechar o programa. O que se desliga sozinho não muda a escolha.
 const ASSISTIR = 'triagem:assistir', lembraAssistir = (x) => guardaLocal(ASSISTIR, { ...guardado(ASSISTIR), ...x });
 function trocaRepete() { repete(!S.soTrecho); lembraAssistir({ trecho: S.soTrecho }); }
@@ -956,7 +953,10 @@ function proximoPendente(de) {   // -1 = não falta nenhum
   const n = S.regs.length, aqui = (r) => (S.conf ? IA.vazio(r) : porDecidir(r) && naLista(r));
   const acha = (ini, f) => { for (let k = 1; k <= n; k++) { const i = (ini + k) % n; if (i !== de && f(S.regs[i])) return i; } return -1; };
   const passos = S.pelaIA === 1 ? [[de, (r) => aqui(r) && olhado(r)], [-1, (r) => semDecisao(r) && olhado(r)]] : [[de, aqui]];
-  if (!S.conf && !['aproveitar', 'descartar', 'fora'].includes(S.filtro)) passos.push([-1, semDecisao]);
+  if (!S.conf && !['aproveitar', 'descartar', 'fora'].includes(S.filtro)) {
+    passos.push([-1, semDecisao]);
+    if (S.filtro === 'todos' && IA.encontrou(S.regs[de]) === 'nada') passos.push([de, IA.vazio]);   // só restam descartados pela IA, e a pessoa está num deles: o próximo deles
+  }
   for (const [ini, f] of passos) { const i = acha(ini, f); if (i >= 0) return i; }
   return -1;
 }
@@ -978,7 +978,7 @@ function ligaPlayer() {
     if (p.L.length === 1) marcaTrecho(r, ...p.par); else { r.trechos.splice(p.k, 1); addTrecho(...p.par); }
   };
   tl.onpointerdown = (e) => {
-    const h = e.target.closest('.ponta'), r = rp(); if (S.cf && r) { vaiPara(pos(e) * r.dur); return; }   // nos descartados pela IA a barra só anda no vídeo
+    const h = e.target.closest('.ponta'), r = rp();
     if (h && r) {
       const el = h.parentElement, k = +el.dataset.k, L = naTira(r)[0], par = L[k]; if (!par) return;
       ponta = { el, k, L, q: +h.dataset.q, par: [...par], x: e.clientX, andou: false }; S.ponta = true; v.pause(); tl.setPointerCapture(e.pointerId); return;
@@ -1005,18 +1005,14 @@ function ligaPlayer() {
   let quadro = 0;
   const anda = () => {
     const r = rp(); if (!r) return;
-    volta(); const aqui = `${Math.min(100, 100 * v.currentTime / r.dur)}%`; $('#tlph').style.left = aqui; if (S.cf) { tl.style.setProperty('--t', aqui); passando(); } $('#tAtual').textContent = fmtT(Math.min(v.currentTime, r.dur)); pendente();
+    volta(); $('#tlph').style.left = `${Math.min(100, 100 * v.currentTime / r.dur)}%`; $('#tAtual').textContent = fmtT(Math.min(v.currentTime, r.dur)); pendente();
   }, corre = () => { anda(); quadro = v.paused ? 0 : requestAnimationFrame(corre); };
   ['timeupdate', 'seeking', 'emptied'].forEach((x) => v.addEventListener(x, anda));
   v.addEventListener('play', () => { mostraToca(); if (!quadro) quadro = requestAnimationFrame(corre); });
   ['pause', 'volumechange', 'ratechange'].forEach((x) => v.addEventListener(x, mostraToca));
-  v.addEventListener('ended', () => {   // nos descartados pela IA: volta ao pedaço que a pessoa pulou ou, se já passou tudo, repete até ela decidir
+  v.addEventListener('ended', () => {
     const r = rp(); if (!r) return;
-    if (S.cf) { passando(true); if (S.cf && rp() === r) { v.currentTime = S.passou.has(r.i) ? 0 : naoPassou(v, true).onde; v.play().catch(() => {}); } return; }
     if (S.soTrecho && S.ini === null && !S.mais) { v.currentTime = (naTira(r)[0][0] || [0])[0]; v.play().catch(() => {}); }
-  });
-  let parou = false; document.addEventListener('visibilitychange', () => {   // com a janela escondida o vídeo passaria sem ninguém ver: ele espera
-    if (document.hidden) { parou = S.cf && !v.paused; if (parou) v.pause(); } else if (parou) { parou = false; if (S.cf) v.play().catch(() => {}); }
   });
   v.onclick = () => { if (!v.controls) tocaPara(); };
   v.ondblclick = () => { if (!v.controls) cheia(); };
@@ -1041,8 +1037,9 @@ function ligaPlayer() {
     if ((IA.sugestao(r) || IA.vazio(r)) && !r.viu) r.semIA = true;
     r.trechos = []; r.decisao = r.viu = null; mudou(r.i);
   };
-  // o 2º clique de um clique duplo decidiria o vídeo seguinte sem a pessoa ver ou, depois de "Tem animal", cairia num botão que acabou de aparecer
+  // o 2º clique de um clique duplo decidiria o vídeo seguinte sem a pessoa ver
   $('.barra-m').addEventListener('click', (e) => { if (e.detail > 1) e.stopPropagation(); }, true);
+  document.addEventListener('click', (e) => { if (aMais(e)) { e.preventDefault(); e.stopPropagation(); } }, true);
   $('#btnUsar').onclick = () => usa(); $('#btnDesc').onclick = descarta;
 }
 function marcaInteiro() { const r = rp(); if (r) marcaTrecho(r, 0, r.dur); }
@@ -1065,7 +1062,7 @@ function ligaTeclado() {
     else if (k === 'r') trocaRepete();
     else if (k === '1' || k === '2' || k === '4') velocidade(+k);
     else if (k === '?') mostraAjuda($('#ajudaM').hidden);
-    else if (e.repeat && 'acd'.includes(k)) return;   // tecla presa: um vídeo só
+    else if ('acd'.includes(k) && (e.repeat || e.timeStamp - S.decidiu < 300)) return;   // tecla presa ou toque duplo sem querer: um vídeo só
     else if (k === 'c' || k === 'a') usa();
     else if (k === 'd') descarta();
     else if (k === 'arrowleft') { e.preventDefault(); vaiPara(v.currentTime - (e.shiftKey ? 0.1 : 1)); }
@@ -1076,10 +1073,9 @@ function ligaTeclado() {
 }
 
 // ------------------------------------------------------------------ conferência dos descartados pela IA
-// Na janela do vídeo (01/01/2027, 5 especialistas e o usuário: a tela de 6 fotos por vídeo saiu). Cada vídeo passa sozinho, inteiro, em 4×, e repete até a pessoa
-// decidir; onde há suspeita de verdade, passa em 1×. São dois botões: Descartar, que só vale depois de o vídeo passar inteiro na tela, e Tem animal, que guarda
-// o vídeo e abre os botões de marcar. Nenhum vídeo é descartado sem ter sido mostrado, e não há descarte de vários de uma vez.
-// S.conf: a conferência está aberta, pelo botão (1) ou clicando num vídeo do filtro dela (2). S.cf: o vídeo da janela é um descartado pela IA (também quando ele foi aberto pela lista).
+// É a mesma janela da seleção normal, com os mesmos botões, a velocidade e o som que a pessoa usa (01/01/2027, 3 especialistas e o usuário: a janela menor, em 4× e sem som,
+// que só descartava o que tivesse passado inteiro, cansava). Muda só a etiqueta "Descartado pela IA" e a conta de quantos já foram conferidos. Não há descarte de vários de uma vez.
+// S.conf: a conferência está aberta, pelo botão (1) ou clicando num vídeo do filtro dela (2). S.acabou: ela fechou sozinha, e a pessoa ainda não mexeu na lista.
 function abreConf() {
   const r = S.regs.find(IA.vazio); tiraAviso(); if (!r) return;
   S.volta = document.activeElement; S.conf = 1;   // abre por cima da tela em que a pessoa está, e ela continua nessa tela ao fechar
@@ -1089,45 +1085,13 @@ function abreConf() {
 // O quadro recebe o foco do teclado sem virar o "Você parou aqui" (o foco, na lista, marca o quadro).
 function focaSemMarcar(i) { S.conf = 1; $(`#reg${i} .foto`)?.focus({ preventScroll: true }); S.conf = 0; }
 function fimConf() {
-  const falta = S.regs.filter(semDecisao).length; fechaPlayer();
-  if (S.etapa === 2 && S.filtro === 'vazio') { S.filtro = 'todos'; S.fixo = -1; desenhaFiltros(); aplicaFiltro(); mostraParou(); focaSemMarcar(S.p); }
+  const falta = S.regs.filter(semDecisao).length; fechaPlayer(); S.acabou = true;
+  if (S.etapa === 2 && S.filtro === 'vazio') {   // a lista volta ao lugar em que a pessoa tinha parado
+    S.filtro = 'todos'; S.fixo = -1; desenhaFiltros(); aplicaFiltro();
+    if (S.regs[S.parou]) { mostraParou(); focaParou(); } else focaSemMarcar(S.p);
+  }
   if (falta) toast(tp(falta, 'Descartados conferidos. Ainda falta decidir {n} vídeo.', 'Descartados conferidos. Ainda falta decidir {n} vídeos.'), 'info', 5000);
   else if (S.etapa === 3) toast(t('Tudo conferido.'), 'ok'); else avisoFica(t('Tudo conferido.'), t('Exportar'), () => vai(3));
-}
-// Liga e desliga o modo de dois botões. O som e a velocidade que a pessoa escolheu ficam guardados e voltam quando ele sai.
-function modoCf(r) {
-  const v = $('#vv'), sim = !!r, P = $('#player').classList;
-  if (sim && !S.cf) { S.mudo = v.muted; v.muted = true; }
-  if (!sim && S.cf) { v.muted = S.mudo; v.playbackRate = v.defaultPlaybackRate; S.noFim = false; }
-  if (sim) { const s = suspeita(r.ia); S.lento = s?.duvida ? s.t : null; }
-  S.cf = sim; P.toggle('cf', sim); P.toggle('menor', sim || S.conf);
-}
-// Quanto do vídeo ainda não passou de verdade na tela (`played` não conta o que foi pulado) e onde começa o maior pedaço que falta. No fim do vídeo, o que
-// sobra depois do último ponto tocado não existe: a duração escrita no arquivo nem sempre bate.
-function naoPassou(v, fim) {
-  const P = v.played, n = P.length; let de = 0, falta = 0, maior = 0, onde = 0;
-  for (let k = 0; k <= n; k++) { const ate = k < n ? P.start(k) : fim && n ? de : v.duration; falta += ate - de; if (ate - de > maior) { maior = ate - de; onde = de; } if (k < n) de = P.end(k); }
-  return { falta, onde };
-}
-function passando(fim = false) {   // a cada imagem: o ritmo, o quanto já passou e o descarte que a pessoa deixou marcado
-  const r = rp(), v = $('#vv'); if (!S.cf || !r || !(v.duration > 0) || !v.videoWidth) return;
-  const x = S.lento !== null && Math.abs(v.currentTime - S.lento) < 1.5 ? 1 : S.velCf; if (v.playbackRate !== x) v.playbackRate = x;
-  pcFraco(v); const { falta } = naoPassou(v, fim), ja = S.passou.has(r.i);
-  $('#btnDesc').style.setProperty('--p', `${ja ? 100 : Math.max(0, Math.floor(100 - 100 * falta / v.duration))}%`);
-  if (ja || falta >= 0.3) return;
-  S.passou.add(r.i); if (S.noFim) descarta(); else desenhaPlayer();
-}
-// Computador lento em 4× mostra poucas imagens por segundo, e o bicho rápido se perderia entre elas: cai para 2×.
-function pcFraco(v) {
-  const q = v.getVideoPlaybackQuality?.(), h = performance.now(), n = q ? q.totalVideoFrames - q.droppedVideoFrames : 0, b = S.ritmo;
-  if (!q || v.playbackRate < 4 || v.paused || v.seeking || v.readyState < 3 || !b || n < b.n) { S.ritmo = q && v.playbackRate === 4 ? { h, n } : null; return; }
-  if (h - b.h < 1500) return;
-  if (1000 * (n - b.n) / (h - b.h) < 15) S.velCf = 2; S.ritmo = { h, n };
-}
-// "Tem animal": guarda o vídeo inteiro e fica nele, já com os botões de marcar. Volta uns segundos, para a pessoa rever em 1× o que passou em 4×.
-function temAnimal(r) {
-  const v = $('#vv'); S.noFim = false; limpaCortes(r.i); r.semIA = true; r.viu = 'animal'; r.trechos = []; r.decisao = 'aproveitar'; mudou(r.i);
-  v.currentTime = Math.max(0, v.currentTime - 3); v.play().catch(() => {});
 }
 // As sugestões da IA que faltam conferir: a tela Registros só com elas, já na primeira. As dúvidas vêm por último, ou primeiro para quem pediu por elas.
 function confereSugestoes(duvidas = false) {
