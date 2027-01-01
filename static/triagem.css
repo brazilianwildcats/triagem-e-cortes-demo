@@ -279,9 +279,6 @@ body:not(.com-seq) :is(.so-seq, .reg .linha-ref) { display: none; }
 /* cinco botões: a letra do atalho fica embaixo do nome, na altura que Descartar e Usar já ocupam. Em janela estreita, o nome quebra em duas linhas */
 .marcas-m .btn { min-height: 58px; font-size: 15px; padding: 4px 11px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; line-height: 1.15; text-align: center; white-space: normal; }
 .marcas-m .btn .kbd { margin: 0; }
-/* "Vídeo inteiro" vira "Ficar com o vídeo" no descartado pela IA: os dois nomes ocupam o mesmo lugar, e o botão não muda de tamanho */
-.nomes { display: grid; align-items: center; } .nomes > span { grid-area: 1 / 1; }
-#btnInteiro:not(.fica) .nomes > :last-child, #btnInteiro.fica .nomes > :first-child { visibility: hidden; }
 .marcas-m .vez { background: var(--botao) border-box; border-color: transparent; color: var(--botao-texto); box-shadow: 0 0 0 4px var(--ok-soft); }
 .marcas-m .vez:hover { background: var(--botao-2) border-box; }
 .acao { min-height: 58px; padding: 6px 16px; border-radius: 12px; font-size: 18px; font-weight: 700; line-height: 1.2; }
@@ -316,7 +313,6 @@ body:not(.com-seq) :is(.so-seq, .reg .linha-ref) { display: none; }
 .toast.fica { pointer-events: auto; display: flex; align-items: center; gap: 8px 12px; border-left-color: var(--ia); max-width: min(720px, 100%); }
 .toast.fica span { flex: 1; } .toast.fica .btn { flex: none; min-height: 36px; } .toast.fica [data-sai] { min-width: 36px; }
 .toasts.no-pe .toast.fica { padding: 4px 8px 4px 14px; }
-body:has(#conf.on) .toasts { left: auto; right: 20px; bottom: 84px; transform: none; }
 body:has(#player.on) .toasts { left: auto; right: 20px; top: 72px; bottom: auto; transform: none; }
 /* janela mais estreita (a conta é da janela do vídeo, não da tela): primeiro saem os enfeites, depois a linha quebra */
 @container player (max-width: 1240px) { #vprog::after { width: 60px; } #vdata, .chips .chip + .mut { display: none; }
@@ -348,6 +344,19 @@ body:has(#player.on) .toasts { left: auto; right: 20px; top: 72px; bottom: auto;
   .marcas-m { display: grid; grid-template-columns: repeat(6, 1fr); } .marcas-m .btn { grid-column: span 2; padding: 6px 4px; } .marcas-m .btn:nth-child(n+4) { grid-column: span 3; } .ajuda-m { right: 10px; width: calc(100% - 20px); padding: 14px 16px; }
   .barra-m { padding: 8px 10px 10px; grid-template-columns: 2fr 3fr; } .acao { padding: 6px 8px; font-size: 16px; }
 }
+/* conferindo os descartados pela IA (01/01/2027): janela menor, sem a tira de fotos e sem a linha do meio, e dois botões só. A cor em Descartar cresce com o que
+   já passou do vídeo: cheia, ele já vale. Depois de "Tem animal" voltam os botões de sempre, na mesma largura */
+#player.menor { --alt: min(540px, 100dvh - 260px, (100vw - 20px) * .5625); }
+#player.cf { --alt: min(540px, 100dvh - 190px, (100vw - 20px) * .5625); }
+#player.cf .linha-m, #player.cf .marcas-m, #player.cf #tlFotos, #player.cf #tlFora, #player.cf #tlSegs { display: none; }
+#player.cf .tl { height: 10px; margin: 13px 18px 0; cursor: pointer; background: linear-gradient(90deg, var(--ok) var(--t, 0%), var(--outro-tl) 0); }
+#player.cf .tl .ph { top: -5px; bottom: -5px; }
+#player.cf .barra-m { display: flex; padding: 14px 18px 16px; }
+#player.cf .acao { flex: 1 1 0; }
+#player.cf #btnDesc { background: linear-gradient(90deg, var(--err-soft) var(--p, 0%), transparent 0); }
+#player.cf #btnUsar .tx { text-align: center; }
+@media (min-width: 761px) { #player.cf .caixa { width: min(100vw - 20px, max(760px, var(--alt) * 16 / 9)); } #player.cf .kbd { display: inline-block; } }
+@container player (max-width: 870px) { #player.cf .desfazer .kbd, #player.cf #btnFechar .kbd { display: none; } }   /* o nome da tela cabe inteiro, também em alemão */
 /* tela muito baixa: a janela rola, e o vídeo nunca some */
 @media (max-height: 520px) { #player .caixa { overflow: auto; } #player .vwrap { flex: none; height: 190px; } }
 a.btn { text-decoration: none; color: var(--text); }
@@ -480,35 +489,3 @@ a.btn { text-decoration: none; color: var(--text); }
 .ex-ia .ia-linha .btn { flex: none; }
 .ex-ia p { margin: 2px 0 0; }
 @media (max-width: 520px) { .ex-ia .ia-linha { flex-wrap: wrap; } .ex-ia .ia-linha > div { flex-basis: 100%; } }
-/* a tela de conferência: lista que rola, com o título em cima e o botão de confirmar sempre à vista embaixo */
-#conf .caixa { width: min(1560px, 100%); height: 100%; display: flex; flex-direction: column; overflow: hidden; }
-.conf-ajuda { margin: 0; padding: 10px 16px; color: var(--muted); font-size: 15px; border-bottom: 1px solid var(--line); }
-#btnFecharConf { margin-left: auto; }
-.conf-lista { flex: 1; min-height: 0; overflow: auto; padding: 4px 16px 16px; container-type: size; }
-/* 3 fotos por linha, do maior tamanho em que as duas linhas cabem na tela: um vídeo de cada vez, sem precisar rolar no meio dele */
-.conf-v { max-width: max(980px, calc((100cqh - 78px) * 8 / 3)); margin: 0 auto; padding: 12px 0; border-bottom: 1px solid var(--line); }
-.conf-t { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; margin-bottom: 8px; }
-.conf-t .num { font-weight: 700; min-width: 28px; text-align: center; padding: 1px 6px; border-radius: 6px; background: var(--surface-3); }
-/* o vídeo atual, em que o teclado age */
-.conf-v.atual .num { background: var(--ia); color: var(--ia-texto, #fff); }
-.conf-v:not(.atual) .conf-t .kbd { display: none; }
-#confVistos { font-size: 15px; font-variant-numeric: tabular-nums; }
-@media (max-width: 760px) { #conf .conf-t .kbd, #btnProxConf .kbd { display: none; } }
-.conf-nome { min-width: 0; overflow-wrap: anywhere; }
-.conf-t .btn { margin-left: auto; }
-.conf-t .btn[aria-pressed=true] { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
-.conf-t .selo.ia.ok { color: var(--ok); border-color: var(--ok); background: var(--ok-soft); }
-.conf-t .selo.ia.amb { color: var(--forest); background: var(--gold); border-color: var(--gold); }
-.tira { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.foto-c { position: relative; display: block; padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; background: #101a14 padding-box; aspect-ratio: 16 / 9; cursor: pointer; }
-.foto-c img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.foto-c i { position: absolute; left: 4px; top: 4px; padding: 0 6px; border-radius: 5px; font-style: normal; font-size: 13px; line-height: 20px; color: #fff; background: rgba(0, 0, 0, .78); } /* em cima: embaixo fica a tarja da câmera */
-.foto-c.duvida { border-color: var(--gold); }
-.foto-c.duvida i { background: var(--gold); color: var(--forest); font-weight: 700; }
-.foto-c:hover, .foto-c:focus-visible { border-color: var(--ia); outline: 2px solid var(--ia); outline-offset: 0; }
-.foto-c.sem { opacity: .5; }
-.conf-v.fora .tira { opacity: .45; }
-#confNada { padding: 40px 0; text-align: center; color: var(--muted); font-size: 17px; }
-.conf-pe { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; padding: 12px 16px; border-top: 1px solid var(--line-strong); background: var(--surface); }
-.conf-pe .mut { flex: 1 1 200px; min-width: 0; font-size: 15px; }
-@media (max-width: 560px) { .tira { grid-template-columns: repeat(2, minmax(0, 1fr)); } .conf-ajuda { font-size: 14px; padding: 8px 12px; } .conf-lista { padding: 0 12px 12px; } .conf-t .btn { margin-left: 0; } }

@@ -8,7 +8,8 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const S = { pasta: '', regs: [], etapa: 1, filtro: 'todos', p: -1, ini: null, ignorados: {}, editados: [], ferr: null, exportando: false, id: '', abrindo: false, parou: -1, fixo: -1, lista: new Set(), ficam: new Set(), espera: false, pelaIA: false, raiz: null, copias: null,
-  base: '', interrompida: null, desfazer: [], foto: [], ponta: false, soTrecho: false, mais: false };
+  base: '', interrompida: null, desfazer: [], foto: [], ponta: false, soTrecho: false, mais: false,
+  conf: 0, cf: false, passou: new Set(), noFim: false, lento: null, velCf: 4, ritmo: null, mudo: false, volta: null };
 
 async function api(url, corpo) {
   const r = await fetch(url, corpo === undefined ? { headers: { 'X-Idioma': idioma() } }
@@ -331,7 +332,7 @@ async function abrePasta(dir) {
     if (segura.length) { const k = await api('/api/abrir', { dir: S.pasta, manter: segura }); j.arquivos = k.arquivos; j.editados = k.editados; S.id = k.id; }
     S.editados = j.editados || []; S.copias = null;
     S.regs = j.arquivos.map((a) => ({ ...a, decisao: null, trechos: [], sequencia: true, ...soTriagem(salvo[a.nome], a.tamanho) }));
-    S.p = -1; S.ini = null; S.fixo = -1; S.ficam.clear(); tiraAviso(); S.desfazer = []; S.foto = S.regs.map(retrato); $('#avisoOutra').hidden = true;
+    S.p = -1; S.ini = null; S.fixo = -1; S.ficam.clear(); S.passou.clear(); tiraAviso(); S.desfazer = []; S.foto = S.regs.map(retrato); $('#avisoOutra').hidden = true;
     avisaAbas({ abriu: S.id, pasta: S.pasta });
     S.parou = S.regs.findIndex((r) => r.nome === leParou());
     S.danificadas = !j.marcas ? '' : S.regs.some(marcado) ? 'recuperadas' : 'perdidas';
@@ -429,7 +430,7 @@ if (abas) {
 const chaveParou = () => `triagem:parou:${S.pasta}`;
 function leParou() { try { return localStorage.getItem(chaveParou()); } catch { return null; } }
 function marcaParou(i) {
-  if (confAberta()) return;   // conferir os descartados pela IA não muda o lugar da pessoa na lista: quem ainda não começou começa do primeiro
+  if (S.conf === 1) return;   // conferir os descartados pela IA não muda o lugar da pessoa na lista: quem ainda não começou começa do primeiro
   const antes = S.parou; S.parou = i;
   try { localStorage.setItem(chaveParou(), S.regs[i].nome); } catch { /* sem storage */ }
   [antes, i].forEach((k) => { const c = $('#reg' + k); if (c) c.classList.toggle('parou', k === i); });
@@ -546,7 +547,7 @@ const FILTROS = {
 };
 const noFiltro = (r) => (FILTROS[S.filtro] ? FILTROS[S.filtro](r) : r.decisao === S.filtro);
 // Na janela do vídeo: os do filtro na hora em que ela abriu (o que a pessoa decide sai do filtro, mas continua a um ↑ de distância) e os que entraram nele depois.
-const naLista = (r) => S.lista.has(r.i) || noFiltro(r);
+const naLista = (r) => S.lista.has(r.i) || (S.conf ? IA.vazio(r) : noFiltro(r));
 // O que falta decidir. Os descartados pela IA ficam para a conferência, a não ser para quem escolheu o filtro deles.
 const porDecidir = (r) => semDecisao(r) || (S.filtro === 'vazio' && IA.vazio(r));
 // A IA nunca mexe na lista que a pessoa está olhando (reunião de 30/12/2026): os quadros andavam sozinhos, e o clique podia cair no vídeo vizinho. O que deixou de ser do
@@ -588,32 +589,29 @@ function redesenha() {
   desenhaFiltros(); aplicaFiltro(); desenhaRodape(); ligaDesfazer(); desenhaCopias(); if (!S.regs.some(IA.vazio)) tiraAviso();
   if ($('#player').classList.contains('on')) desenhaPlayer();
   if (S.etapa === 3) desenhaExportar();
-  if (confAberta()) desenhaConf();
   IA.desenha();
 }
-const ligaDesfazer = () => $$('.desfazer').forEach((b) => { b.disabled = !S.desfazer.length && S.ini === null; });
+const ligaDesfazer = () => $$('.desfazer').forEach((b) => { b.disabled = !S.desfazer.length && S.ini === null && !S.noFim; });
 // Desfaz a última mudança (decisão, trecho, Limpar marcas...) e mostra o vídeo em que ela aconteceu. Uma por vez, até a primeira.
 function desfaz() {
   if (S.ini !== null) { S.ini = null; desenhaPlayer(); return; }   // só o início estava marcado: é ele que sai, e a decisão anterior fica
+  if (S.noFim) { S.noFim = false; desenhaPlayer(); return; }   // só o descarte marcado para o fim do vídeo
   const u = S.desfazer.pop(); if (!u) return;
   u.forEach(([i, antes]) => {
     const r = S.regs[i], c = $(`#reg${i} .cortes`); [r.decisao, r.trechos, r.sequencia, r.semIA, r.viu] = JSON.parse(antes); S.foto[i] = antes; if (c) c.innerHTML = '';
   });
   const i = u[0][0], ids = u.map(([k]) => k), player = $('#player').classList.contains('on');
-  if (confAberta() && !player) { CF.topo = true; registra(ids); CF.topo = false; }
-  else {
-    if (player && !ids.includes(S.p)) abrePlayer(i);
-    S.fixo = i; marcaParou(i); registra(ids);
-    if (!player) mostraParou();
-  }
+  if (player && !ids.includes(S.p)) abrePlayer(i);
+  S.fixo = i; marcaParou(i); registra(ids);
+  if (!player) mostraParou();
   toast(ids.length > 1 ? tp(ids.length, 'Desfeito: {n} vídeo', 'Desfeito: {n} vídeos') : t('Desfeito: {n}', { n: S.regs[i].nome }), 'troca', 2500);
 }
 
 // Confirma a sugestão da IA: vira uma marca da pessoa, igual às feitas à mão (e o Desfazer desfaz).
 function confirma(i) {
   const r = S.regs[i], s = r && IA.sugestao(r);
-  if (s) marcaTrecho(r, s.a, s.b); else if (IA.vazio(r)) { limpaCortes(i); decide(i, 'descartar'); } else return false;   // descartado pela IA: vira descarte da pessoa
-  return true;
+  if (!s) return false;   // a tecla C nunca descarta (01/01/2027): no descartado pela IA, ela guarda o vídeo, como nos outros
+  marcaTrecho(r, s.a, s.b); return true;
 }
 const limpaCortes = (i) => { const c = $(`#reg${i} .cortes`); if (c) c.innerHTML = ''; };   // o botão clicado fica com o foco ali e atualiza() não redesenharia
 // "Tem animal": a pessoa viu algo que a IA perdeu. O vídeo volta para os sem decisão, sem nada da IA (o mesmo que Limpar marcas).
@@ -636,7 +634,7 @@ function decide(i, d) {
   r.decisao = d; mudou(i);
 }
 // Aproveitar, na lista (botão e tecla A) e na janela do vídeo: com sugestão da IA, vale o trecho sugerido; sem ela, ou se a IA descartou, o vídeo inteiro.
-function aproveita(i) { if (IA.vazio(S.regs[i]) || !confirma(i)) decide(i, 'aproveitar'); }
+function aproveita(i) { if (!confirma(i)) decide(i, 'aproveitar'); }
 // Clicar de novo no botão que já está escolhido desfaz a escolha. O trecho que tinha vindo da IA volta a ser só sugestão.
 function alterna(i, d) {
   const r = S.regs[i], T = r.trechos;
@@ -662,7 +660,7 @@ function teclaNaGrade(e, k) {
   if (!r) { moveDestaque(0); return; }   // nada destacado ainda: a 1ª tecla só mostra onde está, sem decidir nada
   e.preventDefault(); S.fixo = r.i;   // com filtro ligado, o quadro não some logo depois da decisão
   if (k === 'enter') abrePlayer(r.i);
-  else if (k === 'c') { if (!confirma(r.i)) semSugestao(r); }
+  else if (k === 'c') { if (IA.vazio(r)) aproveita(r.i); else if (!confirma(r.i)) semSugestao(r); }
   else if (k === 's') { if (!usaSequencia()) toast(t('Para usar a sequência única, marque-a na tela Exportar.')); else if (!foraDosCortes(r) && !separado(r)) { r.sequencia = r.sequencia === false; mudou(r.i); } }
   else if (k === 'a') aproveita(r.i); else decide(r.i, 'descartar');
 }
@@ -718,14 +716,14 @@ const rp = () => S.regs[S.p];
 const travaFundo = (sim) => $$('.topo, main, .acoes, #avisoVersao').forEach((x) => { x.inert = sim; });
 function abrePlayer(i, comeco = 0) {
   const jaAberto = $('#player').classList.contains('on');
-  if (!jaAberto) { S.lista = new Set(S.regs.filter(aVista).map((r) => r.i).concat(i)); S.pelaIA = ['ia', 'iabicho', 'iagente', 'iaduvida'].includes(S.filtro) ? 1 : 0; }
-  S.p = i; S.ini = null; S.mais = false; S.comeco = comeco; marcaParou(i); IA.frente(i);   // ainda não analisado: a IA olha este antes dos outros
+  if (!jaAberto) { if (!S.conf && S.etapa === 2 && S.filtro === 'vazio' && IA.vazio(S.regs[i])) S.conf = 2; S.lista = new Set(S.regs.filter(S.conf ? IA.vazio : aVista).map((r) => r.i).concat(i)); S.pelaIA = ['ia', 'iabicho', 'iagente', 'iaduvida'].includes(S.filtro) ? 1 : 0; }
+  S.p = i; S.ini = null; S.mais = S.noFim = false; S.ritmo = null; S.comeco = comeco; $('#btnDesc').style.setProperty('--p', '0%'); marcaParou(i); IA.frente(i);   // ainda não analisado: a IA olha este antes dos outros
   const v = $('#vv');
   $('#player').classList.add('on'); mostraAjuda(false); mostraViu(false, false);
   v.poster = fotoDe(rp());
-  carregaVideo(i); fotosDaTira(rp());
+  carregaVideo(i); tira++; S.tiraDe = -1;
   desenhaPlayer();
-  if (!jaAberto) { travaFundo(true); $('#conf').inert = true; $('#player .caixa').focus({ preventScroll: true }); }
+  if (!jaAberto) { travaFundo(true); $('#player .caixa').focus({ preventScroll: true }); }
 }
 // As fotos da tira: duas de cada vez, para o vídeo não esperar por elas. Enquanto não chegam (ou se não chegarem), a tira é escura e funciona igual.
 let tira = 0;
@@ -761,15 +759,16 @@ function naoTocou() {
 function marcaPelosNumeros() {   // último recurso: os campos de início e fim aparecem no quadro do vídeo
   const r = rp(); if (!r) return;
   if (!r.trechos.length) addTrecho(0, r.dur);
-  fechaPlayer(); if (confAberta()) { fechaConf(); marcaParou(r.i); S.fixo = r.i; if (S.etapa !== 2) vai(2); else aplicaFiltro(); }
+  fechaPlayer(); if (S.etapa !== 2) { vai(2); marcaParou(r.i); S.fixo = r.i; aplicaFiltro(); }
   if ($(`#reg${r.i}`).hidden) { S.filtro = 'todos'; S.ficam.clear(); desenhaFiltros(); aplicaFiltro(); mostraParou(); }   // era o último do filtro: o quadro dele tem de aparecer
   const c = $(`#reg${r.i} [data-f=a]`); if (c) { c.focus(); c.select(); }
 }
 function fechaPlayer() {
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  tira++; $('#player').classList.remove('on'); $('#vv').pause(); S.ini = null; S.mais = false; ligaDesfazer(); $('#conf').inert = false;
-  if (confAberta()) { desenhaConf(); poeAtual(S.p, 'nearest'); ($(`#conf${S.p} .foto-c`) || $('#conf .caixa')).focus({ preventScroll: true }); return; }   // veio da conferência: volta para ela
+  tira++; $('#player').classList.remove('on'); $('#vv').pause(); S.ini = null; S.mais = false; const doBotao = S.conf === 1; S.conf = 0; modoCf(null); ligaDesfazer();
   travaFundo(false);
+  if (S.etapa !== 2) { if (S.volta?.offsetParent) S.volta.focus({ preventScroll: true }); return; }
+  if (doBotao) { S.fixo = -1; aplicaFiltro(); mostraParou(S.p); focaSemMarcar(S.p); return; }   // a lista mostra onde a conferência parou, sem dizer que a pessoa parou ali
   S.fixo = S.parou; aplicaFiltro();   // mesmo com um filtro ligado, o quadro onde a pessoa parou continua à vista (até trocar o filtro)
   mostraParou(); focaParou();
 }
@@ -790,9 +789,10 @@ const fmtS = (x) => `${virgula(fx(x)).replace(/[.,]0$/, '')} s`;
 function desenhaPlayer() {
   const r = rp(); if (!r) return;
   const [L, de] = naTira(r), vazio = IA.vazio(r) && S.ini === null, todo = inteiro(r, L), espera = S.ini !== null, ia = espera ? '' : IA.estado(r);
-  $('#vtitle').textContent = `${r.i + 1} · ${r.nome}`; $('#vdata').innerHTML = dataDe(r);
-  $('#vtitle').title = `${r.w}×${r.h} · ${r.fps} fps · ${r.vcodec.toUpperCase()}${r.audio ? '' : ' · ' + t('sem áudio')}`;
-  $('#tTotal').textContent = fmtT(r.dur); mostraProgresso($('#vprog')); ligaDesfazer(); $('#vdesfaz').textContent = oQueDesfaz();
+  modoCf(vazio ? r : null); if (!vazio && S.tiraDe !== r.i) { S.tiraDe = r.i; fotosDaTira(r); }   // no modo de dois botões a tira não aparece: o PC não tira fotos à toa
+  $('#vtitle').textContent = vazio ? (S.conf ? t('Descartados pela IA') : `${r.i + 1} · ${t('Descartado pela IA')}`) : `${r.i + 1} · ${r.nome}`; $('#vdata').innerHTML = dataDe(r);
+  $('#vtitle').title = `${vazio ? `${r.i + 1} · ${r.nome} · ` : ''}${r.w}×${r.h} · ${r.fps} fps · ${r.vcodec.toUpperCase()}${r.audio ? '' : ' · ' + t('sem áudio')}`;
+  $('#tTotal').textContent = fmtT(r.dur); if (S.conf) progressoConf($('#vprog')); else mostraProgresso($('#vprog')); ligaDesfazer(); $('#vdesfaz').textContent = oQueDesfaz();
   $('#btnAnterior').disabled = vizinho(-1) < 0; $('#btnSeguinte').disabled = vizinho(1) < 0; $('#btnSom').disabled = !r.audio; mostraToca();
   // a tira: o que fica de fora do trecho escurece
   const pontas = `<i class="ponta" data-q="0" title="${t('Arraste para ajustar')}"></i><i class="ponta" data-q="1" title="${t('Arraste para ajustar')}"></i>`;
@@ -807,23 +807,27 @@ function desenhaPlayer() {
   $('#chips').innerHTML = espera ? `<span class="chip">${t('Seu trecho')}</span> <span class="t" id="dica"><b data-sem-traducao>${fmtT(S.ini)}</b> → ${t('agora marque o fim')}</span>`
     : S.mais ? `<span class="chip">✓ ${tp(L.length, '{n} trecho', '{n} trechos')}</span> <span class="t" id="dica">${t('Marque o início do outro trecho')}</span>`
     : de === 'fora' ? `<span class="chip err">✕ ${t('Descartado')}</span> ${frase(t('Não vai para os cortes.'))}`
-    : vazio ? `${viu(IA.nome(r))} ${frase(IA.repetido(r) ? t('lugar repetido') : porQueVazio(r))}`
+    : vazio ? ''   // no modo de dois botões esta linha não aparece
     : de === 'ia' ? `${viu(IA.nome(r))} ${tempos(L[0])}`
     : L.length > 1 ? `<span class="chip">✓ ${tp(L.length, '{n} trecho', '{n} trechos')}</span> ` + L.map(([a, b], k) => `<span class="chip um"><span data-sem-traducao>${fmtT(a)} → ${fmtT(b)}</span><button data-k="${k}" title="${t('Remover este trecho')}" aria-label="${t('Remover este trecho')}">×</button></span>`).join(' ')
     : L.length ? `<span class="chip">✓ ${todo ? t('Vídeo inteiro') : t('Seu trecho')}</span> ${tempos(L[0])}`
     : ['analisando', 'erro'].includes(ia) ? `<span class="chip ia">${IA.nome(r)}</span>` : frase(t('Nada marcado: vai o vídeo inteiro.'));
-  $('#viuNome').innerHTML = !espera && !vazio && de !== 'ia' ? viu(IA.rotulo(r)) : '';
+  $('#viuNome').innerHTML = vazio || espera || de === 'ia' ? '' : viu(IA.rotulo(r));
   if ($('#btnViu')) $('#btnViu').onclick = () => mostraViu($('#viuM').hidden);
   $$('#chips .chip.um button').forEach((b) => { b.onclick = () => { r.trechos.splice(+b.dataset.k, 1); mudou(r.i); }; });
   // embaixo: o botão da direita faz sempre a mesma coisa (aprova e vai para o próximo); só o nome diz o que ele vai usar
   $('#btnFim').classList.toggle('vez', espera); $('#btnIni').classList.toggle('vez', S.mais); $('#btnMais').disabled = espera || S.mais || vazio || de === 'fora' || todo;
   $('#btnLimpar').disabled = !espera && !r.trechos.length && !r.decisao && !r.viu && !IA.sugestao(r) && !IA.vazio(r);   // nada para limpar
   $('#btnDesc').classList.toggle('on', r.decisao === 'descartar'); $('#btnDesc').setAttribute('aria-pressed', r.decisao === 'descartar');
+  $('#btnDesc span').textContent = S.noFim ? t('Descarta ao terminar') : t('Descartar'); $('#btnDesc').title = vazio && !S.passou.has(r.i) ? t('Vale depois que o vídeo passar inteiro') : '';
   const u = $('#btnUsar'), azul = !espera && (vazio || de === 'ia'); u.classList.toggle('conf-ia', azul); u.classList.toggle('prim', !azul && !espera); u.classList.toggle('falta', espera); u.setAttribute('aria-disabled', espera);
-  $('#usarNome').textContent = espera ? t('Falta marcar o fim') : vazio ? t('Confirmar o descarte') : L.length > 1 ? t('Usar estes trechos') : todo ? t('Usar o vídeo inteiro') : t('Usar este trecho');
-  $('#usarDepois').textContent = espera ? '' : confAberta() ? t('e voltar para a conferência') : proximoPendente(S.p) >= 0 ? t('e ir para o próximo') : '';
-  $('#btnInteiro').classList.toggle('fica', vazio); $('#btnInteiro .kbd').textContent = vazio ? 'A' : 'V';   // descartado pela IA: quem viu um bicho acha aqui como ficar com ele
+  $('#usarNome').textContent = espera ? t('Falta marcar o fim') : vazio ? t('Tem animal') : L.length > 1 ? t('Usar estes trechos') : todo ? t('Usar o vídeo inteiro') : t('Usar este trecho');
+  $('#usarDepois').textContent = espera || vazio ? '' : proximoPendente(S.p) >= 0 ? t('e ir para o próximo') : '';
   pendente();
+}
+function progressoConf(el) {   // os da conferência: os que estavam nela ao abrir e os que a IA achou depois
+  const L = S.regs.filter((r) => S.lista.has(r.i) || IA.vazio(r)), n = L.filter((r) => !IA.vazio(r)).length;
+  el.textContent = t('Conferidos {n} de {t}', { n, t: L.length }); el.title = ''; el.style.setProperty('--p', `${Math.floor(100 * n / (L.length || 1))}%`); el.classList.toggle('tudo', n === L.length);
 }
 // Mostra na tira só o que está nos trechos; sem trecho nenhum, tudo à vista. Vídeo descartado: tudo escuro.
 function escurece(r, L, tudo = false) {
@@ -875,9 +879,8 @@ function addTrecho(a, b) {
   mudou(r.i);
 }
 function vaiRegistro(i) { if (i >= 0 && i < S.regs.length) abrePlayer(i); }
-// O vídeo antes ou depois deste (-1 = não há). Vindo da conferência, só os que estão nela; com um filtro ligado, só os dele.
+// O vídeo antes ou depois deste (-1 = não há). Na conferência, só os que estão nela; com um filtro ligado, só os dele.
 function vizinho(passo) {
-  if (confAberta()) return CF.ids[CF.ids.indexOf(S.p) + passo] ?? -1;
   let k = S.p + passo; while (S.regs[k] && !naLista(S.regs[k])) k += passo;
   return S.regs[k] ? k : -1;
 }
@@ -885,7 +888,7 @@ function vizinho(passo) {
 // Os descartados pela IA ficam para a conferência, que mostra todos juntos. Com um filtro ligado, termina os dele e só então passa para os
 // outros, com aviso e já sem o filtro. Nos filtros do que já foi decidido, para no fim e diz quantos faltam.
 function segue() {
-  if (confAberta()) { fechaPlayer(); return; }
+  if (S.conf) { const n = proximoPendente(S.p); if (n >= 0) vaiRegistro(n); else fimConf(); return; }
   const n = proximoPendente(S.p), k = contagens().vazio, fora = S.regs.filter(semDecisao).length;
   if (n >= 0) {
     const r = S.regs[n], novo = S.pelaIA === 1 && !olhado(r);   // novo: acabou o que ela achou, e este é o primeiro que ela ainda não olhou
@@ -896,14 +899,23 @@ function segue() {
   else if (k) avisoFica(tp(k, 'Agora só falta conferir {n} vídeo descartado pela IA.', 'Agora só falta conferir os {n} vídeos descartados pela IA.'), t('Conferir agora'), () => { if ($('#player').classList.contains('on')) fechaPlayer(); abreConf(); });
   else toast(t('Todos os vídeos já têm decisão'), 'ok');
 }
-// O botão grande (e as teclas C e A): aprova o que está na tela e vai para o próximo. No vídeo descartado pela IA, C confirma o descarte e A fica com o vídeo.
-function usa(fica = false) {
+// O botão grande (e as teclas C e A): aprova o que está na tela e vai para o próximo. No vídeo descartado pela IA é "Tem animal": guarda o vídeo e fica nele.
+function usa() {
   const r = rp(); if (!r) return;
   if (S.ini !== null) { toast(t('Início em {t}. Agora marque o fim.', { t: fmtT(S.ini) }), 'troca', 2500); return; }
-  if (fica) aproveita(r.i); else if (!confirma(r.i)) decide(r.i, 'aproveitar');
-  segue();
+  if (IA.vazio(r)) { temAnimal(r); return; }
+  aproveita(r.i); segue();
 }
-function descarta() { S.ini = null; decide(S.p, 'descartar'); segue(); }
+// O vídeo que a IA descartou só sai depois de passar inteiro: apertado antes, o descarte fica marcado e acontece quando o vídeo termina ("Tem animal" cancela).
+function descarta() {
+  const r = rp(), v = $('#vv'); if (!r) return;
+  S.ini = null;
+  if (IA.vazio(r) && !S.passou.has(r.i)) {
+    if (!$('#erroVideo').hidden) { toast(t('Este vídeo não tocou, e a janela só descarta o que foi mostrado. Para descartar assim mesmo, use o botão no quadro dele, em Registros.'), 'err', 8000); return; }
+    S.noFim = true; desenhaPlayer(); if (v.paused) v.play().catch(() => {}); return;
+  }
+  S.noFim = false; decide(r.i, 'descartar'); segue();
+}
 
 // ---- assistir
 const vaiPara = (s) => {   // a pessoa foi para outro ponto: se for fora do trecho, "Só o trecho" se desliga
@@ -916,7 +928,7 @@ function mostraToca() {
   const v = $('#vv'); $('#btnToca').classList.toggle('tocando', !v.paused); $('#btnSom').classList.toggle('mudo', v.muted);
   $('#btnRepete').setAttribute('aria-pressed', S.soTrecho); $$('[data-vel]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.vel === v.playbackRate));
 }
-function velocidade(x) { const v = $('#vv'); v.defaultPlaybackRate = v.playbackRate = x; mostraToca(); lembraAssistir({ vel: x }); }   // vale também para os próximos vídeos
+function velocidade(x) { const v = $('#vv'); if (S.cf) { S.velCf = x; return; } v.defaultPlaybackRate = v.playbackRate = x; mostraToca(); lembraAssistir({ vel: x }); }   // vale também para os próximos vídeos
 // A velocidade e o "Só o trecho" que a pessoa escolheu valem também depois de fechar o programa. O que se desliga sozinho não muda a escolha.
 const ASSISTIR = 'triagem:assistir', lembraAssistir = (x) => guardaLocal(ASSISTIR, { ...guardado(ASSISTIR), ...x });
 function trocaRepete() { repete(!S.soTrecho); lembraAssistir({ trecho: S.soTrecho }); }
@@ -941,10 +953,10 @@ function mostraAjuda(sim) { $('#ajudaM').hidden = !sim; $('#btnAjuda').setAttrib
 // Sempre na ordem da gravação (01/01/2027, pedido do usuário: ele aparece no primeiro e no último vídeo, e o programa pulava de um para o outro): animal, pessoa,
 // veículo e dúvida, cada um no seu lugar. Primeiro os do filtro ligado; acabando, os de fora dele, desde o começo. Vindo do que a IA achou (S.pelaIA = 1), os que ela não olhou vêm depois.
 function proximoPendente(de) {   // -1 = não falta nenhum
-  const n = S.regs.length, aqui = (r) => porDecidir(r) && naLista(r);
+  const n = S.regs.length, aqui = (r) => (S.conf ? IA.vazio(r) : porDecidir(r) && naLista(r));
   const acha = (ini, f) => { for (let k = 1; k <= n; k++) { const i = (ini + k) % n; if (i !== de && f(S.regs[i])) return i; } return -1; };
   const passos = S.pelaIA === 1 ? [[de, (r) => aqui(r) && olhado(r)], [-1, (r) => semDecisao(r) && olhado(r)]] : [[de, aqui]];
-  if (!['aproveitar', 'descartar', 'fora'].includes(S.filtro)) passos.push([-1, semDecisao]);
+  if (!S.conf && !['aproveitar', 'descartar', 'fora'].includes(S.filtro)) passos.push([-1, semDecisao]);
   for (const [ini, f] of passos) { const i = acha(ini, f); if (i >= 0) return i; }
   return -1;
 }
@@ -966,7 +978,7 @@ function ligaPlayer() {
     if (p.L.length === 1) marcaTrecho(r, ...p.par); else { r.trechos.splice(p.k, 1); addTrecho(...p.par); }
   };
   tl.onpointerdown = (e) => {
-    const h = e.target.closest('.ponta'), r = rp();
+    const h = e.target.closest('.ponta'), r = rp(); if (S.cf && r) { vaiPara(pos(e) * r.dur); return; }   // nos descartados pela IA a barra só anda no vídeo
     if (h && r) {
       const el = h.parentElement, k = +el.dataset.k, L = naTira(r)[0], par = L[k]; if (!par) return;
       ponta = { el, k, L, q: +h.dataset.q, par: [...par], x: e.clientX, andou: false }; S.ponta = true; v.pause(); tl.setPointerCapture(e.pointerId); return;
@@ -993,12 +1005,19 @@ function ligaPlayer() {
   let quadro = 0;
   const anda = () => {
     const r = rp(); if (!r) return;
-    volta(); $('#tlph').style.left = `${Math.min(100, 100 * v.currentTime / r.dur)}%`; $('#tAtual').textContent = fmtT(Math.min(v.currentTime, r.dur)); pendente();
+    volta(); const aqui = `${Math.min(100, 100 * v.currentTime / r.dur)}%`; $('#tlph').style.left = aqui; if (S.cf) { tl.style.setProperty('--t', aqui); passando(); } $('#tAtual').textContent = fmtT(Math.min(v.currentTime, r.dur)); pendente();
   }, corre = () => { anda(); quadro = v.paused ? 0 : requestAnimationFrame(corre); };
   ['timeupdate', 'seeking', 'emptied'].forEach((x) => v.addEventListener(x, anda));
   v.addEventListener('play', () => { mostraToca(); if (!quadro) quadro = requestAnimationFrame(corre); });
   ['pause', 'volumechange', 'ratechange'].forEach((x) => v.addEventListener(x, mostraToca));
-  v.addEventListener('ended', () => { const r = rp(); if (!r || !S.soTrecho || S.ini !== null || S.mais) return; v.currentTime = (naTira(r)[0][0] || [0])[0]; v.play().catch(() => {}); });
+  v.addEventListener('ended', () => {   // nos descartados pela IA: volta ao pedaço que a pessoa pulou ou, se já passou tudo, repete até ela decidir
+    const r = rp(); if (!r) return;
+    if (S.cf) { passando(true); if (S.cf && rp() === r) { v.currentTime = S.passou.has(r.i) ? 0 : naoPassou(v, true).onde; v.play().catch(() => {}); } return; }
+    if (S.soTrecho && S.ini === null && !S.mais) { v.currentTime = (naTira(r)[0][0] || [0])[0]; v.play().catch(() => {}); }
+  });
+  let parou = false; document.addEventListener('visibilitychange', () => {   // com a janela escondida o vídeo passaria sem ninguém ver: ele espera
+    if (document.hidden) { parou = S.cf && !v.paused; if (parou) v.pause(); } else if (parou) { parou = false; if (S.cf) v.play().catch(() => {}); }
+  });
   v.onclick = () => { if (!v.controls) tocaPara(); };
   v.ondblclick = () => { if (!v.controls) cheia(); };
   const cheia = () => { v.requestFullscreen?.().catch(() => {}); };
@@ -1010,31 +1029,31 @@ function ligaPlayer() {
   $$('#viuM button').forEach((b) => { b.onclick = () => { corrige(S.p, b.dataset.viu); mostraViu(false); }; });
   v.addEventListener('error', naoTocou);
   v.addEventListener('loadedmetadata', () => { if (S.comeco && v.videoWidth) { v.currentTime = S.comeco; S.comeco = 0; } else volta(true); if (!v.videoWidth) naoTocou(); });   // só o som toca (ex.: MOV antigo): tela preta sem aviso
-  $('#btnNumeros').onclick = marcaPelosNumeros;
+  $('#btnNumeros').onclick = marcaPelosNumeros; $('#btnConferirEx').onclick = $('#btnConferirFim').onclick = abreConf;
   $('#btnFechar').onclick = fechaPlayer;
   $('#btnAnterior').onclick = () => vaiRegistro(vizinho(-1)); $('#btnSeguinte').onclick = () => vaiRegistro(vizinho(1));
   $('#player').addEventListener('mousedown', (e) => { if (e.target === $('#player')) fechaPlayer(); });
   $('#btnIni').onclick = marcaIni; $('#btnFim').onclick = marcaFim; $('#btnMais').onclick = maisTrecho;
-  $('#btnInteiro').onclick = (e) => { if (!$('#btnInteiro').matches('.fica')) marcaInteiro(); else if (e.detail < 2) usa(true); };
+  $('#btnInteiro').onclick = marcaInteiro;
   $('#btnLimpar').onclick = () => {   // volta ao começo: primeiro as marcas e a decisão da pessoa; depois, a sugestão da IA, que não volta (só com Desfazer)
     const r = rp(); if (!r) return;
     if (S.ini !== null) { S.ini = null; desenhaPlayer(); return; }
     if ((IA.sugestao(r) || IA.vazio(r)) && !r.viu) r.semIA = true;
     r.trechos = []; r.decisao = r.viu = null; mudou(r.i);
   };
-  // o 2º clique de um clique duplo decidiria o vídeo seguinte sem a pessoa ver
-  $('#btnUsar').onclick = (e) => { if (e.detail < 2) usa(); }; $('#btnDesc').onclick = (e) => { if (e.detail < 2) descarta(); };
+  // o 2º clique de um clique duplo decidiria o vídeo seguinte sem a pessoa ver ou, depois de "Tem animal", cairia num botão que acabou de aparecer
+  $('.barra-m').addEventListener('click', (e) => { if (e.detail > 1) e.stopPropagation(); }, true);
+  $('#btnUsar').onclick = () => usa(); $('#btnDesc').onclick = descarta;
 }
 function marcaInteiro() { const r = rp(); if (r) marcaTrecho(r, 0, r.dur); }
 
 function ligaTeclado() {
   document.addEventListener('keydown', (e) => {
     const aberto = $('#player').classList.contains('on');
-    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z' && (aberto || confAberta() || S.etapa === 2) && !e.target.closest?.('input[type=text],input[type=number]')) { e.preventDefault(); desfaz(); return; }
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z' && (aberto || S.etapa === 2) && !e.target.closest?.('input[type=text],input[type=number]')) { e.preventDefault(); desfaz(); return; }
     if (e.ctrlKey || e.metaKey || e.altKey || !e.target.closest || e.target.closest('input[type=text],input[type=number],select')) return;
     const v = $('#vv'), k = e.key.toLowerCase();
     if (k === 'escape' && aberto) { if (document.fullscreenElement) return; if (!$('#viuM').hidden) mostraViu(false); else if ($('#ajudaM').hidden) fechaPlayer(); else mostraAjuda(false); return; }
-    if (!aberto && confAberta()) { teclaNaConf(e, k); return; }
     if (!aberto) { teclaNaGrade(e, k); return; }
     if (k === ' ') {
       if (e.target.closest('button,input')?.matches(':focus-visible')) return;   // chegou nele com Tab: Espaço aciona o botão
@@ -1047,7 +1066,7 @@ function ligaTeclado() {
     else if (k === '1' || k === '2' || k === '4') velocidade(+k);
     else if (k === '?') mostraAjuda($('#ajudaM').hidden);
     else if (e.repeat && 'acd'.includes(k)) return;   // tecla presa: um vídeo só
-    else if (k === 'c' || k === 'a') usa(k === 'a');
+    else if (k === 'c' || k === 'a') usa();
     else if (k === 'd') descarta();
     else if (k === 'arrowleft') { e.preventDefault(); vaiPara(v.currentTime - (e.shiftKey ? 0.1 : 1)); }
     else if (k === 'arrowright') { e.preventDefault(); vaiPara(v.currentTime + (e.shiftKey ? 0.1 : 1)); }
@@ -1057,115 +1076,63 @@ function ligaTeclado() {
 }
 
 // ------------------------------------------------------------------ conferência dos descartados pela IA
-// Cada vídeo aparece em 6 fotos, os duvidosos primeiro. O botão de baixo confirma vários de uma vez, mas só aqueles em que a pessoa teve todas as fotos
-// na tela, já carregadas: nenhum vídeo é descartado sem ter sido mostrado.
-// Pelo teclado: Espaço, ↓ ou Page Down vai ao próximo, ↑ ou Page Up volta e T marca "Tem animal", sempre no vídeo atual (o do número azul).
-const CF = { ids: [], vistos: new Set(), olho: null, atual: -1 };
-const confAberta = () => $('#conf').classList.contains('on');
+// Na janela do vídeo (01/01/2027, 5 especialistas e o usuário: a tela de 6 fotos por vídeo saiu). Cada vídeo passa sozinho, inteiro, em 4×, e repete até a pessoa
+// decidir; onde há suspeita de verdade, passa em 1×. São dois botões: Descartar, que só vale depois de o vídeo passar inteiro na tela, e Tem animal, que guarda
+// o vídeo e abre os botões de marcar. Nenhum vídeo é descartado sem ter sido mostrado, e não há descarte de vários de uma vez.
+// S.conf: a conferência está aberta, pelo botão (1) ou clicando num vídeo do filtro dela (2). S.cf: o vídeo da janela é um descartado pela IA (também quando ele foi aberto pela lista).
 function abreConf() {
-  CF.de = document.activeElement === document.body ? null : document.activeElement; tiraAviso(); zeraConf(); travaFundo(true); $('#conf').classList.add('on');
-  CF.olho = new IntersectionObserver((L) => {
-    L.forEach((e) => {   // a foto quase inteira à vista (ou, em tela muito baixa, ocupando a lista toda)
-      e.target.naTela = e.isIntersecting && (e.intersectionRatio >= 0.9 || e.intersectionRect.height >= 0.9 * e.rootBounds.height); viu(e.target);
-    });
-    peConf();
-  }, { root: $('#confLista'), threshold: [0.25, 0.5, 0.75, 0.9, 1] });
-  desenhaConf(); $('#confLista').scrollTop = 0; $('#conf .caixa').focus({ preventScroll: true }); poeAtual(CF.ids[0]);
+  const r = S.regs.find(IA.vazio); tiraAviso(); if (!r) return;
+  S.volta = document.activeElement; S.conf = 1;   // abre por cima da tela em que a pessoa está, e ela continua nessa tela ao fechar
+  if (S.etapa === 2) { S.filtro = 'vazio'; S.fixo = -1; S.ficam.clear(); desenhaFiltros(); aplicaFiltro(); }
+  abrePlayer(r.i);
 }
-function zeraConf() { CF.olho?.disconnect(); CF.olho = null; CF.ids = []; CF.atual = -1; CF.vistos.clear(); $('#confLista').innerHTML = ''; }
-function fechaConf() { $('#conf').classList.remove('on'); zeraConf(); travaFundo(false); const de = CF.de?.isConnected ? CF.de : $('[data-ia=conferir]'); if (de) de.focus({ preventScroll: true }); else focaParou(); }
-// O vídeo vale como visto quando todas as fotos dele já apareceram; se quase nenhuma saiu, não dá para conferir por aqui: só abrindo o vídeo.
-function viu(f) {
-  if (f.vista || !f.naTela || !f.chegou) return;
-  f.vista = true; const F = $$('.foto-c', f.parentElement);
-  if (F.every((x) => x.vista) && F.filter((x) => !x.classList.contains('sem')).length >= F.length / 2) CF.vistos.add(+f.parentElement.dataset.i);
+// O quadro recebe o foco do teclado sem virar o "Você parou aqui" (o foco, na lista, marca o quadro).
+function focaSemMarcar(i) { S.conf = 1; $(`#reg${i} .foto`)?.focus({ preventScroll: true }); S.conf = 0; }
+function fimConf() {
+  const falta = S.regs.filter(semDecisao).length; fechaPlayer();
+  if (S.etapa === 2 && S.filtro === 'vazio') { S.filtro = 'todos'; S.fixo = -1; desenhaFiltros(); aplicaFiltro(); mostraParou(); focaSemMarcar(S.p); }
+  if (falta) toast(tp(falta, 'Descartados conferidos. Ainda falta decidir {n} vídeo.', 'Descartados conferidos. Ainda falta decidir {n} vídeos.'), 'info', 5000);
+  else if (S.etapa === 3) toast(t('Tudo conferido.'), 'ok'); else avisoFica(t('Tudo conferido.'), t('Exportar'), () => vai(3));
 }
-// O vídeo atual. As fotos dos dois seguintes já vêm vindo: quem aperta Espaço não espera por elas.
-function poeAtual(i, rola = '') {
-  if (i === undefined || !$('#conf' + i)) return;
-  $('.conf-v.atual')?.classList.remove('atual'); CF.atual = i; const c = $('#conf' + i), k = CF.ids.indexOf(i); c.classList.add('atual'); if (rola) c.scrollIntoView({ block: rola });
-  CF.ids.slice(k, k + 3).forEach((j) => $$('img[loading=lazy]', $('#conf' + j)).forEach((x) => { x.loading = 'eager'; }));
+// Liga e desliga o modo de dois botões. O som e a velocidade que a pessoa escolheu ficam guardados e voltam quando ele sai.
+function modoCf(r) {
+  const v = $('#vv'), sim = !!r, P = $('#player').classList;
+  if (sim && !S.cf) { S.mudo = v.muted; v.muted = true; }
+  if (!sim && S.cf) { v.muted = S.mudo; v.playbackRate = v.defaultPlaybackRate; S.noFim = false; }
+  if (sim) { const s = suspeita(r.ia); S.lento = s?.duvida ? s.t : null; }
+  S.cf = sim; P.toggle('cf', sim); P.toggle('menor', sim || S.conf);
 }
-function naVista(i) {   // quanto do vídeo está à vista na lista, de 0 a 1
-  const a = $('#conf' + i)?.getBoundingClientRect(), b = $('#confLista').getBoundingClientRect(); if (!a) return 0;
-  return Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)) / Math.min(a.height, b.height);
+// Quanto do vídeo ainda não passou de verdade na tela (`played` não conta o que foi pulado) e onde começa o maior pedaço que falta. No fim do vídeo, o que
+// sobra depois do último ponto tocado não existe: a duração escrita no arquivo nem sempre bate.
+function naoPassou(v, fim) {
+  const P = v.played, n = P.length; let de = 0, falta = 0, maior = 0, onde = 0;
+  for (let k = 0; k <= n; k++) { const ate = k < n ? P.start(k) : fim && n ? de : v.duration; falta += ate - de; if (ate - de > maior) { maior = ate - de; onde = de; } if (k < n) de = P.end(k); }
+  return { falta, onde };
 }
-function ajustaAtual() {   // a pessoa rolou com o mouse, ou o vídeo saiu da lista: o atual passa a ser o que mais aparece
-  if (!CF.ids.length || naVista(CF.atual) >= 0.5) return;
-  poeAtual(CF.ids.map((i) => [i, naVista(i)]).reduce((x, y) => (y[1] > x[1] ? y : x))[0]);
+function passando(fim = false) {   // a cada imagem: o ritmo, o quanto já passou e o descarte que a pessoa deixou marcado
+  const r = rp(), v = $('#vv'); if (!S.cf || !r || !(v.duration > 0) || !v.videoWidth) return;
+  const x = S.lento !== null && Math.abs(v.currentTime - S.lento) < 1.5 ? 1 : S.velCf; if (v.playbackRate !== x) v.playbackRate = x;
+  pcFraco(v); const { falta } = naoPassou(v, fim), ja = S.passou.has(r.i);
+  $('#btnDesc').style.setProperty('--p', `${ja ? 100 : Math.max(0, Math.floor(100 - 100 * falta / v.duration))}%`);
+  if (ja || falta >= 0.3) return;
+  S.passou.add(r.i); if (S.noFim) descarta(); else desenhaPlayer();
 }
-function andaConf(passo) {
-  ajustaAtual(); const i = CF.ids[CF.ids.indexOf(CF.atual) + passo]; if (i !== undefined || passo < 0) { poeAtual(i, 'start'); return; }
-  const falta = CF.ids.find((x) => IA.vazio(S.regs[x]) && !CF.vistos.has(x));   // acabou a lista: volta ao primeiro que passou sem as fotos terem chegado
-  if (falta !== undefined) poeAtual(falta, 'start'); else if (loteConf().length) toast(t('Todos vistos. Agora é só confirmar no botão de baixo.'), 'ok', 4000);
+// Computador lento em 4× mostra poucas imagens por segundo, e o bicho rápido se perderia entre elas: cai para 2×.
+function pcFraco(v) {
+  const q = v.getVideoPlaybackQuality?.(), h = performance.now(), n = q ? q.totalVideoFrames - q.droppedVideoFrames : 0, b = S.ritmo;
+  if (!q || v.playbackRate < 4 || v.paused || v.seeking || v.readyState < 3 || !b || n < b.n) { S.ritmo = q && v.playbackRate === 4 ? { h, n } : null; return; }
+  if (h - b.h < 1500) return;
+  if (1000 * (n - b.n) / (h - b.h) < 15) S.velCf = 2; S.ritmo = { h, n };
 }
-function teclaNaConf(e, k) {
-  if (k === 'escape') { fechaConf(); return; }
-  const passo = { ' ': 1, arrowdown: 1, pagedown: 1, arrowup: -1, pageup: -1 }[k]; if (!passo && k !== 't') return;
-  if (k === ' ' && e.target.closest('button')?.matches(':focus-visible')) return;   // chegou nele com Tab: Espaço aciona o botão
-  e.preventDefault(); if (e.repeat) return;   // tecla presa: um vídeo por toque
-  if (passo) { andaConf(passo); return; }
-  ajustaAtual(); const b = $(`#conf${CF.atual} [data-act=tembicho]`); if (b && !b.hidden) temBicho(CF.atual, b.getAttribute('aria-pressed') !== 'true');
-}
-function linhaConf(r, s) {
-  return `<section class="conf-v" id="conf${r.i}" data-i="${r.i}"><div class="conf-t"><span class="num">${r.i + 1}</span><span class="conf-nome"><b data-sem-traducao>${esc(r.nome)}</b> · <span data-sem-traducao>${dataDe(r)} · ${Math.round(r.dur)} s</span></span>
-      <span class="selo ia" data-e data-duvida="${s?.duvida ? 1 : ''}"></span><button class="btn peq" data-act="tembicho" aria-label="${t('Tem animal')} · ${esc(r.nome)}">${t('Tem animal')} <span class="kbd">T</span></button></div>
-    <div class="tira" data-i="${r.i}">${instantes(r.dur, s, 6, r.ia.mov).map((f, k) => `<button class="foto-c${f.duvida ? ' duvida' : ''}" data-t="${f.t.toFixed(1)}" ${k ? 'tabindex="-1"' : ''}
-      title="${t('Assistir a partir daqui')}" aria-label="${t('Assistir a partir daqui')} · ${fmtT(f.t)}"><img loading="lazy" src="media/foto/${r.i}-${Math.min(Math.floor(f.t), Math.floor(r.dur) - 1)}.jpg" alt=""><i>${
-      f.duvida ? t('dúvida') + ' · ' : ''}${fmtT(f.t).slice(0, -2)}</i></button>`).join('')}</div></section>`;
-}
-function desenhaConf() {
-  const L = $('#confLista'), novos = S.regs.filter((r) => IA.vazio(r) && !CF.ids.includes(r.i)).map((r) => [r, suspeita(r.ia)]).sort(([a, x], [b, y]) => (y ? y.f : 0) - (x ? x.f : 0) || a.i - b.i);
-  $('#confNada')?.remove();
-  if (CF.topo) novos.reverse();   // os que o Desfazer trouxe de volta aparecem em cima, na ordem de antes
-  novos.forEach(([r, s]) => {   // a IA pode achar mais enquanto a pessoa confere: entram no fim, sem mexer no que está na tela
-    CF.ids[CF.topo ? 'unshift' : 'push'](r.i); L.insertAdjacentHTML(CF.topo ? 'afterbegin' : 'beforeend', linhaConf(r, s)); 
-    $$('.foto-c', L[CF.topo ? 'firstElementChild' : 'lastElementChild']).forEach((f) => {
-      const x = $('img', f), chegou = () => { f.chegou = true; viu(f); peConf(); };
-      x.onload = chegou; x.onerror = () => { f.classList.add('sem'); chegou(); }; CF.olho.observe(f);
-    });
-  });
-  if (CF.topo && novos.length) { L.scrollTop = 0; poeAtual(CF.ids[0]); }
-  CF.ids.forEach((i) => {
-    const r = S.regs[i], c = $('#conf' + i), e = $('[data-e]', c), b = $('[data-act]', c), vazio = IA.vazio(r), volta = !vazio && !r.decisao;
-    e.textContent = vazio ? (e.dataset.duvida ? t('A IA ficou em dúvida: olhe bem') : t('Descartado pela IA') + (IA.repetido(r) ? ' · ' + t('lugar repetido') : '')) : volta ? t('Volta para os sem decisão') : r.decisao === 'descartar' ? t('Descartado') : t('Aproveitado');
-    e.classList.toggle('amb', vazio && !!e.dataset.duvida); e.classList.toggle('ok', volta || r.decisao === 'aproveitar');
-    c.classList.toggle('fora', !vazio); b.hidden = !vazio && !(volta && r.semIA); b.setAttribute('aria-pressed', volta);
-  });
-  if (!CF.ids.length) L.innerHTML = `<p id="confNada">${IA.faltam() ? t('Tudo conferido até aqui. A IA ainda está olhando os outros vídeos.') : t('Tudo conferido.')}</p>`;
-  peConf();
+// "Tem animal": guarda o vídeo inteiro e fica nele, já com os botões de marcar. Volta uns segundos, para a pessoa rever em 1× o que passou em 4×.
+function temAnimal(r) {
+  const v = $('#vv'); S.noFim = false; limpaCortes(r.i); r.semIA = true; r.viu = 'animal'; r.trechos = []; r.decisao = 'aproveitar'; mudou(r.i);
+  v.currentTime = Math.max(0, v.currentTime - 3); v.play().catch(() => {});
 }
 // As sugestões da IA que faltam conferir: a tela Registros só com elas, já na primeira. As dúvidas vêm por último, ou primeiro para quem pediu por elas.
 function confereSugestoes(duvidas = false) {
   const L = S.regs.filter((x) => IA.sugestao(x)), so = duvidas || L.every(IA.duvida), r = L.find((x) => !so || IA.duvida(x)); if (S.etapa !== 2) vai(2); if (!r) return;
   S.filtro = so ? 'iaduvida' : 'ia'; S.fixo = -1; S.ficam.clear(); marcaParou(r.i); desenhaFiltros(); aplicaFiltro(); mostraParou(); abrePlayer(r.i);   // já no vídeo: é nele que se confere
-}
-const loteConf = () => CF.ids.filter((i) => CF.vistos.has(i) && IA.vazio(S.regs[i]));
-function peConf() {
-  const n = loteConf().length, total = CF.ids.filter((i) => IA.vazio(S.regs[i])).length, b = $('#btnConfirmaLote');
-  $('#confVistos').textContent = total ? t('Vistos {n} de {t}', { n, t: total }) : ''; $('#btnProxConf').hidden = !CF.ids.length;
-  b.disabled = !n; b.hidden = !total;
-  b.textContent = !n ? t('Olhe as fotos para confirmar') : n === total ? tp(n, 'Está certo, descartar {n} vídeo', 'Está certo, descartar os {n} vídeos') : tp(n, 'Está certo, descartar {n} já visto', 'Está certo, descartar os {n} já vistos');
-  $('#confFalta').textContent = total > n && n ? tp(total - n, 'Falta ver {n} vídeo: role a lista.', 'Faltam ver {n} vídeos: role a lista.') : '';
-}
-function confirmaLote() {
-  const ids = loteConf(); if (!ids.length) return;
-  ids.forEach((i) => { limpaCortes(i); S.regs[i].decisao = 'descartar'; });
-  CF.ids.filter((i) => !IA.vazio(S.regs[i])).forEach((i) => { const c = $('#conf' + i); $$('.foto-c', c).forEach((f) => CF.olho.unobserve(f)); c.remove(); CF.vistos.delete(i); });   // saem da lista, e os próximos sobem
-  CF.ids = CF.ids.filter((i) => IA.vazio(S.regs[i]));
-  registra(ids); $('#conf .caixa').focus({ preventScroll: true }); ajustaAtual();
-  toast(tp(ids.length, '{n} vídeo descartado. Ctrl Z desfaz.', '{n} vídeos descartados. Ctrl Z desfaz.'), 'ok', 5000);
-}
-function ligaConf() {
-  $('#btnFecharConf').onclick = fechaConf; $('#btnConferirEx').onclick = $('#btnConferirFim').onclick = abreConf;
-  $('#btnConfirmaLote').onclick = (e) => { if (e.detail < 2) confirmaLote(); };   // o 2º clique de um clique duplo pegaria os que acabaram de subir
-  $('#conf').addEventListener('mousedown', (e) => { if (e.target === $('#conf')) fechaConf(); });
-  $('#btnProxConf').onclick = () => andaConf(1);
-  let espera = 0; $('#confLista').addEventListener('scroll', () => { espera ||= requestAnimationFrame(() => { espera = 0; ajustaAtual(); }); }, { passive: true });
-  $('#confLista').addEventListener('click', (e) => {
-    const f = e.target.closest('.foto-c'), b = e.target.closest('[data-act=tembicho]'), i = +(e.target.closest('.conf-v')?.dataset.i ?? -1); if (i >= 0) poeAtual(i);
-    if (f) abrePlayer(i, Math.max(0, +f.dataset.t - 1)); else if (b) temBicho(i, b.getAttribute('aria-pressed') !== 'true');
-  });
 }
 
 // ------------------------------------------------------------------ 3 · exportar
@@ -1364,7 +1331,6 @@ async function voltou() {
   if (S.abrindo || !S.regs.length) return;
   const n = S.etapa, exportava = S.exportando; ronda++; S.exportando = false; IA.trava(false);
   if ($('#player').classList.contains('on')) fechaPlayer();
-  if (confAberta()) fechaConf();
   await abrePasta(S.pasta); if (!S.regs.length) return;
   vai(n); $('#avisoFechado').hidden = true;
   if (!exportava) return;
@@ -1463,8 +1429,8 @@ async function inicia() {
   // o vídeo aberto, ou o quadro com o mouse ou o foco em cima
   const mexendo = (i) => (i === S.p && $('#player').classList.contains('on')) || !!$(`#reg${i}`)?.matches(':hover, :focus-within');
   IA.inicia({ S, api, mexendo, toast, fmtDur, fmtMB, avisaAbas, reabre, foto: trocaFoto, atualiza: (i, tudo) => { if (tudo) { const c = $(`#reg${i} .cortes`); if (c) c.innerHTML = ''; } atualiza(i); if (i === S.p && $('#player').classList.contains('on')) desenhaPlayer(); },
-    redesenha: (daIa) => { desenhaFiltros(); aplicaFiltro(daIa === true); desenhaRodape(); if (S.etapa === 3) desenhaExportar(); if (confAberta()) desenhaConf(); }, confere: abreConf, confereSug: confereSugestoes, instala: async () => { await api('/api/atualizar', { ia: true }); mostraAtualizando(); } });
-  ligaRegistros(); ligaPlayer(); ligaConf(); ligaTeclado();
+    redesenha: (daIa) => { desenhaFiltros(); aplicaFiltro(daIa === true); desenhaRodape(); if (S.etapa === 3) desenhaExportar(); }, confere: abreConf, confereSug: confereSugestoes, instala: async () => { await api('/api/atualizar', { ia: true }); mostraAtualizando(); } });
+  ligaRegistros(); ligaPlayer(); ligaTeclado();
   window.addEventListener('resize', () => { if ($('#toasts .toast')) lugarDosAvisos(); });
   window.addEventListener('pagehide', () => { gravaJa(true); });   // fechou ou recarregou logo depois de marcar: não perde a última marca
   $('#btnReabre').onclick = reabre;

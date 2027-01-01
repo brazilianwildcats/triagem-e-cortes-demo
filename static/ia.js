@@ -340,7 +340,7 @@ export function desenha() {
     tit = s > duv ? tp(s - duv, '{n} sugestão da IA para conferir', '{n} sugestões da IA para conferir') : duv ? tp(duv, '{n} vídeo em que a IA ficou em dúvida', '{n} vídeos em que a IA ficou em dúvida') : nada ? tp(nada, '{n} vídeo descartado pela IA para conferir', '{n} vídeos descartados pela IA para conferir') : t('Todas as sugestões da IA foram conferidas');
     sub = [!duv ? '' : s > duv ? tp(duv, 'Em {n} vídeo ela ficou em dúvida: confira com atenção, depois das sugestões.', 'Em {n} vídeos ela ficou em dúvida: confira com atenção, depois das sugestões.') : t('O que ela viu é fraco ou passou rápido demais. Olhe com atenção.'),
       !nada ? '' : s ? tp(nada, 'Em {n} vídeo ela não achou nada: ele já está como descartado, à espera da sua conferência.', 'Em {n} vídeos ela não achou nada: eles já estão como descartados, à espera da sua conferência.')
-      : t('Ela não achou animal, pessoa nem veículo. Olhe as fotos e confirme.'), er ? tp(er, '{n} vídeo não pôde ser analisado.', '{n} vídeos não puderam ser analisados.') : '',
+      : t('Ela não achou animal, pessoa nem veículo. Confira antes de descartar.'), er ? tp(er, '{n} vídeo não pôde ser analisado.', '{n} vídeos não puderam ser analisados.') : '',
       n ? tp(n, '{n} vídeo ainda não foi analisado.', '{n} vídeos ainda não foram analisados.') : ''].filter(Boolean).join(' ');
     bot = (n ? b('comeca', t('Procurar agora'), !nada) : '') + (er ? b('refaz', t('Tentar de novo')) : '');
   }
